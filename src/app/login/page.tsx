@@ -1,0 +1,52 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { FormEvent, useState } from "react";
+import { Brand } from "@/components/Brand";
+import { api } from "@/lib/client";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api<{ role: string }>("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+      router.push(result.role === "admin" ? "/admin" : result.role === "mechanic" ? "/mechanic" : "/customer");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not log in.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="shell">
+      <Brand />
+      <h1 style={{ marginTop: 22 }}>Welcome back</h1>
+      <p className="muted">Log in to book a visit or pick up the next job.</p>
+      <form className="card stack" onSubmit={onSubmit}>
+        <label>Email<input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" required /></label>
+        <label>Password<input value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete="current-password" required /></label>
+        {error ? <div className="error">{error}</div> : null}
+        <button className="btn primary block" disabled={busy}>{busy ? "Signing in…" : "Log in"}</button>
+      </form>
+      <p className="footer-note">New here? <Link href="/signup"><strong>Create an account</strong></Link></p>
+      <div className="notice" style={{ marginTop: 16 }}>
+        Demo customer: maya@zippy.demo<br />
+        Demo mechanic: luis@zippy.demo<br />
+        Demo password: ZippyDemo-2026
+      </div>
+    </main>
+  );
+}

@@ -1,0 +1,67 @@
+import Link from "next/link";
+import { Brand } from "@/components/Brand";
+import { SERVICES } from "@/lib/catalog";
+
+export default function LandingPage() {
+  return (
+    <main className="shell wide">
+      <header className="topbar">
+        <Brand />
+        <div className="row">
+          <Link className="btn ghost" href="/login">Log in</Link>
+          <Link className="btn primary" href="/signup">Sign up</Link>
+        </div>
+      </header>
+
+      <section className="hero stack">
+        <div className="hero-badge">Fast help, right in your driveway</div>
+        <h1>A mechanic comes to you. Zippy, friendly, and local.</h1>
+        <p className="lead">
+          Zippy Mechanics matches Lake County drivers with independent mobile mechanics.
+          Tell us the car and the trouble, see who is nearby, and book a time that works.
+        </p>
+        <div className="choice">
+          <Link className="card" href="/signup?role=customer">
+            <span className="pill">For drivers</span>
+            <h2>I need a mechanic</h2>
+            <p className="muted">Oil, brakes, batteries, diagnostics, and more — at home, work, or the curb.</p>
+          </Link>
+          <Link className="card" href="/signup?role=mechanic">
+            <span className="pill mint">For mechanics</span>
+            <h2>I want to take jobs</h2>
+            <p className="muted">Sign up as an independent 1099 contractor. Set your radius, rate, and hours.</p>
+          </Link>
+        </div>
+      </section>
+
+      <section className="stack" style={{ marginTop: 22 }}>
+        <h2>How a visit works</h2>
+        <div className="card stack">
+          <p><strong>1. Share the car.</strong> Year, make, model, and where it is sitting.</p>
+          <p><strong>2. See nearby pros.</strong> Rating, distance, services, and a clear price estimate.</p>
+          <p><strong>3. Book and track.</strong> Requested, accepted, en route, in progress, completed.</p>
+        </div>
+      </section>
+
+      <section className="stack" style={{ marginTop: 22 }}>
+        <h2>Common services</h2>
+        <div className="chips">
+          {SERVICES.filter((service) => service.id !== "other").map((service) => (
+            <span className="chip" key={service.id}>{service.label}</span>
+          ))}
+        </div>
+      </section>
+
+      <section className="card stack" style={{ marginTop: 22 }}>
+        <h2>Built for Lake County</h2>
+        <p className="muted">
+          Sample coverage runs from Waukegan and Zion down through Libertyville, Gurnee, Mundelein,
+          Highland Park, and Lake Zurich. Mechanics on Zippy are independent contractors, not employees.
+        </p>
+        <p className="muted">Payments in this preview are mocked. No card is charged.</p>
+      </section>
+
+      <p className="footer-note">Zippy Mechanics · Mobile repair around Lake County, Illinois</p>
+    </main>
+  );
+}

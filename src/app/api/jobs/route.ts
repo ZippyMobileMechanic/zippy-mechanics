@@ -1,0 +1,111 @@
+import { isResponse, requireUser } from "@/lib/auth";
+import { SERVICE_BY_ID, type ServiceId } from "@/lib/catalog";
+import { sql } from "@/lib/db";
+import { addEvent, listJobsFor } from "@/lib/jobs";
+import { milesBetween } from "@/lib/geo";
+import { quoteJob } from "@/lib/pricing";
+
+export async function GET() {
+  const user = await requireUser();
+  if (isResponse(user)) return user;
+  const jobs = await listJobsFor(user);
+  return Response.json({ jobs });
+}
+
+export async function POST(request: Request) {
+  const user = await requireUser(["customer"]);
+  if (isResponse(user)) return user;
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body) return Response.json({ error: "Missing booking details." }, { status: 400 });
+
+  const mechanicId = String(body.mechanicId ?? "");
+  const serviceType = String(body.serviceType ?? "");
+  const problem = String(body.problem ?? "").trim();
+  const vehicleYear = Number(body.vehicleYear);
+  const vehicleMake = String(body.vehicleMake ?? "").trim();
+  const vehicleModel = String(body.vehicleModel ?? "").trim();
+  const locationLabel = String(body.locationLabel ?? "").trim();
+  const lat = Number(body.lat);
+  const lng = Number(body.lng);
+  const scheduledAt = String(body.scheduledAt ?? "");
+
+  if (!SERVICE_BY_ID[serviceType as ServiceId]) {
+    return Response.json({ error: "Pick a service." }, { status: 400 });
+  }
+  if (problem.length < 8) return Response.json({ error: "Describe the problem in a sentence." }, { status: 400 });
+  if (!Number.isInteger(vehicleYear) || vehicleYear < 1980 || vehicleYear > 2027) {
+    return Response.json({ error: "Enter the vehicle year." }, { status: 400 });
+  }
+  if (vehicleMake.length < 2 || vehicleModel.length < 1) {
+    return Response.json({ error: "Enter the make and model." }, { status: 400 });
+  }
+  if (!locationLabel || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+    return Response.json({ error: "Choose where the car is." }, { status: 400 });
+  }
+  const when = new Date(scheduledAt);
+  if (Number.isNaN(when.getTime()) || when.getTime() < Date.now()) {
+    return Response.json({ error: "Pick a time that is still ahead." }, { status: 400 });
+  }
+
+  const profiles = await sql<{
+    user_id: string;
+    lat: number;
+    lng: number;
+    service_radius_miles: number;
+    hourly_rate_cents: number;
+    skills: string[];
+    status: string;
+  }>(
+    `select user_id, lat, lng, service_radius_miles, hourly_rate_cents, skills, status
+     from mechanic_profiles where user_id = $1`,
+    [mechanicId],
+  );
+  const mechanic = profiles[0];
+  if (!mechanic || mechanic.status !== "approved") {
+    return Response.json({ error: "That mechanic is not taking jobs." }, { status: 400 });
+  }
+  const miles = milesBetween(lat, lng, Number(mechanic.lat), Number(mechanic.lng));
+  if (miles > mechanic.service_radius_miles) {
+    return Response.json({ error: "That mechanic is outside their service area for this location." }, { status: 400 });
+  }
+
+  const quote = quoteJob({
+    serviceType,
+    hourlyRateCents: mechanic.hourly_rate_cents,
+    customerLat: lat,
+    customerLng: lng,
+    mechanicLat: Number(mechanic.lat),
+    mechanicLng: Number(mechanic.lng),
+  });
+
+  const id = crypto.randomUUID();
+  await sql(
+    `insert into jobs (
+       id, customer_id, mechanic_id, status, service_type, problem, vehicle_year, vehicle_make, vehicle_model,
+       location_label, lat, lng, scheduled_at, quote_labor_cents, quote_travel_cents, quote_parts_cents,
+       quote_total_cents, platform_fee_cents, mechanic_payout_cents, payment_status
+     ) values ($1,$2,$3,'requested',$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'mock_authorized')`,
+    [
+      id,
+      user.id,
+      mechanicId,
+      serviceType,
+      problem,
+      vehicleYear,
+      vehicleMake,
+      vehicleModel,
+      locationLabel,
+      lat,
+      lng,
+      when.toISOString(),
+      quote.laborCents,
+      quote.travelCents,
+      quote.partsCents,
+      quote.totalCents,
+      quote.platformFeeCents,
+      quote.mechanicPayoutCents,
+    ],
+  );
+  await addEvent(id, "requested", "Mock payment authorized. Waiting for the mechanic to accept.", user.id);
+  return Response.json({ id, quote });
+}

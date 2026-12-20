@@ -1,0 +1,38 @@
+import { isResponse, requireUser } from "@/lib/auth";
+import { sql } from "@/lib/db";
+
+export async function POST() {
+  const user = await requireUser(["mechanic"]);
+  if (isResponse(user)) return user;
+  const rows = await sql<{
+    status: string;
+    contractor_ack: boolean;
+    city: string;
+    skills: string[];
+    w9_status: string;
+    vehicle: string;
+    tools: string;
+  }>(
+    "select status, contractor_ack, city, skills, w9_status, vehicle, tools from mechanic_profiles where user_id = $1",
+    [user.id],
+  );
+  const profile = rows[0];
+  if (!profile) return Response.json({ error: "Finish your profile first." }, { status: 400 });
+  if (profile.status === "approved") return Response.json({ ok: true, status: "approved" });
+  if (!profile.contractor_ack) {
+    return Response.json({ error: "Confirm that you are signing up as an independent contractor." }, { status: 400 });
+  }
+  if (!profile.city || !Array.isArray(profile.skills) || profile.skills.length === 0 || !profile.vehicle || !profile.tools) {
+    return Response.json({ error: "Add your service area, skills, tools, and vehicle." }, { status: 400 });
+  }
+  if (profile.w9_status !== "submitted_mock") {
+    return Response.json({ error: "Complete the mock W-9 placeholder. Do not enter a real SSN." }, { status: 400 });
+  }
+  await sql(
+    `update mechanic_profiles
+     set status = 'pending', background_check_status = 'pending', updated_at = now()
+     where user_id = $1`,
+    [user.id],
+  );
+  return Response.json({ ok: true, status: "pending" });
+}

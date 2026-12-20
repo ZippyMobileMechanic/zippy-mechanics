@@ -1,0 +1,84 @@
+import { cookies } from "next/headers";
+import { sql } from "./db";
+import { hashToken, newToken } from "./password";
+
+export const SESSION_COOKIE = "zippy_session";
+const SESSION_DAYS = 14;
+
+export type Role = "customer" | "mechanic" | "admin";
+
+export type SessionUser = {
+  id: string;
+  email: string;
+  name: string;
+  role: Role;
+  phone: string;
+};
+
+export async function createSession(userId: string): Promise<string> {
+  const token = newToken();
+  const expires = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+  await sql(
+    "insert into sessions (id, user_id, token_hash, expires_at) values ($1, $2, $3, $4)",
+    [crypto.randomUUID(), userId, hashToken(token), expires.toISOString()],
+  );
+  const jar = await cookies();
+  jar.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    expires,
+  });
+  return token;
+}
+
+export async function clearSession(): Promise<void> {
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
+  if (token) {
+    await sql("delete from sessions where token_hash = $1", [hashToken(token)]);
+  }
+  jar.set(SESSION_COOKIE, "", { httpOnly: true, sameSite: "lax", path: "/", expires: new Date(0) });
+}
+
+export async function currentUser(): Promise<SessionUser | null> {
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  const rows = await sql<SessionUser>(
+    `select u.id, u.email, u.name, u.role, u.phone
+     from sessions s
+     join users u on u.id = s.user_id
+     where s.token_hash = $1 and s.expires_at > now()`,
+    [hashToken(token)],
+  );
+  return rows[0] ?? null;
+}
+
+export async function requireUser(roles?: Role[]): Promise<SessionUser | Response> {
+  const user = await currentUser();
+  if (!user) {
+    return Response.json({ error: "Sign in to continue." }, { status: 401 });
+  }
+  if (roles && !roles.includes(user.role)) {
+    return Response.json({ error: "You do not have access to that." }, { status: 403 });
+  }
+  return user;
+}
+
+export function isResponse(value: SessionUser | Response): value is Response {
+  return value instanceof Response;
+}
+
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+export function validEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+export function validPassword(password: string): boolean {
+  return password.length >= 8 && password.length <= 128;
+}
