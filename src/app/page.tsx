@@ -17,14 +17,19 @@ export default function LandingPage() {
         <div className="hero-badge">Fast help, right in your driveway</div>
         <h1>A mechanic comes to you. Zippy, friendly, and local.</h1>
         <p className="lead">
-          Zippy Mechanics matches Lake County drivers with independent mobile mechanics.
+          Zippy Mechanics matches Lake County drivers and dealerships with independent mobile mechanics.
           Tell us the car and the trouble, see who is nearby, and book a time that works.
         </p>
         <div className="choice">
           <Link className="card" href="/signup?role=customer">
             <span className="pill">For drivers</span>
             <h2>I need a mechanic</h2>
-            <p className="muted">Oil, brakes, batteries, diagnostics, and more — at home, work, or the curb.</p>
+            <p className="muted">Oil, brakes, batteries, diagnostics, and more — at home, work, or the curb. Drivers can add a $199 monthly plan that covers labor.</p>
+          </Link>
+          <Link className="card" href="/signup?role=dealership">
+            <span className="pill ink">For dealerships</span>
+            <h2>Request a lot mechanic</h2>
+            <p className="muted">Send a mobile mechanic to a stock vehicle on the lot, with the same nearby quotes and tracking.</p>
           </Link>
           <Link className="card" href="/signup?role=mechanic">
             <span className="pill mint">For mechanics</span>
@@ -37,7 +42,7 @@ export default function LandingPage() {
       <section className="stack" style={{ marginTop: 22 }}>
         <h2>How a visit works</h2>
         <div className="card stack">
-          <p><strong>1. Share the car.</strong> Year, make, model, and where it is sitting.</p>
+          <p><strong>1. Share the car.</strong> Year, make, model, and where it is sitting. Dealerships add a stock number.</p>
           <p><strong>2. See nearby pros.</strong> Rating, distance, services, and a clear price estimate.</p>
           <p><strong>3. Book and track.</strong> Requested, accepted, en route, in progress, completed.</p>
         </div>
@@ -58,7 +63,7 @@ export default function LandingPage() {
           Sample coverage runs from Waukegan and Zion down through Libertyville, Gurnee, Mundelein,
           Highland Park, and Lake Zurich. Mechanics on Zippy are independent contractors, not employees.
         </p>
-        <p className="muted">Payments in this preview are mocked. No card is charged.</p>
+        <p className="muted">Pay with a card, Zelle, or Cash App. This preview records the payment and does not move real money.</p>
       </section>
 
       <p className="footer-note">Zippy Mechanics · Mobile repair around Lake County, Illinois</p>

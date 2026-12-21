@@ -1,10 +1,11 @@
 import { createSession, normalizeEmail, validEmail, validPassword } from "@/lib/auth";
+import { TOWNS } from "@/lib/catalog";
 import { sql } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as
-    | { name?: string; email?: string; password?: string; role?: string; phone?: string }
+    | { name?: string; email?: string; password?: string; role?: string; phone?: string; dealershipName?: string; city?: string }
     | null;
   const name = body?.name?.trim() ?? "";
   const email = normalizeEmail(body?.email ?? "");
@@ -17,8 +18,13 @@ export async function POST(request: Request) {
   if (!validPassword(password)) {
     return Response.json({ error: "Use a password with at least 8 characters." }, { status: 400 });
   }
-  if (role !== "customer" && role !== "mechanic") {
-    return Response.json({ error: "Choose customer or mechanic." }, { status: 400 });
+  if (role !== "customer" && role !== "mechanic" && role !== "dealership") {
+    return Response.json({ error: "Choose driver, dealership, or mechanic." }, { status: 400 });
+  }
+  const dealershipName = body?.dealershipName?.trim() ?? "";
+  const city = body?.city?.trim() ?? "";
+  if (role === "dealership" && dealershipName.length < 2) {
+    return Response.json({ error: "Enter the dealership name." }, { status: 400 });
   }
 
   const existing = await sql("select id from users where email = $1", [email]);
@@ -34,6 +40,14 @@ export async function POST(request: Request) {
       `insert into mechanic_profiles (user_id, display_name, status)
        values ($1, $2, 'draft')`,
       [id, name],
+    );
+  }
+  if (role === "dealership") {
+    const town = TOWNS.find((item) => item.name === city) ?? TOWNS[0];
+    await sql(
+      `insert into dealership_profiles (user_id, dealership_name, contact_name, city, lat, lng)
+       values ($1, $2, $3, $4, $5, $6)`,
+      [id, dealershipName, name, town.name, town.lat, town.lng],
     );
   }
   await createSession(id);

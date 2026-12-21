@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Brand } from "@/components/Brand";
-import { api } from "@/lib/client";
+import { api, homeFor } from "@/lib/client";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -22,7 +22,7 @@ export default function LoginPage() {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
-      router.push(result.role === "admin" ? "/admin" : result.role === "mechanic" ? "/mechanic" : "/customer");
+      router.push(homeFor(result.role));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not log in.");
     } finally {
@@ -44,6 +44,7 @@ export default function LoginPage() {
       <p className="footer-note">New here? <Link href="/signup"><strong>Create an account</strong></Link></p>
       <div className="notice" style={{ marginTop: 16 }}>
         Demo customer: maya@zippy.demo<br />
+        Demo dealership: lakeside@zippy.demo<br />
         Demo mechanic: luis@zippy.demo<br />
         Demo password: ZippyDemo-2026
       </div>

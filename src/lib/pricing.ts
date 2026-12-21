@@ -1,6 +1,9 @@
 import { PLATFORM_FEE_RATE, SERVICE_BY_ID, type ServiceId } from "./catalog";
 import { milesBetween } from "./geo";
 
+export const SUBSCRIPTION_PRICE_CENTS = 19900;
+export const SUBSCRIPTION_DAYS = 30;
+
 export type Quote = {
   miles: number;
   laborCents: number;
@@ -9,6 +12,8 @@ export type Quote = {
   totalCents: number;
   platformFeeCents: number;
   mechanicPayoutCents: number;
+  laborCoveredCents: number;
+  customerLaborCents: number;
 };
 
 export function quoteJob(input: {
@@ -35,6 +40,22 @@ export function quoteJob(input: {
     totalCents,
     platformFeeCents,
     mechanicPayoutCents,
+    laborCoveredCents: 0,
+    customerLaborCents: laborCents,
+  };
+}
+
+/** Customers on the monthly plan pay travel and parts. Labor stays in the mechanic payout. */
+export function coverLabor(quote: Quote): Quote {
+  const fullTotal = quote.laborCents + quote.travelCents + quote.partsCents;
+  const platformFeeCents = Math.round(fullTotal * PLATFORM_FEE_RATE);
+  return {
+    ...quote,
+    laborCoveredCents: quote.laborCents,
+    customerLaborCents: 0,
+    totalCents: quote.travelCents + quote.partsCents,
+    platformFeeCents,
+    mechanicPayoutCents: fullTotal - platformFeeCents,
   };
 }
 

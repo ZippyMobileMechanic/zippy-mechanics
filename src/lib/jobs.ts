@@ -31,6 +31,14 @@ export type JobRow = {
   mechanic_lng: number | null;
   review_rating: number | null;
   review_comment: string | null;
+  requester_kind: string;
+  stock_number: string;
+  dealership_name: string;
+  payment_provider: string;
+  stripe_payment_intent_id: string;
+  card_last4: string;
+  payment_reference: string;
+  labor_covered_cents: number;
 };
 
 const JOB_SELECT = `
@@ -53,7 +61,13 @@ export async function listJobsFor(user: SessionUser): Promise<JobRow[]> {
     return sql<JobRow>(`${JOB_SELECT} order by j.created_at desc`);
   }
   if (user.role === "mechanic") {
-    return sql<JobRow>(`${JOB_SELECT} where j.mechanic_id = $1 order by j.scheduled_at asc`, [user.id]);
+    return sql<JobRow>(
+      `${JOB_SELECT}
+       where j.mechanic_id = $1
+         and (j.status <> 'requested' or j.payment_status in ('mock_authorized', 'stripe_authorized', 'mock_paid', 'stripe_paid', 'zelle_authorized', 'zelle_paid', 'cashapp_authorized', 'cashapp_paid'))
+       order by j.scheduled_at asc`,
+      [user.id],
+    );
   }
   return sql<JobRow>(`${JOB_SELECT} where j.customer_id = $1 order by j.created_at desc`, [user.id]);
 }
@@ -65,7 +79,7 @@ export async function getJob(id: string): Promise<JobRow | null> {
 
 export function canSeeJob(user: SessionUser, job: JobRow): boolean {
   if (user.role === "admin") return true;
-  if (user.role === "customer") return job.customer_id === user.id;
+  if (user.role === "customer" || user.role === "dealership") return job.customer_id === user.id;
   return job.mechanic_id === user.id;
 }
 

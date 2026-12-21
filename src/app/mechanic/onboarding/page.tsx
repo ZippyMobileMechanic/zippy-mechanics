@@ -29,6 +29,8 @@ export default function OnboardingPage() {
   const [w9TaxClass, setW9TaxClass] = useState("individual");
   const [w9Address, setW9Address] = useState("");
   const [w9MockLast4, setW9MockLast4] = useState("0000");
+  const [backgroundConsent, setBackgroundConsent] = useState(false);
+  const [backgroundStatus, setBackgroundStatus] = useState("not_started");
 
   useEffect(() => {
     void (async () => {
@@ -56,6 +58,8 @@ export default function OnboardingPage() {
       setW9TaxClass(String(profile.w9_tax_class || "individual"));
       setW9Address(String(profile.w9_address ?? ""));
       setW9MockLast4(String(profile.w9_mock_last4 || "0000"));
+      setBackgroundConsent(Boolean(profile.background_consent_at));
+      setBackgroundStatus(String(profile.background_check_status || "not_started"));
     })().catch(() => router.replace("/login"));
   }, [router]);
 
@@ -100,8 +104,13 @@ export default function OnboardingPage() {
   async function submit() {
     const saved = await save();
     if (!saved) return;
+    if (!backgroundConsent) {
+      setError("Consent to the background check before submitting.");
+      return;
+    }
     setBusy(true);
     try {
+      await api("/api/mechanic/background", { method: "POST", body: JSON.stringify({ consent: true }) });
       await api("/api/mechanic/submit", { method: "POST" });
       router.push("/mechanic");
     } catch (err) {
@@ -207,8 +216,12 @@ export default function OnboardingPage() {
           </label>
           <label>Address<input value={w9Address} onChange={(e) => setW9Address(e.target.value)} /></label>
           <label>Mock TIN last 4<input value={w9MockLast4} onChange={(e) => setW9MockLast4(e.target.value)} inputMode="numeric" maxLength={4} /></label>
-          <p className="muted">Background check: not started until you submit. After submit it shows as pending.</p>
-          <button className="btn primary block" disabled={busy} onClick={() => void submit()}>
+          <label className="row">
+            <input type="checkbox" checked={backgroundConsent} onChange={(e) => setBackgroundConsent(e.target.checked)} style={{ width: 20 }} />
+            I consent to a background check before Zippy can approve this application.
+          </label>
+          <p className="muted">Background check: {backgroundStatus.replaceAll("_", " ")}. Demo screening stays pending until the owner marks it clear.</p>
+          <button className="btn primary block" disabled={busy || !backgroundConsent} onClick={() => void submit()}>
             {busy ? "Submitting…" : "Submit for approval"}
           </button>
         </div>

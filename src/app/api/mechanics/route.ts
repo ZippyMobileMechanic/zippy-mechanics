@@ -1,7 +1,9 @@
+import { currentUser } from "@/lib/auth";
 import { SERVICE_BY_ID, type ServiceId } from "@/lib/catalog";
 import { sql } from "@/lib/db";
 import { milesBetween } from "@/lib/geo";
-import { quoteJob } from "@/lib/pricing";
+import { coverLabor, quoteJob } from "@/lib/pricing";
+import { activeSubscription } from "@/lib/subscription";
 
 type Profile = {
   user_id: string;
@@ -29,6 +31,8 @@ export async function GET(request: Request) {
     return Response.json({ error: "Choose a location." }, { status: 400 });
   }
   const wanted = (SERVICE_BY_ID[service as ServiceId] ? service : "other") as string;
+  const user = await currentUser();
+  const laborCovered = user?.role === "customer" ? Boolean(await activeSubscription(user.id)) : false;
   const rows = await sql<Profile>(
     `select user_id, display_name, bio, city, lat, lng, service_radius_miles, hourly_rate_cents,
             skills, certifications, rating_avg, rating_count, jobs_completed, vehicle
@@ -40,7 +44,7 @@ export async function GET(request: Request) {
     .map((row) => {
       const skills = Array.isArray(row.skills) ? row.skills : [];
       const miles = milesBetween(lat, lng, Number(row.lat), Number(row.lng));
-      const quote = quoteJob({
+      const baseQuote = quoteJob({
         serviceType: wanted,
         hourlyRateCents: row.hourly_rate_cents,
         customerLat: lat,
@@ -48,6 +52,7 @@ export async function GET(request: Request) {
         mechanicLat: Number(row.lat),
         mechanicLng: Number(row.lng),
       });
+      const quote = laborCovered ? coverLabor(baseQuote) : baseQuote;
       return {
         id: row.user_id,
         name: row.display_name,

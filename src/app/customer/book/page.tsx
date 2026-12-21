@@ -28,6 +28,8 @@ type Mechanic = {
     totalCents: number;
     platformFeeCents: number;
     mechanicPayoutCents: number;
+    laborCoveredCents: number;
+    customerLaborCents: number;
   };
 };
 
@@ -46,6 +48,7 @@ export default function BookPage() {
   const [slot, setSlot] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [laborCovered, setLaborCovered] = useState(false);
 
   const place = TOWNS.find((item) => item.name === town) ?? TOWNS[0];
   const pins = useMemo(
@@ -57,9 +60,15 @@ export default function BookPage() {
   );
 
   useEffect(() => {
-    void api<{ user: { role: string } | null }>("/api/me").then((me) => {
-      if (!me.user || me.user.role !== "customer") router.replace("/login");
-    });
+    void (async () => {
+      const me = await api<{ user: { role: string } | null }>("/api/me");
+      if (!me.user || me.user.role !== "customer") {
+        router.replace("/login");
+        return;
+      }
+      const plan = await api<{ subscription: { ends_at: string } | null }>("/api/subscription");
+      setLaborCovered(Boolean(plan.subscription));
+    })().catch(() => router.replace("/login"));
   }, [router]);
 
   async function findMechanics() {
@@ -107,7 +116,7 @@ export default function BookPage() {
           scheduledAt: slot,
         }),
       });
-      router.push(`/customer/jobs/${result.id}`);
+      router.push(`/pay/${result.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not book.");
     } finally {
@@ -119,6 +128,7 @@ export default function BookPage() {
     <main className="shell">
       <Brand href="/customer" />
       <h1 style={{ marginTop: 16 }}>{step === 1 ? "What does the car need?" : step === 2 ? "Nearby mechanics" : "Confirm the visit"}</h1>
+      {laborCovered ? <div className="notice">Your membership covers labor. Quotes below are travel and parts only.</div> : null}
       {error ? <div className="error">{error}</div> : null}
 
       {step === 1 ? (
@@ -188,21 +198,24 @@ export default function BookPage() {
           </div>
           <div className="card split">
             <div className="spread"><span>Labor</span><span>{money(picked.quote.laborCents)}</span></div>
+            {picked.quote.laborCoveredCents ? (
+              <div className="spread"><span>Membership covers labor</span><span>-{money(picked.quote.laborCoveredCents)}</span></div>
+            ) : null}
             <div className="spread"><span>Travel</span><span>{money(picked.quote.travelCents)}</span></div>
             <div className="spread"><span>Parts estimate</span><span>{money(picked.quote.partsCents)}</span></div>
             <div className="spread"><strong>Customer total</strong><strong>{money(picked.quote.totalCents)}</strong></div>
             <div className="spread"><span>Mechanic payout</span><span>{money(picked.quote.mechanicPayoutCents)}</span></div>
             <div className="spread"><span>Zippy platform fee (15%)</span><span>{money(picked.quote.platformFeeCents)}</span></div>
-            <div className="notice">Mock payment only. Confirming authorizes a pretend hold. No card is charged.</div>
+            <div className="notice">Next you pay with a card, Zelle, or Cash App. The mechanic sees the request after payment is confirmed.</div>
           </div>
           <button className="btn primary block" disabled={busy || !slot} onClick={() => void book()}>
-            {busy ? "Booking…" : "Request this time"}
+            {busy ? "Booking…" : "Continue to payment"}
           </button>
           <button className="btn secondary block" onClick={() => setStep(2)}>Back</button>
         </div>
       ) : null}
 
-      <AppNav items={[{ href: "/customer", label: "Home" }, { href: "/customer/book", label: "Book" }]} />
+      <AppNav items={[{ href: "/customer", label: "Home" }, { href: "/customer/book", label: "Book" }, { href: "/customer/membership", label: "Plan" }]} />
     </main>
   );
 }

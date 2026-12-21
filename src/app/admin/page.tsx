@@ -26,6 +26,10 @@ type Job = {
   scheduled_at: string;
   quote_total_cents: number;
   platform_fee_cents: number;
+  payment_status: string;
+  requester_kind: string;
+  stock_number: string;
+  dealership_name: string;
 };
 
 export default function AdminPage() {
@@ -49,7 +53,7 @@ export default function AdminPage() {
     void load().catch((err) => setError(err instanceof Error ? err.message : "Could not load admin."));
   }, []);
 
-  async function decide(id: string, action: "approve" | "reject") {
+  async function decide(id: string, action: "approve" | "reject" | "screen_clear" | "screen_review") {
     setError("");
     try {
       await api(`/api/admin/mechanics/${id}`, { method: "POST", body: JSON.stringify({ action }) });
@@ -87,7 +91,10 @@ export default function AdminPage() {
             </div>
             <div className="muted">{mechanic.email}</div>
             <div className="muted">W-9: {mechanic.w9_status} · Background: {mechanic.background_check_status}</div>
-            <div className="row">
+            <div className="row" style={{ flexWrap: "wrap" }}>
+              {mechanic.background_check_status !== "clear" ? (
+                <button className="btn secondary" onClick={() => void decide(mechanic.user_id, "screen_clear")}>Mark screening clear</button>
+              ) : null}
               <button className="btn mint" onClick={() => void decide(mechanic.user_id, "approve")}>Approve</button>
               <button className="btn danger" onClick={() => void decide(mechanic.user_id, "reject")}>Reject</button>
             </div>
@@ -113,10 +120,14 @@ export default function AdminPage() {
         {jobs.map((job) => (
           <div className="card stack" key={job.id}>
             <div className="spread">
-              <strong>{job.customer_name}</strong>
+              <strong>{job.requester_kind === "dealership" ? job.dealership_name || job.customer_name : job.customer_name}</strong>
               <span className="pill">{STATUS_LABEL[job.status] ?? job.status}</span>
             </div>
-            <div className="muted">{job.mechanic_name ?? "Unassigned"} · {job.location_label} · {when(job.scheduled_at)}</div>
+            <div className="muted">
+              {job.requester_kind === "dealership" ? `Dealership · Stock ${job.stock_number} · ` : ""}
+              {job.mechanic_name ?? "Unassigned"} · {job.location_label} · {when(job.scheduled_at)}
+            </div>
+            <div className="muted">Payment: {job.payment_status.replaceAll("_", " ")}</div>
             <div className="spread">
               <span>{money(job.quote_total_cents)}</span>
               <span className="muted">Fee {money(job.platform_fee_cents)}</span>

@@ -5,7 +5,7 @@ import { hashToken, newToken } from "./password";
 export const SESSION_COOKIE = "zippy_session";
 const SESSION_DAYS = 14;
 
-export type Role = "customer" | "mechanic" | "admin";
+export type Role = "customer" | "mechanic" | "admin" | "dealership";
 
 export type SessionUser = {
   id: string;

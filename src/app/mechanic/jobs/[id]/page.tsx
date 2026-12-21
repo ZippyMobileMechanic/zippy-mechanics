@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Brand } from "@/components/Brand";
 import { MapView } from "@/components/MapView";
 import { STATUS_LABEL } from "@/lib/catalog";
-import { api, money, when } from "@/lib/client";
+import { api, money, paymentText, when } from "@/lib/client";
 
 type Job = {
   status: string;
@@ -21,6 +21,14 @@ type Job = {
   mechanic_payout_cents: number;
   platform_fee_cents: number;
   customer_name: string;
+  requester_kind: string;
+  stock_number: string;
+  dealership_name: string;
+  payment_status: string;
+  payment_provider: string;
+  payment_reference: string;
+  labor_covered_cents: number;
+  quote_labor_cents: number;
 };
 
 const NEXT: Record<string, { action: string; label: string }[]> = {
@@ -69,7 +77,13 @@ export default function MechanicJobPage() {
         <a className="btn secondary" href="/mechanic">Back</a>
       </header>
       <h1 style={{ marginTop: 16 }}>{STATUS_LABEL[job.status]}</h1>
-      <p className="muted">{job.customer_name} · {when(job.scheduled_at)}</p>
+      <p className="muted">
+        {job.requester_kind === "dealership"
+          ? `${job.dealership_name || job.customer_name} · Stock ${job.stock_number}`
+          : job.customer_name}
+        {" · "}{when(job.scheduled_at)}
+      </p>
+      {job.requester_kind === "dealership" ? <div className="notice">Dealership lot request</div> : null}
       {error ? <div className="error">{error}</div> : null}
       <MapView pins={[{ lat: Number(job.lat), lng: Number(job.lng), label: job.location_label, kind: "you" }]} />
       <div className="card stack" style={{ marginTop: 12 }}>
@@ -80,6 +94,10 @@ export default function MechanicJobPage() {
           <div className="spread"><span>Customer total</span><span>{money(job.quote_total_cents)}</span></div>
           <div className="spread"><span>Your payout</span><strong>{money(job.mechanic_payout_cents)}</strong></div>
           <div className="spread"><span>Platform fee</span><span>{money(job.platform_fee_cents)}</span></div>
+          <div className="muted">Payment: {paymentText(job.payment_status, job.payment_provider, job.payment_reference)}</div>
+          {job.labor_covered_cents ? (
+            <div className="notice">Customer membership covers {money(job.labor_covered_cents)} of labor. Your payout still includes that labor.</div>
+          ) : null}
         </div>
       </div>
       <div className="stack" style={{ marginTop: 12 }}>

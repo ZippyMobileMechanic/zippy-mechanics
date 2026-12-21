@@ -15,6 +15,36 @@ export function money(cents: number): string {
   return (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 }
 
+export function paymentText(status: string, provider?: string, reference?: string): string {
+  const labels: Record<string, string> = {
+    unpaid: "Waiting for payment",
+    mock_authorized: "Demo card authorized",
+    mock_paid: "Demo payment captured",
+    mock_refunded: "Demo hold released",
+    stripe_requires_payment: "Waiting for card payment",
+    stripe_authorized: "Card authorized",
+    stripe_paid: "Card paid",
+    stripe_canceled: "Card hold released",
+    zelle_authorized: "Zelle confirmed",
+    zelle_paid: "Zelle payment recorded",
+    zelle_refunded: "Zelle payment released",
+    cashapp_authorized: "Cash App confirmed",
+    cashapp_paid: "Cash App payment recorded",
+    cashapp_refunded: "Cash App payment released",
+  };
+  const label = labels[status] ?? status.replaceAll("_", " ");
+  const method = provider === "zelle" ? "Zelle" : provider === "cashapp" ? "Cash App" : "";
+  const detail = reference ? ` · ${reference}` : "";
+  return method && !label.startsWith(method) ? `${method}: ${label}${detail}` : `${label}${detail}`;
+}
+
+export function homeFor(role: string): string {
+  if (role === "admin") return "/admin";
+  if (role === "mechanic") return "/mechanic";
+  if (role === "dealership") return "/dealership";
+  return "/customer";
+}
+
 export function when(iso: string): string {
   return new Date(iso).toLocaleString("en-US", {
     weekday: "short",

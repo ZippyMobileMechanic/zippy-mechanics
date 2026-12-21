@@ -1,0 +1,137 @@
+"use client";
+
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { AppNav } from "@/components/AppNav";
+import { Brand } from "@/components/Brand";
+import { MapView } from "@/components/MapView";
+import { STATUS_LABEL, TRACK_STEPS } from "@/lib/catalog";
+import { api, money, paymentText, when } from "@/lib/client";
+
+type Job = {
+  status: string;
+  problem: string;
+  vehicle_year: number;
+  vehicle_make: string;
+  vehicle_model: string;
+  location_label: string;
+  lat: number;
+  lng: number;
+  scheduled_at: string;
+  quote_total_cents: number;
+  mechanic_payout_cents: number;
+  platform_fee_cents: number;
+  payment_status: string;
+  payment_provider: string;
+  payment_reference: string;
+  mechanic_name: string | null;
+  mechanic_lat: number | null;
+  mechanic_lng: number | null;
+  review_rating: number | null;
+  stock_number: string;
+  dealership_name: string;
+};
+
+export default function DealershipJobPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const [job, setJob] = useState<Job | null>(null);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [error, setError] = useState("");
+
+  async function load() {
+    const data = await api<{ job: Job }>(`/api/jobs/${id}`);
+    setJob(data.job);
+  }
+
+  useEffect(() => {
+    void load().catch(() => router.replace("/login"));
+    const timer = setInterval(() => void load().catch(() => undefined), 3000);
+    return () => clearInterval(timer);
+  }, [id]);
+
+  async function act(action: string) {
+    setError("");
+    try {
+      await api(`/api/jobs/${id}/action`, { method: "POST", body: JSON.stringify({ action }) });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update.");
+    }
+  }
+
+  async function review() {
+    setError("");
+    try {
+      await api(`/api/jobs/${id}/review`, { method: "POST", body: JSON.stringify({ rating, comment }) });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save the rating.");
+    }
+  }
+
+  if (!job) return <main className="shell"><p>Loading request…</p></main>;
+  const stepIndex = TRACK_STEPS.indexOf(job.status as (typeof TRACK_STEPS)[number]);
+
+  return (
+    <main className="shell">
+      <Brand href="/dealership" />
+      <h1 style={{ marginTop: 16 }}>{STATUS_LABEL[job.status]}</h1>
+      <p className="muted">{job.dealership_name} · Stock {job.stock_number}</p>
+      <p className="muted">{job.vehicle_year} {job.vehicle_make} {job.vehicle_model} · {job.location_label}</p>
+      {error ? <div className="error">{error}</div> : null}
+      {job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment" ? (
+        <Link className="btn primary block" href={`/pay/${id}`}>Pay for this visit</Link>
+      ) : null}
+      <div className="card steps" style={{ marginTop: 12 }}>
+        {TRACK_STEPS.map((step, index) => (
+          <div className="step" key={step}>
+            <span className={`dot ${index < stepIndex ? "done" : index === stepIndex ? "on" : ""}`} />
+            <div>
+              <strong>{STATUS_LABEL[step]}</strong>
+              {index === stepIndex ? <div className="muted">Current status</div> : null}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ height: 12 }} />
+      <MapView
+        pins={[
+          { lat: Number(job.lat), lng: Number(job.lng), label: "Lot", kind: "you" },
+          ...(job.mechanic_lat && job.mechanic_lng
+            ? [{ lat: Number(job.mechanic_lat), lng: Number(job.mechanic_lng), label: job.mechanic_name ?? "Mechanic", kind: "mechanic" as const }]
+            : []),
+        ]}
+      />
+      <div className="card stack" style={{ marginTop: 12 }}>
+        <div><strong>{job.mechanic_name}</strong> · {when(job.scheduled_at)}</div>
+        <p>{job.problem}</p>
+        <div className="split">
+          <div className="spread"><span>Total</span><strong>{money(job.quote_total_cents)}</strong></div>
+          <div className="spread"><span>Mechanic payout</span><span>{money(job.mechanic_payout_cents)}</span></div>
+          <div className="spread"><span>Platform fee</span><span>{money(job.platform_fee_cents)}</span></div>
+          <div className="muted">Payment: {paymentText(job.payment_status, job.payment_provider, job.payment_reference)}</div>
+        </div>
+      </div>
+      {job.status === "requested" ? (
+        <button className="btn danger block" style={{ marginTop: 12 }} onClick={() => void act("cancel")}>Cancel request</button>
+      ) : null}
+      {job.status === "completed" && !job.review_rating ? (
+        <div className="card stack" style={{ marginTop: 12 }}>
+          <h2>Rate this visit</h2>
+          <div className="chips">
+            {[1, 2, 3, 4, 5].map((value) => (
+              <button key={value} className={`chip ${rating === value ? "on" : ""}`} onClick={() => setRating(value)}>{value} ★</button>
+            ))}
+          </div>
+          <textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="How did the lot visit go?" />
+          <button className="btn primary block" onClick={() => void review()}>Submit rating</button>
+        </div>
+      ) : null}
+      {job.review_rating ? <div className="notice" style={{ marginTop: 12 }}>You rated this visit {job.review_rating} stars.</div> : null}
+      <AppNav items={[{ href: "/dealership", label: "Lot" }, { href: "/dealership/request", label: "Request" }]} />
+    </main>
+  );
+}

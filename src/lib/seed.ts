@@ -146,12 +146,16 @@ const MECHANICS: SeedMechanic[] = [
 ];
 
 const CUSTOMER_ID = "22222222-2222-4222-8222-222222222201";
+const DEALERSHIP_ID = "22222222-2222-4222-8222-222222222202";
 const ADMIN_ID = "33333333-3333-4333-8333-333333333301";
 
 export async function seedIfNeeded(): Promise<void> {
   await ensureAdmin();
   const seeded = await query<{ value: string }>("select value from app_meta where key = $1", ["seed_v1"]);
-  if (seeded[0]?.value === "done") return;
+  if (seeded[0]?.value === "done") {
+    await ensureDealership();
+    return;
+  }
 
   const demoHash = await hashPassword(DEMO_PASSWORD);
   await query(
@@ -211,6 +215,7 @@ export async function seedIfNeeded(): Promise<void> {
     "insert into app_meta (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value",
     ["seed_v1", "done"],
   );
+  await ensureDealership();
 }
 
 async function seedSampleJobs(): Promise<void> {
@@ -329,6 +334,82 @@ async function seedSampleJobs(): Promise<void> {
       CUSTOMER_ID,
       luis.id,
       "Luis showed up on time and the brakes are quiet again.",
+    ],
+  );
+}
+
+async function ensureDealership(): Promise<void> {
+  const demoHash = await hashPassword(DEMO_PASSWORD);
+  await query(
+    `insert into users (id, email, password_hash, name, role, phone)
+     values ($1, $2, $3, $4, 'dealership', $5)
+     on conflict (email) do nothing`,
+    [DEALERSHIP_ID, "lakeside@zippy.demo", demoHash, "Jordan Hale", "847-555-0198"],
+  );
+  const users = await query<{ id: string }>("select id from users where email = $1", ["lakeside@zippy.demo"]);
+  const userId = users[0]?.id;
+  if (!userId) return;
+  await query(
+    `insert into dealership_profiles (user_id, dealership_name, contact_name, city, lat, lng, address)
+     values ($1, $2, $3, $4, $5, $6, $7)
+     on conflict (user_id) do nothing`,
+    [userId, "Lakeside Motors", "Jordan Hale", "Libertyville", 42.2831, -87.9531, "Libertyville, IL"],
+  );
+
+  const existing = await query<{ id: string }>("select id from jobs where id = $1", [
+    "44444444-4444-4444-8444-444444444404",
+  ]);
+  if (existing[0]) return;
+
+  const priya = MECHANICS[1];
+  const quote = quoteJob({
+    serviceType: "diagnostics",
+    hourlyRateCents: priya.rate,
+    customerLat: 42.2831,
+    customerLng: -87.9531,
+    mechanicLat: priya.lat,
+    mechanicLng: priya.lng,
+  });
+  const scheduled = new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString();
+  await query(
+    `insert into jobs (
+       id, customer_id, mechanic_id, status, service_type, problem, vehicle_year, vehicle_make, vehicle_model,
+       location_label, lat, lng, scheduled_at, quote_labor_cents, quote_travel_cents, quote_parts_cents,
+       quote_total_cents, platform_fee_cents, mechanic_payout_cents, payment_status, payment_provider,
+       requester_kind, stock_number, dealership_name
+     ) values ($1,$2,$3,'requested',$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'mock_authorized','mock','dealership',$19,$20)
+     on conflict (id) do nothing`,
+    [
+      "44444444-4444-4444-8444-444444444404",
+      userId,
+      priya.id,
+      "diagnostics",
+      "Trade-in will not start on the lot and needs a mobile diagnosis.",
+      2021,
+      "Ford",
+      "F-150",
+      "Libertyville dealership lot",
+      42.2831,
+      -87.9531,
+      scheduled,
+      quote.laborCents,
+      quote.travelCents,
+      quote.partsCents,
+      quote.totalCents,
+      quote.platformFeeCents,
+      quote.mechanicPayoutCents,
+      "LM-2041",
+      "Lakeside Motors",
+    ],
+  );
+  await query(
+    "insert into job_events (id, job_id, status, note, actor_id) values ($1, $2, $3, $4, $5)",
+    [
+      crypto.randomUUID(),
+      "44444444-4444-4444-8444-444444444404",
+      "requested",
+      "Lakeside Motors requested a mechanic for stock LM-2041.",
+      userId,
     ],
   );
 }

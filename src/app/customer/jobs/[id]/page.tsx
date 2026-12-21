@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppNav } from "@/components/AppNav";
 import { Brand } from "@/components/Brand";
 import { MapView } from "@/components/MapView";
 import { STATUS_LABEL, TRACK_STEPS } from "@/lib/catalog";
-import { api, money, when } from "@/lib/client";
+import { api, money, paymentText, when } from "@/lib/client";
 
 type Job = {
   id: string;
@@ -20,12 +21,15 @@ type Job = {
   lng: number;
   scheduled_at: string;
   quote_labor_cents: number;
+  labor_covered_cents: number;
   quote_travel_cents: number;
   quote_parts_cents: number;
   quote_total_cents: number;
   platform_fee_cents: number;
   mechanic_payout_cents: number;
   payment_status: string;
+  payment_provider: string;
+  payment_reference: string;
   mechanic_name: string | null;
   mechanic_lat: number | null;
   mechanic_lng: number | null;
@@ -80,6 +84,9 @@ export default function CustomerJobPage() {
       <h1 style={{ marginTop: 16 }}>{STATUS_LABEL[job.status]}</h1>
       <p className="muted">{job.vehicle_year} {job.vehicle_make} {job.vehicle_model} · {job.location_label}</p>
       {error ? <div className="error">{error}</div> : null}
+      {job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment" ? (
+        <Link className="btn primary block" href={`/pay/${job.id}`} style={{ marginBottom: 12 }}>Pay for this visit</Link>
+      ) : null}
       <div className="card steps">
         {TRACK_STEPS.map((step, index) => (
           <div className="step" key={step}>
@@ -104,10 +111,14 @@ export default function CustomerJobPage() {
         <div><strong>{job.mechanic_name}</strong> · {when(job.scheduled_at)}</div>
         <p>{job.problem}</p>
         <div className="split">
-          <div className="spread"><span>Total</span><strong>{money(job.quote_total_cents)}</strong></div>
+          <div className="spread"><span>Labor</span><span>{money(job.quote_labor_cents)}</span></div>
+          {job.labor_covered_cents ? (
+            <div className="spread"><span>Membership covers labor</span><span>-{money(job.labor_covered_cents)}</span></div>
+          ) : null}
+          <div className="spread"><span>Total due</span><strong>{money(job.quote_total_cents)}</strong></div>
           <div className="spread"><span>Mechanic payout</span><span>{money(job.mechanic_payout_cents)}</span></div>
           <div className="spread"><span>Platform fee</span><span>{money(job.platform_fee_cents)}</span></div>
-          <div className="muted">Payment: {job.payment_status === "mock_paid" ? "Mock paid" : "Mock authorized"}</div>
+          <div className="muted">Payment: {paymentText(job.payment_status, job.payment_provider, job.payment_reference)}</div>
         </div>
       </div>
       {job.status === "requested" ? (
@@ -126,7 +137,7 @@ export default function CustomerJobPage() {
         </div>
       ) : null}
       {job.review_rating ? <div className="notice" style={{ marginTop: 12 }}>You rated this visit {job.review_rating} stars.</div> : null}
-      <AppNav items={[{ href: "/customer", label: "Home" }, { href: "/customer/book", label: "Book" }]} />
+      <AppNav items={[{ href: "/customer", label: "Home" }, { href: "/customer/book", label: "Book" }, { href: "/customer/membership", label: "Plan" }]} />
     </main>
   );
 }

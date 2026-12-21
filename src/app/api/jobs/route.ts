@@ -3,7 +3,8 @@ import { SERVICE_BY_ID, type ServiceId } from "@/lib/catalog";
 import { sql } from "@/lib/db";
 import { addEvent, listJobsFor } from "@/lib/jobs";
 import { milesBetween } from "@/lib/geo";
-import { quoteJob } from "@/lib/pricing";
+import { coverLabor, quoteJob } from "@/lib/pricing";
+import { activeSubscription } from "@/lib/subscription";
 
 export async function GET() {
   const user = await requireUser();
@@ -13,7 +14,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const user = await requireUser(["customer"]);
+  const user = await requireUser(["customer", "dealership"]);
   if (isResponse(user)) return user;
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return Response.json({ error: "Missing booking details." }, { status: 400 });
@@ -28,6 +29,7 @@ export async function POST(request: Request) {
   const lat = Number(body.lat);
   const lng = Number(body.lng);
   const scheduledAt = String(body.scheduledAt ?? "");
+  const stockNumber = String(body.stockNumber ?? "").trim().slice(0, 40);
 
   if (!SERVICE_BY_ID[serviceType as ServiceId]) {
     return Response.json({ error: "Pick a service." }, { status: 400 });
@@ -69,7 +71,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "That mechanic is outside their service area for this location." }, { status: 400 });
   }
 
-  const quote = quoteJob({
+  const baseQuote = quoteJob({
     serviceType,
     hourlyRateCents: mechanic.hourly_rate_cents,
     customerLat: lat,
@@ -77,14 +79,27 @@ export async function POST(request: Request) {
     mechanicLat: Number(mechanic.lat),
     mechanicLng: Number(mechanic.lng),
   });
+  const laborCovered = user.role === "customer" && Boolean(await activeSubscription(user.id));
+  const quote = laborCovered ? coverLabor(baseQuote) : baseQuote;
+
+  let dealershipName = "";
+  if (user.role === "dealership") {
+    const dealerships = await sql<{ dealership_name: string }>(
+      "select dealership_name from dealership_profiles where user_id = $1",
+      [user.id],
+    );
+    dealershipName = dealerships[0]?.dealership_name ?? user.name;
+    if (!stockNumber) return Response.json({ error: "Enter the stock number for this vehicle." }, { status: 400 });
+  }
 
   const id = crypto.randomUUID();
   await sql(
     `insert into jobs (
        id, customer_id, mechanic_id, status, service_type, problem, vehicle_year, vehicle_make, vehicle_model,
        location_label, lat, lng, scheduled_at, quote_labor_cents, quote_travel_cents, quote_parts_cents,
-       quote_total_cents, platform_fee_cents, mechanic_payout_cents, payment_status
-     ) values ($1,$2,$3,'requested',$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'mock_authorized')`,
+       quote_total_cents, platform_fee_cents, mechanic_payout_cents, payment_status, payment_provider,
+       requester_kind, stock_number, dealership_name, labor_covered_cents
+     ) values ($1,$2,$3,'requested',$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'unpaid','pending',$19,$20,$21,$22)`,
     [
       id,
       user.id,
@@ -104,8 +119,19 @@ export async function POST(request: Request) {
       quote.totalCents,
       quote.platformFeeCents,
       quote.mechanicPayoutCents,
+      user.role === "dealership" ? "dealership" : "customer",
+      stockNumber,
+      dealershipName,
+      quote.laborCoveredCents,
     ],
   );
-  await addEvent(id, "requested", "Mock payment authorized. Waiting for the mechanic to accept.", user.id);
+  await addEvent(
+    id,
+    "requested",
+    user.role === "dealership"
+      ? "Dealership requested a mechanic. Payment is needed before the mechanic is notified."
+      : "Visit requested. Payment is needed before the mechanic is notified.",
+    user.id,
+  );
   return Response.json({ id, quote });
 }

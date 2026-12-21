@@ -12,8 +12,12 @@ export async function POST() {
     w9_status: string;
     vehicle: string;
     tools: string;
+    background_consent_at: string | null;
+    background_check_status: string;
   }>(
-    "select status, contractor_ack, city, skills, w9_status, vehicle, tools from mechanic_profiles where user_id = $1",
+    `select status, contractor_ack, city, skills, w9_status, vehicle, tools,
+            background_consent_at, background_check_status
+     from mechanic_profiles where user_id = $1`,
     [user.id],
   );
   const profile = rows[0];
@@ -28,9 +32,12 @@ export async function POST() {
   if (profile.w9_status !== "submitted_mock") {
     return Response.json({ error: "Complete the mock W-9 placeholder. Do not enter a real SSN." }, { status: 400 });
   }
+  if (!profile.background_consent_at || profile.background_check_status === "not_started") {
+    return Response.json({ error: "Consent to the background check before submitting." }, { status: 400 });
+  }
   await sql(
     `update mechanic_profiles
-     set status = 'pending', background_check_status = 'pending', updated_at = now()
+     set status = 'pending', updated_at = now()
      where user_id = $1`,
     [user.id],
   );

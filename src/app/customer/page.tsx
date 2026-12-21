@@ -6,12 +6,13 @@ import { useEffect, useState } from "react";
 import { AppNav } from "@/components/AppNav";
 import { Brand } from "@/components/Brand";
 import { JobCard, type JobSummary } from "@/components/JobCard";
-import { api } from "@/lib/client";
+import { api, money, when } from "@/lib/client";
 
 export default function CustomerHome() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [jobs, setJobs] = useState<JobSummary[]>([]);
+  const [planEnds, setPlanEnds] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -23,10 +24,14 @@ export default function CustomerHome() {
           router.replace("/login");
           return;
         }
-        const data = await api<{ jobs: JobSummary[] }>("/api/jobs");
+        const [data, plan] = await Promise.all([
+          api<{ jobs: JobSummary[] }>("/api/jobs"),
+          api<{ subscription: { ends_at: string } | null }>("/api/subscription"),
+        ]);
         if (!stop) {
           setName(me.user.name);
           setJobs(data.jobs);
+          setPlanEnds(plan.subscription?.ends_at ?? null);
         }
       } catch (err) {
         if (!stop) setError(err instanceof Error ? err.message : "Could not load jobs.");
@@ -57,18 +62,35 @@ export default function CustomerHome() {
       <h1>Hi {name.split(" ")[0] || "there"}</h1>
       <p className="muted">Book a mobile mechanic anywhere around Lake County.</p>
       <Link className="btn primary block" href="/customer/book">Book a mechanic</Link>
+      <Link className="card stack" href="/customer/membership" style={{ marginTop: 12 }}>
+        <div className="spread">
+          <strong>{planEnds ? "Membership active" : "Customer membership"}</strong>
+          <span className="pill mint">{money(19900)}/mo</span>
+        </div>
+        <div className="muted">
+          {planEnds
+            ? `Labor is covered through ${when(planEnds)}. Travel and parts are still due on each visit.`
+            : "Subscribe for $199 a month and labor is covered on any repair. Travel and parts stay on the visit quote."}
+        </div>
+      </Link>
       {error ? <div className="error" style={{ marginTop: 12 }}>{error}</div> : null}
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Active visits</h2>
         {active.length === 0 ? <div className="card muted">No active visits yet.</div> : null}
-        {active.map((job) => <JobCard key={job.id} job={job} href={`/customer/jobs/${job.id}`} />)}
+        {active.map((job) => (
+          <JobCard
+            key={job.id}
+            job={job}
+            href={job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment" ? `/pay/${job.id}` : `/customer/jobs/${job.id}`}
+          />
+        ))}
       </section>
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Past visits</h2>
         {past.length === 0 ? <div className="card muted">Completed jobs will show up here.</div> : null}
         {past.map((job) => <JobCard key={job.id} job={job} href={`/customer/jobs/${job.id}`} />)}
       </section>
-      <AppNav items={[{ href: "/customer", label: "Home" }, { href: "/customer/book", label: "Book" }]} />
+      <AppNav items={[{ href: "/customer", label: "Home" }, { href: "/customer/book", label: "Book" }, { href: "/customer/membership", label: "Plan" }]} />
     </main>
   );
 }
