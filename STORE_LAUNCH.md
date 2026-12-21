@@ -6,7 +6,7 @@ The Play Console app was created as **Zippy Mobile Mechainc**. The phone app and
 
 The signed upload bundle is `android/app/build/outputs/bundle/release/app-release.aab`.
 
-The public website is not published yet. The Android app asks for the Zippy server address on first launch. Testers cannot book a real visit until that HTTPS server exists. Do not give testers `http://127.0.0.1:3000`.
+The public website is live at https://zippy-mechanics-z0kv.onrender.com. The Android and iOS apps load that address directly (`server.url` in `capacitor.config.ts`, set by `npx cap sync`), so testers do not type a server address. Because the webview's origin is the live HTTPS site, the login cookie (`zippy_session`, `Secure; HttpOnly; SameSite=Lax`) is first-party and keeps users signed in. If the live site cannot be reached, the app shows a bundled black-and-gold offline page with a Try again button.
 
 iOS still needs a Mac worker and Michael's Apple Developer account. This Linux environment prepared the Xcode project only.
 
@@ -20,7 +20,8 @@ iOS still needs a Mac worker and Michael's Apple Developer account. This Linux e
    - Phone screenshots: `store/play/screenshots/`
    - Short and full description below
 4. Complete App content:
-   - Privacy policy URL, once the public site exists: `/privacy`
+   - Privacy policy URL: https://zippy-mechanics-z0kv.onrender.com/privacy
+   - Account deletion URL (Data safety > Data deletion): https://zippy-mechanics-z0kv.onrender.com/delete-account
    - Ads: No
    - App access: provide the demo login below
    - Content rating questionnaire: use the draft below
@@ -62,10 +63,14 @@ Michael
 
 The Play upload keystore is not in git.
 
-- Keystore: `/agent/repos/tmp-9f6ea38e8c4de7a7/.data/zippy-upload.jks`
-- Passwords: `/agent/repos/tmp-9f6ea38e8c4de7a7/.data/zippy-upload-keystore.txt`
+The earlier upload key was made on a temporary build machine and is not on this computer, so a new upload key was generated on Dec 21, 2026. No build has been uploaded to Play yet, so this key can be the upload key.
+
+- Keystore: `/workspace/zippy-secrets/zippy-upload.jks` (outside the repo, mode 600)
+- Passwords: `/workspace/zippy-secrets/zippy-upload-keystore.txt` (mode 600)
 - Alias: `zippy-upload`
-- SHA-256: `4D:F6:47:4B:F9:E8:CC:A5:F2:30:39:7D:B0:56:2A:69:5B:C9:38:A8:4B:7C:DD:C5:41:BF:0A:59:55:FF:2C:87`
+- SHA-256: `08:92:6C:FA:3D:6B:6C:D1:8B:1A:11:28:2D:00:E8:64:09:96:8B:C1:4A:6E:DA:7E:39:2A:0A:5F:13:15:6D:36`
+
+The Gradle signing file `android/keystore.properties` points at that keystore and is gitignored. A copy of the signed bundle is at `/workspace/zippy-android-build/zippy-mechanics-release.aab`.
 
 Michael should copy both files into his password manager or an encrypted drive, keep a second offline copy, and never email them or put them in the repo. If the upload key is lost, Play App Signing can reset it, but only after Google verifies the account. Losing the key delays every later update.
 
@@ -73,19 +78,31 @@ Michael should copy both files into his password manager or an encrypted drive, 
 
 **App name:** Zippy Mobile Mechanic
 
-**Short description** (80 characters max):
+**Short description** (80 characters max), also in `store/play/short-description.txt`:
 
-Book a mobile mechanic who comes to you anywhere in Illinois.
+Mobile mechanics who come to you anywhere in Illinois. We come to you.
 
-**Full description:**
+**Full description** (4000 characters max), also in `store/play/full-description.txt`:
 
-Zippy Mobile Mechanic sends an independent mobile mechanic to your driveway, workplace, or dealership lot anywhere in Illinois.
+Zippy Mobile Mechanic sends an independent mobile mechanic to your driveway, workplace, or lot anywhere in Illinois. We come to you.
 
-Tell us the car and the trouble. Use your location or search for an Illinois town. See nearby mechanics, compare the quote, and book a visit. Track the job from requested to completed.
+Tell us the car and the trouble. Use your location or pick an Illinois town. See nearby mechanics, compare the quote, and book a visit. Track the job from requested to completed.
 
-Drivers can add a $199 monthly plan that covers labor. Travel and parts stay on the visit quote. Dealerships can request a mechanic for a stock vehicle and track the lot visit. Mechanics join as independent 1099 contractors and set their own rate, hours, and service area.
+WHAT YOU CAN DO WITH ZIPPY
 
-You can delete your account in the app.
+- Drivers: book oil changes, brakes, batteries, diagnostics, and more at your location.
+- Emergency roadside: flat $149 help for a spare tire change, jump start, battery replacement, or gas delivery, with 5 gallons of gas included free. A new battery is charged separately at its price. No account needed.
+- Fleet owners: keep your vehicles on file and request service for several vehicles at once from a fleet desk.
+- Dealerships: request a mechanic for stock vehicles and track each lot visit.
+- Insurance companies: request claim photo inspections. A mechanic photographs the vehicle, and you get the photos and a downloadable report.
+- Mechanics: join as an independent 1099 contractor and set your own rate, hours, and service area.
+- Dealership techs: already a mechanic at a dealership? Apply to pick up side jobs on your evenings, weekends, or days off.
+
+Drivers can add a $199 monthly plan that covers labor. Travel and parts stay on the visit quote.
+
+Pay by Zelle or Cash App from the payment screen.
+
+You can delete your account anytime in the app or at zippy-mechanics-z0kv.onrender.com/delete-account.
 
 **Category:** Auto & Vehicles
 
@@ -129,12 +146,12 @@ Location, notifications, and account data are not required to browse the landing
 ## What Michael still needs to provide
 
 1. Apple Developer Program enrollment, $99 per year, when he wants the iOS app.
-2. The public HTTPS server URL, entered in the app or set as `CAPACITOR_SERVER_URL` before `npx cap sync`.
+2. Nothing for the server URL: the apps now load https://zippy-mechanics-z0kv.onrender.com.
 3. At least 12 tester Gmail addresses, plus the opt-in link from Play Console pasted into the invite.
 4. Confirmation of the store title. The Play Console app was created as Zippy Mobile Mechainc. Use Zippy Mobile Mechanic unless that spelling was intentional.
 5. Firebase `google-services.json` and `FCM_SERVER_KEY` before push notifications can actually arrive. The committed `google-services.json` is a stub.
 6. Counsel review of the privacy policy, terms, 1099 contractor terms, payments, taxes, and the $199 membership.
-7. Final screenshots from the closed-test build after the public server is live. The current shots are drafts from the local app.
+7. Optional: retake store screenshots from a real phone running the closed-test build. The current ones in `store/play/screenshots/` are from the live site in the black-and-gold theme at phone size.
 
 ## iOS, later
 

@@ -3,36 +3,41 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Zippy Mechanics</title>
+    <title>Zippy Mobile Mechanic</title>
     <style>
-      :root { color-scheme: light; }
+      :root { color-scheme: dark; }
       * { box-sizing: border-box; }
       body {
         margin: 0;
         min-height: 100vh;
         padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
         font-family: "Trebuchet MS", sans-serif;
-        background: #fff6ee;
-        color: #1b1714;
-      }
-      .mark {
-        width: 64px;
-        height: 64px;
-        border-radius: 20px;
-        background: #ff4f1f;
+        background: #0a0a0a;
+        color: #f5f1e6;
         display: grid;
-        place-items: center;
-        margin-bottom: 16px;
+        align-content: center;
       }
-      h1 { font-size: 32px; line-height: 1.05; margin: 0 0 8px; }
-      p { color: #6d625a; line-height: 1.45; }
-      label { display: grid; gap: 6px; font-weight: 800; font-size: 14px; }
+      img.mascot { width: 180px; height: 180px; border-radius: 28px; display: block; margin: 0 auto 16px; }
+      h1 {
+        font-size: 30px;
+        line-height: 1.05;
+        margin: 0 0 8px;
+        text-align: center;
+        background: linear-gradient(180deg, #fff1b8, #d4af37 55%, #a67c00);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      p { color: #c9c1ad; line-height: 1.45; text-align: center; }
+      label { display: grid; gap: 6px; font-weight: 800; font-size: 14px; color: #f1d27a; }
       input {
         width: 100%;
-        border: 1px solid #f0e0d2;
+        border: 1px solid #5c4a1a;
         border-radius: 14px;
         padding: 12px 13px;
         font: inherit;
+        background: #161616;
+        color: #f5f1e6;
       }
       button {
         width: 100%;
@@ -41,41 +46,46 @@
         padding: 14px 16px;
         font: inherit;
         font-weight: 800;
-        background: #ff4f1f;
-        color: white;
+        background: linear-gradient(180deg, #f7e08a, #d4af37 60%, #a67c00);
+        color: #0a0a0a;
         margin-top: 12px;
       }
-      .error { color: #9d2b12; font-weight: 700; }
+      .error { color: #ffb4a2; font-weight: 700; text-align: left; }
       .card {
-        background: white;
-        border: 1px solid #f0e0d2;
+        background: #141414;
+        border: 1px solid #3d3214;
         border-radius: 22px;
         padding: 16px;
         display: grid;
         gap: 12px;
       }
+      details summary { color: #c9c1ad; font-size: 13px; cursor: pointer; }
     </style>
   </head>
   <body>
-    <div class="mark" aria-hidden="true">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-        <path d="M13 2 4 14h7l-1 8 10-14h-7l0-6Z" fill="#fff6ee" />
-      </svg>
-    </div>
-    <h1>Zippy Mechanics</h1>
-    <p>Mobile mechanics across Illinois. This app talks to the Zippy server. Enter the server address Michael publishes.</p>
+    <img class="mascot" src="zippy-mascot.png" alt="Zippy the mascot" onerror="this.hidden=true" />
+    <h1>Zippy Mobile Mechanic</h1>
+    <p id="status">We come to you.</p>
     <form class="card" id="setup">
-      <label>
-        Server address
-        <input id="server" inputmode="url" autocomplete="url" placeholder="https://your-zippy-server" />
-      </label>
+      <button type="button" id="retry">Try again</button>
+      <details>
+        <summary>Use a different server address</summary>
+        <label>
+          Server address
+          <input id="server" inputmode="url" autocomplete="url" placeholder="https://zippy-mechanics-z0kv.onrender.com" />
+        </label>
+        <button type="submit">Open Zippy Mechanics</button>
+      </details>
       <div class="error" id="error" hidden></div>
-      <button type="submit">Open Zippy Mechanics</button>
     </form>
     <script>
       const KEY = "zippy_server_url";
+      const DEFAULT_URL = "https://zippy-mechanics-z0kv.onrender.com";
       const errorEl = document.getElementById("error");
+      const statusEl = document.getElementById("status");
       const input = document.getElementById("server");
+      // When Capacitor shows this page as the error page, the live site was unreachable.
+      const isErrorPage = /index\.html$/.test(location.pathname) === false || location.protocol === "capacitor:" || location.hostname === "localhost";
 
       function showError(message) {
         errorEl.hidden = !message;
@@ -90,7 +100,6 @@
 
       function openServer(url) {
         showError("");
-        localStorage.setItem(KEY, url);
         window.location.replace(url + "/");
       }
 
@@ -101,22 +110,30 @@
           showError("Enter a full address, starting with https:// or http://.");
           return;
         }
-          openServer(url);
+        try { localStorage.setItem(KEY, url); } catch (e) {}
+        openServer(url);
+      });
+      document.getElementById("retry").addEventListener("click", () => {
+        const target = normalize(input.value) || DEFAULT_URL;
+        statusEl.textContent = "Connecting to Zippy\u2026";
+        openServer(target);
       });
 
-      (async function boot() {
-        let saved = localStorage.getItem(KEY) || "";
-        try {
-          const config = await fetch("./config.json").then((response) => response.json());
-          if (!saved && config.defaultServerUrl) saved = config.defaultServerUrl;
-        } catch (error) {
-          // The bundled config is optional.
+      function boot() {
+        let saved = "";
+        try { saved = localStorage.getItem(KEY) || ""; } catch (e) {}
+        const target = normalize(saved) || DEFAULT_URL;
+        input.value = target;
+        if (navigator.onLine === false) {
+          statusEl.textContent = "You appear to be offline. Check your connection and tap Try again.";
+          return;
         }
-        if (saved) {
-          input.value = saved;
-          openServer(saved);
-        }
-      })();
+        // This bundled page is only shown when the live site could not be loaded,
+        // so wait for the user instead of redirecting straight back into a loop.
+        statusEl.textContent = "Could not load Zippy Mechanics. Check your connection and tap Try again.";
+      }
+
+      boot();
     </script>
   </body>
 </html>
