@@ -14,6 +14,7 @@ function SignupForm() {
   const router = useRouter();
   const params = useSearchParams();
   const requested = params.get("role");
+  const requestedPlan = params.get("plan");
   const initial: Role = requested === "mechanic" || requested === "dealership" || requested === "fleet" || requested === "insurer" ? requested : "customer";
   const [role, setRole] = useState<Role>(initial);
   const [name, setName] = useState("");
@@ -27,6 +28,7 @@ function SignupForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [plan, setPlan] = useState<"per-repair" | "monthly">(requestedPlan === "monthly" ? "monthly" : "per-repair");
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -37,6 +39,10 @@ function SignupForm() {
         method: "POST",
         body: JSON.stringify({ name, email, phone, password, role, dealershipName, city, companyName, fleetSize: Number(fleetSize), insurerCompany }),
       });
+      if (role === "customer") {
+        router.push(plan === "monthly" ? "/customer/membership" : "/customer/book");
+        return;
+      }
       router.push(role === "mechanic" ? "/mechanic/onboarding" : homeFor(role));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create the account.");
@@ -75,6 +81,25 @@ function SignupForm() {
         ) : null}
         {role === "insurer" ? (
           <label>Insurance company name<input value={insurerCompany} onChange={(e) => setInsurerCompany(e.target.value)} required /></label>
+        ) : null}
+        {role === "customer" ? (
+          <fieldset className="plan-picker" style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend style={{ fontWeight: 800, marginBottom: 6 }}>Choose your plan</legend>
+            <label className={"plan-option " + (plan === "per-repair" ? "on" : "")}>
+              <input type="radio" name="plan" value="per-repair" checked={plan === "per-repair"} onChange={() => setPlan("per-repair")} />
+              <span>
+                <strong>Pay Per Repair – no subscription</strong>
+                <small>Pay only for each repair&apos;s quote (labor + parts + travel). You can switch to the Monthly Plan later.</small>
+              </span>
+            </label>
+            <label className={"plan-option " + (plan === "monthly" ? "on" : "")}>
+              <input type="radio" name="plan" value="monthly" checked={plan === "monthly"} onChange={() => setPlan("monthly")} />
+              <span>
+                <strong>Monthly Plan – $199/month · Best value</strong>
+                <small>Labor covered on every repair. Travel and parts are still billed. Next you&apos;ll go to the membership checkout.</small>
+              </span>
+            </label>
+          </fieldset>
         ) : null}
         <label>Email<input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required /></label>
         <label>Phone<input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" /></label>

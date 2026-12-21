@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
+import { PlanChoices } from "@/components/PlanChoices";
 import { Mascot } from "@/components/Mascot";
 import { SERVICES } from "@/lib/catalog";
 import { money } from "@/lib/pricing";
@@ -37,11 +38,17 @@ export default function LandingPage() {
           <p className="muted">Spare tire change, jump start, battery replacement, or 5-gallon gas delivery. The nearest available mechanics are alerted first.</p>
         </Link>
         <div className="choice">
-          <Link className="card" href="/signup?role=customer">
+          <div className="card" id="for-customers">
             <span className="pill">For customers</span>
             <h2>I need a mechanic</h2>
-            <p className="muted">Oil, brakes, batteries, diagnostics, and more — at home, work, or the curb. Drivers can add a $199 monthly plan that covers labor.</p>
-          </Link>
+            <p className="muted">Oil, brakes, batteries, diagnostics, and more — at home, work, or the curb.</p>
+            <PlanChoices
+              monthlyHref="/signup?role=customer&plan=monthly"
+              payPerRepairHref="/signup?role=customer&plan=per-repair"
+              loggedInMonthlyHref="/customer/membership"
+              loggedInPayPerRepairHref="/customer/book"
+            />
+          </div>
           <Link className="card" href="/signup?role=dealership">
             <span className="pill ink">For dealerships</span>
             <h2>Request a lot mechanic</h2>

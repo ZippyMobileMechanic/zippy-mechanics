@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { AppNav } from "@/components/AppNav";
 import { EmptyState } from "@/components/EmptyState";
 import { Brand } from "@/components/Brand";
+import { PlanChoices } from "@/components/PlanChoices";
 import { DemoBanner } from "@/components/DemoBanner";
 import { JobCard, type JobSummary } from "@/components/JobCard";
 import { api, money, when } from "@/lib/client";
@@ -66,19 +67,16 @@ export default function CustomerHome() {
       <h1>Hi {name.split(" ")[0] || "there"}</h1>
       <DemoBanner email={email} />
       <p className="muted">Book a mobile mechanic anywhere in Illinois.</p>
-      <Link className="btn primary block" href="/customer/book">Book a mechanic</Link>
       <Link className="btn secondary block" href="/account" style={{ marginTop: 12 }}>Account and deletion</Link>
-      <Link className="card stack" href="/customer/membership" style={{ marginTop: 12 }}>
-        <div className="spread">
-          <strong>{planEnds ? "Membership active" : "Customer membership"}</strong>
-          <span className="pill mint">{money(19900)}/mo</span>
-        </div>
-        <div className="muted">
-          {planEnds
-            ? `Labor is covered through ${when(planEnds)}. Travel and parts are still due on each visit.`
-            : "Subscribe for $199 a month and labor is covered on any repair. Travel and parts stay on the visit quote."}
-        </div>
-      </Link>
+      <section id="plans" style={{ marginTop: 16 }}>
+        <h2 style={{ marginBottom: 4 }}>Your plan</h2>
+        {planEnds ? <p className="muted" style={{ marginTop: 0 }}>Monthly Plan active: labor is covered through {when(planEnds)}. Travel and parts are still due on each visit.</p> : null}
+        <PlanChoices
+          monthlyHref="/customer/membership"
+          payPerRepairHref="/customer/book"
+          monthlyActive={Boolean(planEnds)}
+        />
+      </section>
       {error ? <div className="error" style={{ marginTop: 12 }}>{error}</div> : null}
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Active visits</h2>
