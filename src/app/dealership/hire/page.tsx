@@ -46,7 +46,9 @@ export default function DealershipHirePage() {
         setDealershipName(data.profile.dealership_name);
         setContactName(data.profile.contact_name || me.user.name);
         const parts = [data.profile.address, data.profile.city].map((v) => (v ?? "").trim()).filter(Boolean);
-        const unique = parts.filter((v, i) => parts.findIndex((o) => o.toLowerCase() === v.toLowerCase()) === i);
+        const city = (data.profile.city ?? "").trim().toLowerCase();
+        const address = (data.profile.address ?? "").trim();
+        const unique = address && city && address.toLowerCase().includes(city) ? [address] : parts.filter((v, i) => parts.findIndex((o) => o.toLowerCase() === v.toLowerCase()) === i);
         const joined = unique.join(", ");
         setLocation(joined && !/\bIL\b|Illinois/i.test(joined) ? joined + ", IL" : joined);
       }
