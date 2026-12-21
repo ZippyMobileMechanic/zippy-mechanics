@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppNav } from "@/components/AppNav";
 import { Brand } from "@/components/Brand";
+import { DemoBanner } from "@/components/DemoBanner";
 import { JobCard, type JobSummary } from "@/components/JobCard";
 import { api, money, when } from "@/lib/client";
 
 export default function CustomerHome() {
   const router = useRouter();
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [jobs, setJobs] = useState<JobSummary[]>([]);
   const [planEnds, setPlanEnds] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -19,7 +21,7 @@ export default function CustomerHome() {
     let stop = false;
     async function load() {
       try {
-        const me = await api<{ user: { name: string; role: string } | null }>("/api/me");
+        const me = await api<{ user: { name: string; email: string; role: string } | null }>("/api/me");
         if (!me.user || me.user.role !== "customer") {
           router.replace("/login");
           return;
@@ -30,6 +32,7 @@ export default function CustomerHome() {
         ]);
         if (!stop) {
           setName(me.user.name);
+          setEmail(me.user.email);
           setJobs(data.jobs);
           setPlanEnds(plan.subscription?.ends_at ?? null);
         }
@@ -60,6 +63,7 @@ export default function CustomerHome() {
         <button className="btn ghost" onClick={() => void logout()}>Log out</button>
       </header>
       <h1>Hi {name.split(" ")[0] || "there"}</h1>
+      <DemoBanner email={email} />
       <p className="muted">Book a mobile mechanic anywhere in Illinois.</p>
       <Link className="btn primary block" href="/customer/book">Book a mechanic</Link>
       <Link className="btn secondary block" href="/account" style={{ marginTop: 12 }}>Account and deletion</Link>

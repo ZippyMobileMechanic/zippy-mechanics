@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppNav } from "@/components/AppNav";
 import { Brand } from "@/components/Brand";
+import { DemoBanner } from "@/components/DemoBanner";
 import { JobCard, type JobSummary } from "@/components/JobCard";
 import { api, money } from "@/lib/client";
 
 export default function MechanicHome() {
   const router = useRouter();
   const [status, setStatus] = useState("");
+  const [email, setEmail] = useState("");
   const [jobs, setJobs] = useState<JobSummary[]>([]);
   const [earnings, setEarnings] = useState({ payoutCents: 0, pendingCents: 0, completedJobs: 0, platformFeesCents: 0 });
   const [error, setError] = useState("");
@@ -19,7 +21,7 @@ export default function MechanicHome() {
     let stop = false;
     async function load() {
       try {
-        const me = await api<{ user: { role: string } | null; mechanicStatus: string | null }>("/api/me");
+        const me = await api<{ user: { email: string; role: string } | null; mechanicStatus: string | null }>("/api/me");
         if (!me.user || me.user.role !== "mechanic") {
           router.replace("/login");
           return;
@@ -34,6 +36,7 @@ export default function MechanicHome() {
         ]);
         if (!stop) {
           setStatus(me.mechanicStatus ?? "");
+          setEmail(me.user.email);
           setJobs(jobData.jobs);
           setEarnings(earn);
         }
@@ -64,6 +67,7 @@ export default function MechanicHome() {
         <button className="btn ghost" onClick={() => void logout()}>Log out</button>
       </header>
       <h1>Mechanic desk</h1>
+      <DemoBanner email={email} />
       <p className="muted">Independent contractor dashboard for nearby Zippy jobs.</p>
       {status === "pending" ? (
         <div className="notice">Your application is waiting for Michael to approve it. You will see jobs after approval.</div>

@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppNav } from "@/components/AppNav";
 import { Brand } from "@/components/Brand";
+import { DemoBanner } from "@/components/DemoBanner";
 import { JobCard, type JobSummary } from "@/components/JobCard";
 import { api } from "@/lib/client";
 
 export default function DealershipHome() {
   const router = useRouter();
   const [dealership, setDealership] = useState("");
+  const [email, setEmail] = useState("");
   const [city, setCity] = useState("");
   const [jobs, setJobs] = useState<(JobSummary & { payment_status?: string; stock_number?: string })[]>([]);
   const [error, setError] = useState("");
@@ -19,7 +21,7 @@ export default function DealershipHome() {
     let stop = false;
     async function load() {
       try {
-        const me = await api<{ user: { role: string } | null }>("/api/me");
+        const me = await api<{ user: { email: string; role: string } | null }>("/api/me");
         if (!me.user || me.user.role !== "dealership") {
           router.replace("/login");
           return;
@@ -30,6 +32,7 @@ export default function DealershipHome() {
         ]);
         if (!stop) {
           setDealership(profile.profile?.dealership_name ?? "Dealership");
+          setEmail(me.user.email);
           setCity(profile.profile?.city ?? "");
           setJobs(data.jobs);
         }
@@ -60,6 +63,7 @@ export default function DealershipHome() {
         <button className="btn ghost" onClick={() => void logout()}>Log out</button>
       </header>
       <h1>{dealership || "Dealership"}</h1>
+      <DemoBanner email={email} />
       <p className="muted">{city ? `${city} lot` : "Request a mobile mechanic for a vehicle on the lot."}</p>
       <Link className="btn primary block" href="/dealership/request">Request a mechanic</Link>
       <Link className="btn secondary block" href="/account" style={{ marginTop: 12 }}>Account and deletion</Link>

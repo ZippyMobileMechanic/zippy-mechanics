@@ -21,7 +21,11 @@ Sample customer and mechanic logins use the password `ZippyDemo-2026`:
 - Mechanic: `luis@zippy.demo`
 - Pending mechanic, for the admin queue: `dana@zippy.demo`
 
-The owner admin account uses `ADMIN_EMAIL`, which defaults to `zippymobilemechanicowner@gmail.com`. The password comes only from the `ADMIN_PASSWORD` environment variable. It is not generated, not stored in the repo, and not written to a local file. Set `ADMIN_PASSWORD` before starting the app locally, and set the same variable on the Render service. Changing `ADMIN_PASSWORD` and restarting updates the owner login.
+The owner admin account uses `ADMIN_EMAIL`, which defaults to `zippymobilemechanicowner@gmail.com`. The password comes only from the `ADMIN_PASSWORD` environment variable. It is not stored in the repo. On Render, the Blueprint generates `ADMIN_PASSWORD` and `SESSION_SECRET`. Michael can read `ADMIN_PASSWORD` in the Render Dashboard under the web service Environment page. Changing `ADMIN_PASSWORD` and restarting updates the owner login.
+
+## Render
+
+`render.yaml` defines the public web service and Postgres database. The start command runs migrations, and the first database request seeds the demo accounts. Demo logins use `@zippy.demo` addresses and are labeled on the login page and on each demo desk. Zelle and Cash App stay on the confirm flow with the placeholder handles `payments@zippymechanics.local` and `$ZippyMechanics`.
 
 ## What is mocked
 

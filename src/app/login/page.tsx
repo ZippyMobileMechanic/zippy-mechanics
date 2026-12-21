@@ -44,6 +44,7 @@ export default function LoginPage() {
       <p className="footer-note">New here? <Link href="/signup"><strong>Create an account</strong></Link></p>
       <p className="footer-note"><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></p>
       <div className="notice" style={{ marginTop: 16 }}>
+        Demo accounts for trying the marketplace. These are not real customers, mechanics, or dealerships.<br />
         Demo customer: maya@zippy.demo<br />
         Demo dealership: lakeside@zippy.demo<br />
         Demo mechanic: luis@zippy.demo<br />
