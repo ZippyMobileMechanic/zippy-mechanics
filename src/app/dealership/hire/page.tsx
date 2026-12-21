@@ -45,7 +45,10 @@ export default function DealershipHirePage() {
       if (data.profile) {
         setDealershipName(data.profile.dealership_name);
         setContactName(data.profile.contact_name || me.user.name);
-        setLocation([data.profile.address, data.profile.city].filter(Boolean).join(", ") + (data.profile.city ? ", IL" : ""));
+        const parts = [data.profile.address, data.profile.city].map((v) => (v ?? "").trim()).filter(Boolean);
+        const unique = parts.filter((v, i) => parts.findIndex((o) => o.toLowerCase() === v.toLowerCase()) === i);
+        const joined = unique.join(", ");
+        setLocation(joined && !/\bIL\b|Illinois/i.test(joined) ? joined + ", IL" : joined);
       }
     })().catch(() => router.replace("/login"));
   }, [router]);

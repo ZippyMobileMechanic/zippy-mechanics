@@ -70,6 +70,25 @@ function SignupForm() {
         <button type="button" className={"chip " + (role === "insurer" ? "on" : "")} onClick={() => setRole("insurer")}>Insurance</button>
         <button type="button" className={`chip ${role === "mechanic" ? "on" : ""}`} onClick={() => setRole("mechanic")}>Mechanic</button>
       </div>
+        {role === "dealership" ? (
+          <fieldset className="plan-picker card" style={{ border: "1px solid var(--line)", margin: "0 0 12px" }}>
+            <legend style={{ fontWeight: 800, marginBottom: 6 }}>What does your dealership need?</legend>
+            <label className={"plan-option " + (dealerOption === "one-time" ? "on" : "")}>
+              <input type="radio" name="dealerOption" value="one-time" checked={dealerOption === "one-time"} onChange={() => setDealerOption("one-time")} />
+              <span>
+                <strong>One-Time Service</strong>
+                <small>Book a mobile mechanic for a single vehicle or several vehicles in one request, priced per vehicle.</small>
+              </span>
+            </label>
+            <label className={"plan-option " + (dealerOption === "hire" ? "on" : "")}>
+              <input type="radio" name="dealerOption" value="hire" checked={dealerOption === "hire"} onChange={() => setDealerOption("hire")} />
+              <span>
+                <strong>Hire a Full-Time Mechanic</strong>
+                <small>We&apos;ll match you with a qualified mechanic and follow up with a quote.</small>
+              </span>
+            </label>
+          </fieldset>
+        ) : null}
       <form className="card stack" onSubmit={onSubmit}>
         <label>{role === "dealership" || role === "fleet" ? "Contact name" : role === "insurer" ? "Adjuster name" : "Name"}<input value={name} onChange={(e) => setName(e.target.value)} required /></label>
         {role === "dealership" ? (
@@ -89,7 +108,7 @@ function SignupForm() {
           <label>Insurance company name<input value={insurerCompany} onChange={(e) => setInsurerCompany(e.target.value)} required /></label>
         ) : null}
         {role === "customer" ? (
-          <fieldset className="plan-picker" style={{ border: 0, padding: 0, margin: 0 }}>
+          <fieldset className="plan-picker card" style={{ border: "1px solid var(--line)", margin: "0 0 12px" }}>
             <legend style={{ fontWeight: 800, marginBottom: 6 }}>Choose your plan</legend>
             <label className={"plan-option " + (plan === "per-repair" ? "on" : "")}>
               <input type="radio" name="plan" value="per-repair" checked={plan === "per-repair"} onChange={() => setPlan("per-repair")} />
@@ -103,25 +122,6 @@ function SignupForm() {
               <span>
                 <strong>Monthly Plan – $199/month · Best value</strong>
                 <small>Labor covered on every repair. Travel and parts are still billed. Next you&apos;ll go to the membership checkout.</small>
-              </span>
-            </label>
-          </fieldset>
-        ) : null}
-        {role === "dealership" ? (
-          <fieldset className="plan-picker" style={{ border: 0, padding: 0, margin: 0 }}>
-            <legend style={{ fontWeight: 800, marginBottom: 6 }}>What does your dealership need?</legend>
-            <label className={"plan-option " + (dealerOption === "one-time" ? "on" : "")}>
-              <input type="radio" name="dealerOption" value="one-time" checked={dealerOption === "one-time"} onChange={() => setDealerOption("one-time")} />
-              <span>
-                <strong>One-Time Service</strong>
-                <small>Book a mobile mechanic for a single vehicle or several vehicles in one request, priced per vehicle.</small>
-              </span>
-            </label>
-            <label className={"plan-option " + (dealerOption === "hire" ? "on" : "")}>
-              <input type="radio" name="dealerOption" value="hire" checked={dealerOption === "hire"} onChange={() => setDealerOption("hire")} />
-              <span>
-                <strong>Hire a Full-Time Mechanic</strong>
-                <small>We&apos;ll match you with a qualified mechanic and follow up with a quote.</small>
               </span>
             </label>
           </fieldset>
