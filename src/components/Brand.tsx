@@ -10,7 +10,7 @@ export function Brand({ href = "/" }: { href?: string }) {
       </span>
       <span>
         Zippy Mechanics
-        <small>Lake County, on the way</small>
+        <small>Illinois, on the way</small>
       </span>
     </Link>
   );

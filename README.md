@@ -1,6 +1,6 @@
 # Zippy Mechanics
 
-Mobile-first marketplace for Lake County, Illinois. Customers book independent mobile mechanics who come to the car. Mechanics sign up as 1099 contractors.
+Mobile-first marketplace for Illinois. Customers book independent mobile mechanics who come to the car. Mechanics sign up as 1099 contractors.
 
 ## Run locally
 

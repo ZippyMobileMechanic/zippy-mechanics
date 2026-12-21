@@ -60,7 +60,7 @@ export default function CustomerHome() {
         <button className="btn ghost" onClick={() => void logout()}>Log out</button>
       </header>
       <h1>Hi {name.split(" ")[0] || "there"}</h1>
-      <p className="muted">Book a mobile mechanic anywhere around Lake County.</p>
+      <p className="muted">Book a mobile mechanic anywhere in Illinois.</p>
       <Link className="btn primary block" href="/customer/book">Book a mechanic</Link>
       <Link className="card stack" href="/customer/membership" style={{ marginTop: 12 }}>
         <div className="spread">

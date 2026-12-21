@@ -1,12 +1,12 @@
 import { isResponse, requireUser } from "@/lib/auth";
-import { DEFAULT_AVAILABILITY, TOWNS, type Availability } from "@/lib/catalog";
+import { DEFAULT_AVAILABILITY, findTown, type Availability } from "@/lib/catalog";
 import { sql } from "@/lib/db";
 
 export async function GET() {
   const user = await requireUser(["mechanic"]);
   if (isResponse(user)) return user;
   const rows = await sql("select * from mechanic_profiles where user_id = $1", [user.id]);
-  return Response.json({ profile: rows[0] ?? null, towns: TOWNS });
+  return Response.json({ profile: rows[0] ?? null });
 }
 
 export async function PUT(request: Request) {
@@ -24,7 +24,7 @@ export async function PUT(request: Request) {
   const displayName = String(body.displayName ?? user.name).trim();
   const bio = String(body.bio ?? "").trim().slice(0, 600);
   const city = String(body.city ?? "").trim();
-  const town = TOWNS.find((item) => item.name === city);
+  const town = findTown(city);
   const lat = town?.lat ?? Number(body.lat);
   const lng = town?.lng ?? Number(body.lng);
   const radius = Number(body.radius);
@@ -43,7 +43,7 @@ export async function PUT(request: Request) {
 
   if (displayName.length < 2) return Response.json({ error: "Enter the name customers will see." }, { status: 400 });
   if (!town && (!Number.isFinite(lat) || !Number.isFinite(lng))) {
-    return Response.json({ error: "Choose your home base in Lake County." }, { status: 400 });
+    return Response.json({ error: "Choose your home base in Illinois." }, { status: 400 });
   }
   if (!Number.isInteger(radius) || radius < 5 || radius > 40) {
     return Response.json({ error: "Service radius must be between 5 and 40 miles." }, { status: 400 });

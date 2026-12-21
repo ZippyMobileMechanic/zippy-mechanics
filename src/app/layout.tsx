@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     default: "Zippy Mechanics",
     template: "%s · Zippy Mechanics",
   },
-  description: "Mobile mechanics who come to you around Lake County, Illinois.",
+  description: "Mobile mechanics who come to you anywhere in Illinois.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

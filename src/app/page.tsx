@@ -17,7 +17,7 @@ export default function LandingPage() {
         <div className="hero-badge">Fast help, right in your driveway</div>
         <h1>A mechanic comes to you. Zippy, friendly, and local.</h1>
         <p className="lead">
-          Zippy Mechanics matches Lake County drivers and dealerships with independent mobile mechanics.
+          Zippy Mechanics matches Illinois drivers and dealerships with independent mobile mechanics.
           Tell us the car and the trouble, see who is nearby, and book a time that works.
         </p>
         <div className="choice">
@@ -58,15 +58,15 @@ export default function LandingPage() {
       </section>
 
       <section className="card stack" style={{ marginTop: 22 }}>
-        <h2>Built for Lake County</h2>
+        <h2>Built for Illinois</h2>
         <p className="muted">
-          Sample coverage runs from Waukegan and Zion down through Libertyville, Gurnee, Mundelein,
-          Highland Park, and Lake Zurich. Mechanics on Zippy are independent contractors, not employees.
+          Search a town anywhere in Illinois, from Chicago and Rockford to Peoria, Springfield,
+          Champaign, and Carbondale. Mechanics on Zippy are independent contractors, not employees.
         </p>
         <p className="muted">Pay with a card, Zelle, or Cash App. This preview records the payment and does not move real money.</p>
       </section>
 
-      <p className="footer-note">Zippy Mechanics · Mobile repair around Lake County, Illinois</p>
+      <p className="footer-note">Zippy Mechanics · Mobile repair across Illinois</p>
     </main>
   );
 }

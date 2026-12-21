@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
 import { Brand } from "@/components/Brand";
-import { TOWNS } from "@/lib/catalog";
+import { TownPicker } from "@/components/TownPicker";
 import { api, homeFor } from "@/lib/client";
 
 type Role = "customer" | "dealership" | "mechanic";
@@ -56,11 +56,7 @@ function SignupForm() {
         {role === "dealership" ? (
           <>
             <label>Dealership name<input value={dealershipName} onChange={(e) => setDealershipName(e.target.value)} required /></label>
-            <label>Lot town
-              <select value={city} onChange={(e) => setCity(e.target.value)}>
-                {TOWNS.map((town) => <option key={town.name}>{town.name}</option>)}
-              </select>
-            </label>
+            <TownPicker label="Lot town" value={city} onChange={setCity} />
           </>
         ) : null}
         <label>Email<input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required /></label>

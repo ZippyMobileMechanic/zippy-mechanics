@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/Brand";
-import { DEFAULT_AVAILABILITY, SERVICES, TOWNS, WEEKDAYS, type Availability } from "@/lib/catalog";
+import { DEFAULT_AVAILABILITY, SERVICES, WEEKDAYS, type Availability } from "@/lib/catalog";
+import { TownPicker } from "@/components/TownPicker";
 import { api } from "@/lib/client";
 
 const CERTS = ["ASE A1", "ASE A4", "ASE A5", "ASE A6", "ASE L1", "ASE Master", "ASE Brakes"];
@@ -143,11 +144,7 @@ export default function OnboardingPage() {
         <div className="card stack">
           <label>Name customers see<input value={displayName} onChange={(e) => setDisplayName(e.target.value)} /></label>
           <label>Short bio<textarea value={bio} onChange={(e) => setBio(e.target.value)} /></label>
-          <label>Home base
-            <select value={city} onChange={(e) => setCity(e.target.value)}>
-              {TOWNS.map((town) => <option key={town.name}>{town.name}</option>)}
-            </select>
-          </label>
+          <TownPicker label="Home base" value={city} onChange={setCity} />
           <label>Service radius (miles)<input value={radius} onChange={(e) => setRadius(e.target.value)} inputMode="numeric" /></label>
           <label>Hourly rate ($)<input value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" /></label>
           <div className="chips">

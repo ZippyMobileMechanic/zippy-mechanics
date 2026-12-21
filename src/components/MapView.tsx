@@ -32,7 +32,7 @@ export function MapView({ pins }: { pins: Pin[] }) {
       }
       if (bounds.length === 1) map.setView(bounds[0], 12);
       else if (bounds.length > 1) map.fitBounds(bounds, { padding: [24, 24] });
-      else map.setView([42.32, -87.95], 10);
+      else map.setView([40.0, -89.2], 6);
     }
     void draw();
     return () => {

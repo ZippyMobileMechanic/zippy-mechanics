@@ -244,6 +244,8 @@ textarea { min-height: 96px; resize: vertical; }
 }
 .stars { color: #e0a100; letter-spacing: 1px; font-weight: 800; }
 .footer-note { text-align: center; color: var(--muted); font-size: 13px; margin-top: 18px; }
+.town-picker { display: grid; gap: 8px; }
+.town-results { display: flex; flex-wrap: wrap; gap: 8px; }
 
 @media (max-width: 420px) {
   .topbar .brand small { display: none; }

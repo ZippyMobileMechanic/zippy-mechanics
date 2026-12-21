@@ -1,5 +1,5 @@
 import { createSession, normalizeEmail, validEmail, validPassword } from "@/lib/auth";
-import { TOWNS } from "@/lib/catalog";
+import { findTown } from "@/lib/catalog";
 import { sql } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
 
@@ -26,6 +26,10 @@ export async function POST(request: Request) {
   if (role === "dealership" && dealershipName.length < 2) {
     return Response.json({ error: "Enter the dealership name." }, { status: 400 });
   }
+  const town = role === "dealership" ? findTown(city) : undefined;
+  if (role === "dealership" && !town) {
+    return Response.json({ error: "Choose an Illinois town for the lot." }, { status: 400 });
+  }
 
   const existing = await sql("select id from users where email = $1", [email]);
   if (existing[0]) return Response.json({ error: "That email already has an account. Log in instead." }, { status: 409 });
@@ -42,8 +46,7 @@ export async function POST(request: Request) {
       [id, name],
     );
   }
-  if (role === "dealership") {
-    const town = TOWNS.find((item) => item.name === city) ?? TOWNS[0];
+  if (role === "dealership" && town) {
     await sql(
       `insert into dealership_profiles (user_id, dealership_name, contact_name, city, lat, lng)
        values ($1, $2, $3, $4, $5, $6)`,

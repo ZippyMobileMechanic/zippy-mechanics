@@ -5,8 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import { AppNav } from "@/components/AppNav";
 import { Brand } from "@/components/Brand";
 import { MapView } from "@/components/MapView";
-import { SERVICES, TOWNS } from "@/lib/catalog";
+import { findTown, SERVICES, TOWNS } from "@/lib/catalog";
 import { api, money, when } from "@/lib/client";
+import { TownPicker } from "@/components/TownPicker";
 import { formatMiles } from "@/lib/geo";
 
 type Mechanic = {
@@ -50,7 +51,7 @@ export default function BookPage() {
   const [busy, setBusy] = useState(false);
   const [laborCovered, setLaborCovered] = useState(false);
 
-  const place = TOWNS.find((item) => item.name === town) ?? TOWNS[0];
+  const place = findTown(town) ?? TOWNS.find((item) => item.name === "Libertyville") ?? TOWNS[0];
   const pins = useMemo(
     () => [
       { lat: place.lat, lng: place.lng, label: "Your car", kind: "you" as const },
@@ -133,11 +134,7 @@ export default function BookPage() {
 
       {step === 1 ? (
         <form className="card stack" onSubmit={(event) => { event.preventDefault(); void findMechanics(); }}>
-          <label>Where is the car?
-            <select value={town} onChange={(e) => setTown(e.target.value)}>
-              {TOWNS.map((item) => <option key={item.name}>{item.name}</option>)}
-            </select>
-          </label>
+          <TownPicker label="Where is the car?" value={town} onChange={setTown} />
           <div className="row">
             <label style={{ flex: 1 }}>Year<input value={year} onChange={(e) => setYear(e.target.value)} inputMode="numeric" /></label>
             <label style={{ flex: 1 }}>Make<input value={make} onChange={(e) => setMake(e.target.value)} /></label>
