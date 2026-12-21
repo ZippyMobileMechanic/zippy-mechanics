@@ -76,7 +76,7 @@ export default function MembershipPage() {
     <main className="shell">
       <Brand href="/customer" />
       <h1 style={{ marginTop: 16 }}>Customer membership</h1>
-      <p className="muted">For drivers only. Dealerships and mechanics are not on this plan.</p>
+      <p className="muted">For customers only. Dealerships and mechanics are not on this plan.</p>
 
       <div className="card stack">
         <div className="spread">

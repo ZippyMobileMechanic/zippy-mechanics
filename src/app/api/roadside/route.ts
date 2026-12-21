@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   let user: { id: string; role: string } | null = await currentUser();
   let guest = false;
   if (user && user.role !== "customer") {
-    return Response.json({ error: "Emergency roadside requests are for drivers. Log out and request as a guest, or use a driver account." }, { status: 400 });
+    return Response.json({ error: "Emergency roadside requests are for customers. Log out and request as a guest, or use a driver account." }, { status: 400 });
   }
   if (!user) {
     const id = crypto.randomUUID();

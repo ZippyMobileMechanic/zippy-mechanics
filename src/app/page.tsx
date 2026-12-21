@@ -38,7 +38,7 @@ export default function LandingPage() {
         </Link>
         <div className="choice">
           <Link className="card" href="/signup?role=customer">
-            <span className="pill">For drivers</span>
+            <span className="pill">For customers</span>
             <h2>I need a mechanic</h2>
             <p className="muted">Oil, brakes, batteries, diagnostics, and more — at home, work, or the curb. Drivers can add a $199 monthly plan that covers labor.</p>
           </Link>
