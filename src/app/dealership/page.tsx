@@ -8,7 +8,22 @@ import { EmptyState } from "@/components/EmptyState";
 import { Brand } from "@/components/Brand";
 import { DemoBanner } from "@/components/DemoBanner";
 import { JobCard, type JobSummary } from "@/components/JobCard";
-import { api } from "@/lib/client";
+import { api, when } from "@/lib/client";
+import { DealershipChoices } from "@/components/DealershipChoices";
+
+type HireRequest = {
+  id: string;
+  dealership_name: string;
+  schedule: string;
+  start_date: string | null;
+  mechanics_needed: number;
+  skills: string;
+  pay_range: string;
+  status: "new" | "contacted" | "matched" | "closed";
+  created_at: string;
+};
+
+const HIRE_STATUS: Record<HireRequest["status"], string> = { new: "New", contacted: "Contacted", matched: "Matched", closed: "Closed" };
 
 export default function DealershipHome() {
   const router = useRouter();
@@ -17,6 +32,7 @@ export default function DealershipHome() {
   const [city, setCity] = useState("");
   const [jobs, setJobs] = useState<(JobSummary & { payment_status?: string; stock_number?: string })[]>([]);
   const [error, setError] = useState("");
+  const [hires, setHires] = useState<HireRequest[]>([]);
 
   useEffect(() => {
     let stop = false;
@@ -27,15 +43,17 @@ export default function DealershipHome() {
           router.replace("/login");
           return;
         }
-        const [profile, data] = await Promise.all([
+        const [profile, data, hireData] = await Promise.all([
           api<{ profile: { dealership_name: string; city: string } | null }>("/api/dealership/profile"),
           api<{ jobs: (JobSummary & { payment_status?: string; stock_number?: string })[] }>("/api/jobs"),
+          api<{ requests: HireRequest[] }>("/api/dealership/hire").catch(() => ({ requests: [] as HireRequest[] })),
         ]);
         if (!stop) {
           setDealership(profile.profile?.dealership_name ?? "Dealership");
           setEmail(me.user.email);
           setCity(profile.profile?.city ?? "");
           setJobs(data.jobs);
+          setHires(hireData.requests);
         }
       } catch (err) {
         if (!stop) setError(err instanceof Error ? err.message : "Could not load dealership jobs.");
@@ -66,9 +84,29 @@ export default function DealershipHome() {
       <h1>{dealership || "Dealership"}</h1>
       <DemoBanner email={email} />
       <p className="muted">{city ? `${city} lot` : "Request a mobile mechanic for a vehicle on the lot."}</p>
-      <Link className="btn primary block" href="/dealership/request">Request a mechanic</Link>
+      <section id="dealership-options" style={{ marginTop: 12 }}>
+        <h2 style={{ marginBottom: 4 }}>What do you need?</h2>
+        <DealershipChoices checkLogin={false} />
+      </section>
       <Link className="btn secondary block" href="/account" style={{ marginTop: 12 }}>Account and deletion</Link>
       {error ? <div className="error" style={{ marginTop: 12 }}>{error}</div> : null}
+      <section className="stack" style={{ marginTop: 18 }} id="hire-requests">
+        <h2>Full-time hire requests</h2>
+        {hires.length === 0 ? <EmptyState>No full-time hire requests yet.</EmptyState> : null}
+        {hires.map((hire) => (
+          <div className="card stack" key={hire.id}>
+            <div className="spread">
+              <strong>{hire.mechanics_needed} mechanic{hire.mechanics_needed === 1 ? "" : "s"} · {hire.dealership_name}</strong>
+              <span className={"pill " + (hire.status === "matched" ? "mint" : "")}>{HIRE_STATUS[hire.status]}</span>
+            </div>
+            <div className="muted">Schedule: {hire.schedule}</div>
+            {hire.start_date ? <div className="muted">Start date: {hire.start_date}</div> : null}
+            {hire.skills ? <div className="muted">Skills: {hire.skills}</div> : null}
+            {hire.pay_range ? <div className="muted">Pay offered: {hire.pay_range}</div> : null}
+            <div className="muted">Sent {when(hire.created_at)}. We&apos;ll match you with a qualified mechanic and follow up with a quote.</div>
+          </div>
+        ))}
+      </section>
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Open requests</h2>
         {active.length === 0 ? <EmptyState>No open lot requests.</EmptyState> : null}
@@ -85,7 +123,7 @@ export default function DealershipHome() {
         {past.length === 0 ? <EmptyState>Completed lot work will show up here.</EmptyState> : null}
         {past.map((job) => <JobCard key={job.id} job={job} href={`/dealership/jobs/${job.id}`} />)}
       </section>
-      <AppNav items={[{ href: "/dealership", label: "Lot" }, { href: "/dealership/request", label: "Request" }]} />
+      <AppNav items={[{ href: "/dealership", label: "Lot" }, { href: "/dealership/request", label: "One-time" }, { href: "/dealership/hire", label: "Full-time" }]} />
     </main>
   );
 }

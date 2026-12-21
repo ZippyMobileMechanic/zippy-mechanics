@@ -106,6 +106,27 @@ type Job = {
   insurer_company_name: string;
 };
 
+type AdminHire = {
+  id: string;
+  dealership_name: string;
+  location: string;
+  contact_name: string;
+  contact_email: string;
+  contact_phone: string;
+  schedule: string;
+  start_date: string | null;
+  mechanics_needed: number;
+  skills: string;
+  pay_range: string;
+  notes: string;
+  status: "new" | "contacted" | "matched" | "closed";
+  created_at: string;
+  account_email: string;
+};
+
+const HIRE_STATUSES: AdminHire["status"][] = ["new", "contacted", "matched", "closed"];
+const HIRE_LABEL: Record<AdminHire["status"], string> = { new: "New", contacted: "Contacted", matched: "Matched", closed: "Closed" };
+
 export default function AdminPage() {
   const router = useRouter();
   const [mechanics, setMechanics] = useState<Mechanic[]>([]);
@@ -116,6 +137,8 @@ export default function AdminPage() {
   const [payouts, setPayouts] = useState<Payouts | null>(null);
   const [payoutBusy, setPayoutBusy] = useState("");
   const [error, setError] = useState("");
+  const [hires, setHires] = useState<AdminHire[]>([]);
+  const [hireBusy, setHireBusy] = useState("");
 
   async function load() {
     const me = await api<{ user: { role: string } | null }>("/api/me");
@@ -133,6 +156,8 @@ export default function AdminPage() {
     setInsurers(data.insurers ?? []);
     void api<{ inspectionPriceCents?: number }>("/api/payments/config").then((c) => { if (c.inspectionPriceCents) setInspectionFee(c.inspectionPriceCents); }).catch(() => undefined);
     setPayouts(payoutData);
+    const hireData = await api<{ requests: AdminHire[] }>("/api/admin/hire-requests").catch(() => ({ requests: [] as AdminHire[] }));
+    setHires(hireData.requests);
   }
 
   useEffect(() => {
@@ -159,6 +184,19 @@ export default function AdminPage() {
       setError(err instanceof Error ? err.message : "Could not update the payout.");
     } finally {
       setPayoutBusy("");
+    }
+  }
+
+  async function setHireStatus(id: string, status: AdminHire["status"]) {
+    setError("");
+    setHireBusy(id);
+    try {
+      await api("/api/admin/hire-requests", { method: "POST", body: JSON.stringify({ id, status }) });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update the hire request.");
+    } finally {
+      setHireBusy("");
     }
   }
 
@@ -253,6 +291,34 @@ export default function AdminPage() {
         ))}
       </section>
 
+      <section className="stack" style={{ marginTop: 18 }} id="hire-requests">
+        <h2>Full-time hire requests</h2>
+        <p className="muted">Dealerships asking Zippy to find a full-time mechanic. There is no online price; follow up with a quote.</p>
+        {hires.length === 0 ? <EmptyState>No full-time hire requests yet.</EmptyState> : null}
+        {hires.map((hire) => (
+          <div className="card stack" key={hire.id}>
+            <div className="spread">
+              <strong>{hire.dealership_name}</strong>
+              <span className={"pill " + (hire.status === "matched" ? "mint" : "")}>{HIRE_LABEL[hire.status]}</span>
+            </div>
+            <div className="muted">{hire.location}</div>
+            <div className="muted">Contact: {hire.contact_name}{[hire.contact_email, hire.contact_phone].filter(Boolean).map((v) => " · " + v).join("")}</div>
+            <div className="muted">Account: {hire.account_email}</div>
+            <div className="muted">Mechanics needed: {hire.mechanics_needed}</div>
+            <div className="muted">Schedule: {hire.schedule}</div>
+            {hire.start_date ? <div className="muted">Start date: {hire.start_date}</div> : null}
+            {hire.skills ? <div className="muted">Skills and certifications: {hire.skills}</div> : null}
+            {hire.pay_range ? <div className="muted">Pay offered: {hire.pay_range}</div> : null}
+            {hire.notes ? <div className="muted">Notes: {hire.notes}</div> : null}
+            <div className="muted">Sent {when(hire.created_at)}</div>
+            <label>Status
+              <select value={hire.status} disabled={hireBusy === hire.id} onChange={(e) => void setHireStatus(hire.id, e.target.value as AdminHire["status"])}>
+                {HIRE_STATUSES.map((status) => <option key={status} value={status}>{HIRE_LABEL[status]}</option>)}
+              </select>
+            </label>
+          </div>
+        ))}
+      </section>
       <section className="stack" style={{ marginTop: 18 }} id="payouts">
         <h2>Payouts owed to mechanics</h2>
         <p className="muted">

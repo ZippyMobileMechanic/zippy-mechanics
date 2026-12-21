@@ -981,3 +981,10 @@ hr,.map {
     gap: 18px;
   }
 }
+
+.vehicle-block {
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 16px;
+  padding: 12px;
+  background: #111111;
+}

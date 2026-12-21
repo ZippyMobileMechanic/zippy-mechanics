@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
 import { PlanChoices } from "@/components/PlanChoices";
+import { DealershipChoices } from "@/components/DealershipChoices";
 import { Mascot } from "@/components/Mascot";
 import { SERVICES } from "@/lib/catalog";
 import { money } from "@/lib/pricing";
@@ -49,11 +50,12 @@ export default function LandingPage() {
               loggedInPayPerRepairHref="/customer/book"
             />
           </div>
-          <Link className="card" href="/signup?role=dealership">
+          <div className="card" id="for-dealerships">
             <span className="pill ink">For dealerships</span>
-            <h2>Request a lot mechanic</h2>
-            <p className="muted">Send a mobile mechanic to a stock vehicle on the lot, with the same nearby quotes and tracking.</p>
-          </Link>
+            <h2>Mechanics for your lot</h2>
+            <p className="muted">Book a mobile mechanic for vehicles on the lot, or ask Zippy to find a full-time mechanic for your dealership.</p>
+            <DealershipChoices />
+          </div>
           <Link className="card" href="/signup?role=fleet">
             <span className="pill">For fleet owners</span>
             <h2>Keep my fleet on the road</h2>

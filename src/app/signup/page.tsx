@@ -15,6 +15,7 @@ function SignupForm() {
   const params = useSearchParams();
   const requested = params.get("role");
   const requestedPlan = params.get("plan");
+  const requestedOption = params.get("option");
   const initial: Role = requested === "mechanic" || requested === "dealership" || requested === "fleet" || requested === "insurer" ? requested : "customer";
   const [role, setRole] = useState<Role>(initial);
   const [name, setName] = useState("");
@@ -29,6 +30,7 @@ function SignupForm() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [plan, setPlan] = useState<"per-repair" | "monthly">(requestedPlan === "monthly" ? "monthly" : "per-repair");
+  const [dealerOption, setDealerOption] = useState<"one-time" | "hire">(requestedOption === "hire" ? "hire" : "one-time");
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -41,6 +43,10 @@ function SignupForm() {
       });
       if (role === "customer") {
         router.push(plan === "monthly" ? "/customer/membership" : "/customer/book");
+        return;
+      }
+      if (role === "dealership") {
+        router.push(dealerOption === "hire" ? "/dealership/hire" : "/dealership/request");
         return;
       }
       router.push(role === "mechanic" ? "/mechanic/onboarding" : homeFor(role));
@@ -97,6 +103,25 @@ function SignupForm() {
               <span>
                 <strong>Monthly Plan – $199/month · Best value</strong>
                 <small>Labor covered on every repair. Travel and parts are still billed. Next you&apos;ll go to the membership checkout.</small>
+              </span>
+            </label>
+          </fieldset>
+        ) : null}
+        {role === "dealership" ? (
+          <fieldset className="plan-picker" style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend style={{ fontWeight: 800, marginBottom: 6 }}>What does your dealership need?</legend>
+            <label className={"plan-option " + (dealerOption === "one-time" ? "on" : "")}>
+              <input type="radio" name="dealerOption" value="one-time" checked={dealerOption === "one-time"} onChange={() => setDealerOption("one-time")} />
+              <span>
+                <strong>One-Time Service</strong>
+                <small>Book a mobile mechanic for a single vehicle or several vehicles in one request, priced per vehicle.</small>
+              </span>
+            </label>
+            <label className={"plan-option " + (dealerOption === "hire" ? "on" : "")}>
+              <input type="radio" name="dealerOption" value="hire" checked={dealerOption === "hire"} onChange={() => setDealerOption("hire")} />
+              <span>
+                <strong>Hire a Full-Time Mechanic</strong>
+                <small>We&apos;ll match you with a qualified mechanic and follow up with a quote.</small>
               </span>
             </label>
           </fieldset>
