@@ -22,6 +22,7 @@ export type JobRow = {
   quote_total_cents: number;
   platform_fee_cents: number;
   mechanic_payout_cents: number;
+  mechanic_payout_percent?: number | null;
   payment_status: string;
   created_at: string;
   updated_at: string;

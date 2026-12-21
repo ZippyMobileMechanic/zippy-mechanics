@@ -8,7 +8,11 @@ export async function GET() {
   const mechanics = await sql(
     `select p.user_id, p.display_name, p.city, p.status, p.background_check_status, p.w9_status,
             p.rating_avg, p.jobs_completed, p.hourly_rate_cents, p.service_radius_miles, u.email, u.phone, p.is_dealership_tech, p.dealership_employer, p.dealership_city, p.brands, p.years_experience,
-            p.side_job_windows, p.has_own_tools, p.has_own_vehicle, p.certifications, p.skills
+            p.side_job_windows, p.has_own_tools, p.has_own_vehicle, p.certifications, p.skills, p.payout_percent, p.payout_percent_override,
+            (select count(*) from mechanic_test_attempts a where a.mechanic_id = p.user_id and a.submitted_at is not null)::int as test_attempts,
+            (select max(a.score_percent) from mechanic_test_attempts a where a.mechanic_id = p.user_id and a.submitted_at is not null)::int as test_best_score,
+            (select bool_or(a.passed) from mechanic_test_attempts a where a.mechanic_id = p.user_id and a.submitted_at is not null) as test_passed,
+            (select a.score_percent from mechanic_test_attempts a where a.mechanic_id = p.user_id and a.submitted_at is not null order by a.submitted_at desc limit 1)::int as test_last_score
      from mechanic_profiles p
      join users u on u.id = p.user_id
      order by case p.status when 'pending' then 0 when 'draft' then 1 else 2 end, p.display_name`,

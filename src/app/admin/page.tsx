@@ -28,6 +28,12 @@ type Mechanic = {
   has_own_vehicle?: boolean | null;
   certifications?: string[];
   skills?: string[];
+  payout_percent?: number;
+  payout_percent_override?: boolean;
+  test_attempts?: number;
+  test_best_score?: number | null;
+  test_passed?: boolean | null;
+  test_last_score?: number | null;
 };
 
 type PayoutJob = {
@@ -104,6 +110,7 @@ type Job = {
   is_inspection: boolean;
   claim_number: string;
   insurer_company_name: string;
+  mechanic_payout_percent?: number | null;
 };
 
 type AdminHire = {
@@ -126,6 +133,53 @@ type AdminHire = {
 
 const HIRE_STATUSES: AdminHire["status"][] = ["new", "contacted", "matched", "closed"];
 const HIRE_LABEL: Record<AdminHire["status"], string> = { new: "New", contacted: "Contacted", matched: "Matched", closed: "Closed" };
+
+
+function tierText(mechanic: Mechanic): string {
+  if (!mechanic.test_passed) return "No passing score yet";
+  const score = mechanic.test_best_score ?? 0;
+  if (score >= 100) return "Top tier · mechanic 75% / Zippy 25%";
+  if (score >= 90) return "Tier 2 · mechanic 70% / Zippy 30%";
+  return "Tier 3 · mechanic 65% / Zippy 35%";
+}
+
+function SkillsTestLine({ mechanic }: { mechanic: Mechanic }) {
+  const attempts = mechanic.test_attempts ?? 0;
+  return (
+    <div className="stack" style={{ gap: 4 }}>
+      <div className="spread">
+        <strong>ASE-style skills test</strong>
+        <span className={"pill " + (mechanic.test_passed ? "mint" : "")}>
+          {attempts === 0 ? "Not taken" : mechanic.test_passed ? "Passed " + mechanic.test_best_score + "%" : "Not passed · best " + (mechanic.test_best_score ?? 0) + "%"}
+        </span>
+      </div>
+      <div className="muted">Attempts: {attempts}{attempts > 0 ? " · Last score: " + (mechanic.test_last_score ?? 0) + "%" : ""} · {tierText(mechanic)}</div>
+      <div className="muted">Payout percent: {mechanic.payout_percent ?? 75}%{mechanic.payout_percent_override ? " (owner override)" : ""}</div>
+    </div>
+  );
+}
+
+function PayoutOverride({ mechanic, onSaved }: { mechanic: Mechanic; onSaved: () => Promise<void> }) {
+  const [value, setValue] = useState(String(mechanic.payout_percent ?? 75));
+  const [msg, setMsg] = useState("");
+  async function save() {
+    setMsg("");
+    try {
+      await api("/api/admin/mechanics/" + mechanic.user_id, { method: "POST", body: JSON.stringify({ action: "set_payout", payoutPercent: Number(value) }) });
+      setMsg("Saved");
+      await onSaved();
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Could not save.");
+    }
+  }
+  return (
+    <div className="row" style={{ flexWrap: "wrap", alignItems: "flex-end" }}>
+      <label style={{ flex: 1 }}>Override payout %<input value={value} onChange={(e) => setValue(e.target.value)} inputMode="numeric" /></label>
+      <button type="button" className="btn secondary" onClick={() => void save()}>Save payout %</button>
+      {msg ? <span className="muted">{msg}</span> : null}
+    </div>
+  );
+}
 
 export default function AdminPage() {
   const router = useRouter();
@@ -237,12 +291,15 @@ export default function AdminPage() {
                 <div className="muted">Own tools: {mechanic.has_own_tools ? "yes" : "no"} · Own vehicle: {mechanic.has_own_vehicle ? "yes" : "no"}</div>
               </div>
             ) : null}
+            <SkillsTestLine mechanic={mechanic} />
             <div className="muted">W-9: {mechanic.is_dealership_tech && mechanic.w9_status === "not_started" ? "not collected in side-job application" : mechanic.w9_status} · Background: {mechanic.background_check_status}</div>
             <div className="row" style={{ flexWrap: "wrap" }}>
               {mechanic.background_check_status !== "clear" ? (
                 <button className="btn secondary" onClick={() => void decide(mechanic.user_id, "screen_clear")}>Mark screening clear</button>
               ) : null}
-              <button className="btn mint" onClick={() => void decide(mechanic.user_id, "approve")}>Approve</button>
+              <button className="btn mint" disabled={!mechanic.test_passed} title={mechanic.test_passed ? "" : "Needs a passing skills test score (80% or higher)"} onClick={() => void decide(mechanic.user_id, "approve")}>
+                {mechanic.test_passed ? "Approve" : "Approve (needs passing test)"}
+              </button>
               <button className="btn danger" onClick={() => void decide(mechanic.user_id, "reject")}>Reject</button>
             </div>
           </div>
@@ -252,12 +309,16 @@ export default function AdminPage() {
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Mechanics</h2>
         {mechanics.filter((mechanic) => mechanic.status !== "draft").map((mechanic) => (
-          <div className="card spread" key={mechanic.user_id}>
-            <div>
-              <strong>{mechanic.display_name}</strong>
-              <div className="muted">{mechanic.city || "No home base yet"} · {mechanic.status}</div>
+          <div className="card stack" key={mechanic.user_id}>
+            <div className="spread">
+              <div>
+                <strong>{mechanic.display_name}</strong>
+                <div className="muted">{mechanic.city || "No home base yet"} · {mechanic.status}</div>
+              </div>
+              <span className="stars">{Number(mechanic.rating_avg).toFixed(1)}</span>
             </div>
-            <span className="stars">{Number(mechanic.rating_avg).toFixed(1)}</span>
+            <SkillsTestLine mechanic={mechanic} />
+            <PayoutOverride mechanic={mechanic} onSaved={load} />
           </div>
         ))}
       </section>
@@ -394,7 +455,7 @@ export default function AdminPage() {
             <div className="muted">Payment: {job.payment_status.replaceAll("_", " ")}</div>
             <div className="spread">
               <span>Total {money(job.quote_total_cents)}</span>
-              <span className="muted">Owner fee {money(job.platform_fee_cents)} · Mechanic {money(job.mechanic_payout_cents)}</span>
+              <span className="muted">Owner fee {money(job.platform_fee_cents)} · Mechanic {money(job.mechanic_payout_cents)}{job.mechanic_payout_percent ? " (" + job.mechanic_payout_percent + "% tier)" : ""}</span>
             </div>
           </div>
         ))}

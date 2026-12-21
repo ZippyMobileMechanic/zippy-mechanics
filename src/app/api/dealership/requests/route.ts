@@ -1,3 +1,4 @@
+import { applyJobSplit } from "@/lib/split";
 import { withinAvailability } from "@/lib/sidejobs";
 import { isResponse, requireUser } from "@/lib/auth";
 import { SERVICE_BY_ID, type ServiceId } from "@/lib/catalog";
@@ -151,5 +152,6 @@ export async function POST(request: Request) {
     );
     jobIds.push(id);
   }
+  for (const jobId of jobIds) await applyJobSplit(jobId, ready.mechanic.user_id);
   return Response.json({ batchId, jobIds, lines: publicLines(ready.lines), totals: ready.totals });
 }

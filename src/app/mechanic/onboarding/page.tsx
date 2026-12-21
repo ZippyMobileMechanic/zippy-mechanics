@@ -122,7 +122,7 @@ export default function OnboardingPage() {
     try {
       await api("/api/mechanic/background", { method: "POST", body: JSON.stringify({ consent: true }) });
       await api("/api/mechanic/submit", { method: "POST" });
-      router.push("/mechanic");
+      router.push("/mechanic/test");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not submit.");
     } finally {
@@ -140,7 +140,7 @@ export default function OnboardingPage() {
       {step === 1 ? (
         <div className="card stack">
           <h2>You are a 1099 contractor</h2>
-          <p>Customers pay Zippy for each visit. Zippy keeps a {feePercent}% platform fee, and you are owed the other {100 - feePercent}% of the job, which Zippy pays out to you.</p>
+          <p>Customers pay Zippy for each visit. Your payout tier depends on your ASE-style skills test score: 75% of each job&apos;s labor, travel, and flat fees for 100%, 70% for 90–99%, and 65% for 80–89%. Parts are 100% yours. Zippy pays out your share.</p>
           <p>You choose which jobs to accept, set your own rate and hours, and bring your own tools and vehicle. Zippy does not set your schedule or treat you as an employee. Year-end tax forms, when this launches for real, would be 1099 forms rather than a W-2.</p>
           <label className="row">
             <input type="checkbox" checked={contractorAck} onChange={(e) => setContractorAck(e.target.checked)} style={{ width: 20 }} />

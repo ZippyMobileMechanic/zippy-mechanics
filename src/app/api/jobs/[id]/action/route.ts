@@ -1,3 +1,4 @@
+import { applyJobSplit } from "@/lib/split";
 import { withinAvailability } from "@/lib/sidejobs";
 import type { Availability } from "@/lib/catalog";
 import { isResponse, requireUser } from "@/lib/auth";
@@ -87,6 +88,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       "update jobs set mechanic_id = $2, status = 'accepted', updated_at = now() where id = $1 and mechanic_id is null and status = 'requested' returning id",
       [id, user.id],
     );
+    if (claimed[0]) await applyJobSplit(id, user.id);
     if (!claimed[0]) return Response.json({ error: "Another mechanic already accepted this request." }, { status: 409 });
     await addEvent(id, "accepted", job.is_inspection ? "Mechanic accepted the claim photo inspection." : "Mechanic accepted the emergency roadside request.", user.id);
     await notifyUser(job.customer_id, "Zippy Mechanics", job.is_inspection ? "A mechanic accepted your claim photo inspection." : "A mechanic accepted your emergency roadside request.", requesterJobPath(job.requester_kind, id));

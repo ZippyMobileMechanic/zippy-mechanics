@@ -20,6 +20,7 @@ type Profile = {
   rating_count: number;
   jobs_completed: number;
   vehicle: string;
+  payout_percent: number;
 };
 
 export async function GET(request: Request) {
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
   const laborCovered = user?.role === "customer" ? Boolean(await activeSubscription(user.id)) : false;
   const rows = await sql<Profile>(
     `select user_id, display_name, bio, city, lat, lng, service_radius_miles, hourly_rate_cents,
-            skills, certifications, rating_avg, rating_count, jobs_completed, vehicle
+            skills, certifications, rating_avg, rating_count, jobs_completed, vehicle, payout_percent
      from mechanic_profiles
      where status = 'approved'`,
   );
@@ -51,6 +52,7 @@ export async function GET(request: Request) {
         customerLng: lng,
         mechanicLat: Number(row.lat),
         mechanicLng: Number(row.lng),
+        payoutPercent: Number(row.payout_percent ?? 75),
       });
       const quote = laborCovered ? coverLabor(baseQuote) : baseQuote;
       return {

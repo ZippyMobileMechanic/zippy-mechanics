@@ -6,6 +6,7 @@ import { withinAvailability } from "@/lib/sidejobs";
 import type { Availability } from "@/lib/catalog";
 import { milesBetween } from "@/lib/geo";
 import { coverLabor, quoteJob } from "@/lib/pricing";
+import { applyJobSplit } from "@/lib/split";
 import { activeSubscription } from "@/lib/subscription";
 
 export async function GET() {
@@ -57,12 +58,13 @@ export async function POST(request: Request) {
     lng: number;
     service_radius_miles: number;
     hourly_rate_cents: number;
+    payout_percent: number;
     skills: string[];
     status: string;
     is_dealership_tech: boolean;
     availability: Availability;
   }>(
-    `select user_id, lat, lng, service_radius_miles, hourly_rate_cents, skills, status, is_dealership_tech, availability
+    `select user_id, lat, lng, service_radius_miles, hourly_rate_cents, skills, status, is_dealership_tech, availability, payout_percent
      from mechanic_profiles where user_id = $1`,
     [mechanicId],
   );
@@ -85,6 +87,7 @@ export async function POST(request: Request) {
     customerLng: lng,
     mechanicLat: Number(mechanic.lat),
     mechanicLng: Number(mechanic.lng),
+    payoutPercent: Number(mechanic.payout_percent ?? 75),
   });
   const laborCovered = user.role === "customer" && Boolean(await activeSubscription(user.id));
   const quote = laborCovered ? coverLabor(baseQuote) : baseQuote;
@@ -140,5 +143,11 @@ export async function POST(request: Request) {
       : "Visit requested. Payment is needed before the mechanic is notified.",
     user.id,
   );
+  const stored = await applyJobSplit(id, mechanicId);
+  if (stored) {
+    quote.mechanicPayoutCents = stored.mechanicPayoutCents;
+    quote.platformFeeCents = stored.platformFeeCents;
+    quote.platformFeePercent = 100 - stored.payoutPercent;
+  }
   return Response.json({ id, quote });
 }

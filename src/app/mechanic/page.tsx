@@ -35,6 +35,14 @@ type Earnings = {
   payoutJobs?: PayoutJob[];
 };
 
+type TestSummary = {
+  passed: boolean;
+  passedScore: number | null;
+  payoutPercent: number;
+  submittedAttempts: number;
+  lastResult: { scorePercent: number } | null;
+};
+
 export default function MechanicHome() {
   const router = useRouter();
   const [status, setStatus] = useState("");
@@ -42,6 +50,7 @@ export default function MechanicHome() {
   const [jobs, setJobs] = useState<JobSummary[]>([]);
   const [earnings, setEarnings] = useState<Earnings>({ payoutCents: 0, pendingCents: 0, completedJobs: 0, platformFeesCents: 0 });
   const [error, setError] = useState("");
+  const [test, setTest] = useState<TestSummary | null>(null);
 
   useEffect(() => {
     let stop = false;
@@ -56,6 +65,7 @@ export default function MechanicHome() {
           router.replace("/mechanic/onboarding");
           return;
         }
+        void api<{ status: TestSummary }>("/api/mechanic/test").then((t) => { if (!stop) setTest(t.status); }).catch(() => undefined);
         const [jobData, earn] = await Promise.all([
           api<{ jobs: JobSummary[] }>("/api/jobs"),
           api<typeof earnings>("/api/mechanic/earnings"),
@@ -98,6 +108,19 @@ export default function MechanicHome() {
       {status === "pending" ? (
         <div className="notice">Your application is waiting for Michael to approve it. You will see jobs after approval.</div>
       ) : null}
+      {test ? (
+        <Link className="card stack" href="/mechanic/test" style={{ marginTop: 12 }}>
+          <div className="spread">
+            <strong>ASE-style skills test</strong>
+            <span className={"pill " + (test.passed ? "mint" : "")}>{test.passed ? "Passed " + test.passedScore + "%" : test.lastResult ? "Last score " + test.lastResult.scorePercent + "%" : "Not taken yet"}</span>
+          </div>
+          <div className="muted">
+            {test.passed
+              ? "Your payout: " + test.payoutPercent + "% of each job's labor, travel, and flat fees. Parts and batteries are 100% yours."
+              : "Required before the owner can approve you. 80% or higher passes. Attempts submitted: " + test.submittedAttempts + "."}
+          </div>
+        </Link>
+      ) : null}
       {error ? <div className="error">{error}</div> : null}
       <div className="card stack" style={{ marginTop: 12 }}>
         <div className="spread"><span>Pending payout from Zippy</span><strong>{money(earnings.owedCents ?? 0)}</strong></div>
@@ -105,8 +128,9 @@ export default function MechanicHome() {
         <div className="spread"><span>Upcoming (paid, not completed)</span><span>{money(earnings.upcomingCents ?? 0)}</span></div>
         <div className="spread"><span>Completed jobs</span><span>{earnings.completedJobs}</span></div>
         <div className="muted">
-          Customers pay Zippy. Zippy keeps a {earnings.platformFeePercent ?? 25}% platform fee, and you are owed
-          {" "}{100 - (earnings.platformFeePercent ?? 25)}% of each job. Platform fees on completed jobs: {money(earnings.platformFeesCents)}.
+          Customers pay Zippy. Your payout tier from the ASE-style skills test gives you
+          {" "}{test?.payoutPercent ?? 100 - (earnings.platformFeePercent ?? 25)}% of each job&apos;s labor, travel, and flat fees, and Zippy keeps the rest.
+          Parts and roadside batteries are 100% yours. Platform fees on completed jobs: {money(earnings.platformFeesCents)}.
         </div>
       </div>
       {(earnings.payoutJobs ?? []).length > 0 ? (

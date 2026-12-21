@@ -1,3 +1,4 @@
+import { mechanicPayoutPercent } from "@/lib/split";
 import { isResponse, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { platformFeePercent } from "@/lib/fees";
@@ -30,7 +31,8 @@ export async function GET() {
     payoutCents: Number(row?.payout_cents ?? 0),
     pendingCents: Number(row?.pending_cents ?? 0),
     platformFeesCents: Number(row?.platform_fees_cents ?? 0),
-    platformFeePercent: platformFeePercent(),
+    platformFeePercent: 100 - (await mechanicPayoutPercent(user.id)),
+    payoutPercent: await mechanicPayoutPercent(user.id),
     // Confirmed-paid jobs: owed = completed and not yet paid out by Zippy; paidOut = owner marked paid out.
     owedCents: sum("owed"),
     paidOutCents: sum("paid_out"),

@@ -1,6 +1,7 @@
 import { isResponse, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { notifyUser } from "@/lib/push";
+import { reapplyMechanicSplits } from "@/lib/split";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await requireUser(["admin"]);
@@ -24,7 +25,28 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return Response.json({ ok: true });
   }
 
+  if (action === "set_payout") {
+    const pct = Number((body as { payoutPercent?: unknown } | null)?.payoutPercent);
+    if (!Number.isInteger(pct) || pct < 0 || pct > 100) {
+      return Response.json({ error: "Enter a payout percent from 0 to 100." }, { status: 400 });
+    }
+    const rows = await sql<{ user_id: string }>(
+      "update mechanic_profiles set payout_percent = $2, payout_percent_override = true, updated_at = now() where user_id = $1 returning user_id",
+      [id, pct],
+    );
+    if (!rows[0]) return Response.json({ error: "Mechanic not found." }, { status: 404 });
+    const updatedJobs = await reapplyMechanicSplits(id);
+    return Response.json({ ok: true, payoutPercent: pct, updatedJobs });
+  }
+
   if (action === "approve") {
+    const passed = await sql<{ passed: boolean | null }>(
+      "select bool_or(passed) as passed from mechanic_test_attempts where mechanic_id = $1 and submitted_at is not null",
+      [id],
+    );
+    if (!passed[0]?.passed) {
+      return Response.json({ error: "This applicant has not passed the ASE-style skills test (80% or higher) yet." }, { status: 400 });
+    }
     const rows = await sql<{ background_check_status: string }>(
       "select background_check_status from mechanic_profiles where user_id = $1",
       [id],

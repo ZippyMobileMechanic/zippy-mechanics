@@ -5,6 +5,7 @@ import { sql } from "@/lib/db";
 import { fleetMechanic, fleetProfile, fleetVehicles, mechanicCovers, quoteForVehicle, type FleetRequestItem } from "@/lib/fleet";
 import { addEvent } from "@/lib/jobs";
 import { platformFeePercent } from "@/lib/fees";
+import { applyJobSplit } from "@/lib/split";
 
 type Body = {
   mechanicId?: string;
@@ -122,5 +123,6 @@ export async function POST(request: Request) {
     );
     jobIds.push(id);
   }
+  for (const jobId of jobIds) await applyJobSplit(jobId, ready.mechanic.user_id);
   return Response.json({ batchId, jobIds, lines: previewLines, totals: ready.totals });
 }

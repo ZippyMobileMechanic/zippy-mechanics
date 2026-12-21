@@ -83,7 +83,7 @@ export default function DealershipPayPage() {
         ))}
         <div className="spread"><strong>Total</strong><strong>{money(amount)}</strong></div>
         <div className="spread"><span>Mechanic payout</span><span>{money(data.mechanicPayoutCents)}</span></div>
-        <div className="spread"><span>Zippy platform fee ({data.platformFeePercent}%)</span><span>{money(data.platformFeeCents)}</span></div>
+        <div className="spread"><span>Zippy platform fee</span><span>{money(data.platformFeeCents)}</span></div>
       </div>
 
       {data.unpaidCount === 0 ? (

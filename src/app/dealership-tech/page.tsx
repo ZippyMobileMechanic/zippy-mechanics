@@ -75,7 +75,7 @@ export default function DealershipTechPage() {
           agree1099: agree,
         }),
       });
-      router.push("/mechanic");
+      router.push("/mechanic/test");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send the application.");
     } finally {
@@ -93,7 +93,7 @@ export default function DealershipTechPage() {
       <h1 style={{ marginTop: 8 }}>Already a mechanic at a dealership?</h1>
       <p className="muted">
         Pick up side jobs as an independent 1099 mechanic on your evenings, weekends, or days off. You keep {100 - feePercent}% of each job;
-        Zippy keeps a {feePercent}% platform fee. We never ask for your Social Security number here.
+        Zippy keeps a {feePercent}% platform fee at the top test tier. After applying, you take the ASE-style skills test, and your score sets your payout tier (75%, 70%, or 65%). We never ask for your Social Security number here.
       </p>
       <form className="card stack" onSubmit={submit}>
         <strong>Your account</strong>

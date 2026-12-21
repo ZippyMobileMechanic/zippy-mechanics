@@ -70,11 +70,12 @@ type MechanicRow = {
   status: string;
   is_dealership_tech: boolean;
   availability: Availability;
+  payout_percent: number;
 };
 
 export async function fleetMechanic(mechanicId: string): Promise<MechanicRow | null> {
   const rows = await sql<MechanicRow>(
-    "select user_id, display_name, lat, lng, service_radius_miles, hourly_rate_cents, skills, status, is_dealership_tech, availability from mechanic_profiles where user_id = $1",
+    "select user_id, display_name, lat, lng, service_radius_miles, hourly_rate_cents, skills, status, is_dealership_tech, availability, payout_percent from mechanic_profiles where user_id = $1",
     [mechanicId],
   );
   return rows[0] ?? null;
@@ -88,6 +89,7 @@ export function quoteForVehicle(mechanic: MechanicRow, serviceType: string, lat:
     customerLng: lng,
     mechanicLat: Number(mechanic.lat),
     mechanicLng: Number(mechanic.lng),
+    payoutPercent: Number(mechanic.payout_percent ?? 75),
   });
 }
 
