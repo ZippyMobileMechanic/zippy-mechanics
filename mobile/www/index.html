@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Zippy Mechanics</title>
+    <style>
+      :root { color-scheme: light; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+        font-family: "Trebuchet MS", sans-serif;
+        background: #fff6ee;
+        color: #1b1714;
+      }
+      .mark {
+        width: 64px;
+        height: 64px;
+        border-radius: 20px;
+        background: #ff4f1f;
+        display: grid;
+        place-items: center;
+        margin-bottom: 16px;
+      }
+      h1 { font-size: 32px; line-height: 1.05; margin: 0 0 8px; }
+      p { color: #6d625a; line-height: 1.45; }
+      label { display: grid; gap: 6px; font-weight: 800; font-size: 14px; }
+      input {
+        width: 100%;
+        border: 1px solid #f0e0d2;
+        border-radius: 14px;
+        padding: 12px 13px;
+        font: inherit;
+      }
+      button {
+        width: 100%;
+        border: 0;
+        border-radius: 999px;
+        padding: 14px 16px;
+        font: inherit;
+        font-weight: 800;
+        background: #ff4f1f;
+        color: white;
+        margin-top: 12px;
+      }
+      .error { color: #9d2b12; font-weight: 700; }
+      .card {
+        background: white;
+        border: 1px solid #f0e0d2;
+        border-radius: 22px;
+        padding: 16px;
+        display: grid;
+        gap: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mark" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+        <path d="M13 2 4 14h7l-1 8 10-14h-7l0-6Z" fill="#fff6ee" />
+      </svg>
+    </div>
+    <h1>Zippy Mechanics</h1>
+    <p>Mobile mechanics across Illinois. This app talks to the Zippy server. Enter the server address Michael publishes.</p>
+    <form class="card" id="setup">
+      <label>
+        Server address
+        <input id="server" inputmode="url" autocomplete="url" placeholder="https://your-zippy-server" />
+      </label>
+      <div class="error" id="error" hidden></div>
+      <button type="submit">Open Zippy Mechanics</button>
+    </form>
+    <script>
+      const KEY = "zippy_server_url";
+      const errorEl = document.getElementById("error");
+      const input = document.getElementById("server");
+
+      function showError(message) {
+        errorEl.hidden = !message;
+        errorEl.textContent = message || "";
+      }
+
+      function normalize(value) {
+        const trimmed = String(value || "").trim().replace(/\/$/, "");
+        if (!/^https?:\/\/.+/i.test(trimmed)) return "";
+        return trimmed;
+      }
+
+      function openServer(url) {
+        showError("");
+        localStorage.setItem(KEY, url);
+        window.location.replace(url + "/");
+      }
+
+      document.getElementById("setup").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const url = normalize(input.value);
+        if (!url) {
+          showError("Enter a full address, starting with https:// or http://.");
+          return;
+        }
+          openServer(url);
+      });
+
+      (async function boot() {
+        let saved = localStorage.getItem(KEY) || "";
+        try {
+          const config = await fetch("./config.json").then((response) => response.json());
+          if (!saved && config.defaultServerUrl) saved = config.defaultServerUrl;
+        } catch (error) {
+          // The bundled config is optional.
+        }
+        if (saved) {
+          input.value = saved;
+          openServer(saved);
+        }
+      })();
+    </script>
+  </body>
+</html>

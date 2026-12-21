@@ -17,6 +17,9 @@
 html, body { margin: 0; padding: 0; }
 body {
   min-height: 100vh;
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
   background:
     radial-gradient(circle at top right, rgba(255, 197, 61, 0.35), transparent 32%),
     var(--paper);
@@ -204,7 +207,7 @@ textarea { min-height: 96px; resize: vertical; }
 .nav {
   position: fixed;
   left: 50%;
-  bottom: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   width: min(448px, calc(100% - 24px));
   background: rgba(27, 23, 20, 0.94);

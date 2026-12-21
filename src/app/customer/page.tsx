@@ -62,6 +62,7 @@ export default function CustomerHome() {
       <h1>Hi {name.split(" ")[0] || "there"}</h1>
       <p className="muted">Book a mobile mechanic anywhere in Illinois.</p>
       <Link className="btn primary block" href="/customer/book">Book a mechanic</Link>
+      <Link className="btn secondary block" href="/account" style={{ marginTop: 12 }}>Account and deletion</Link>
       <Link className="card stack" href="/customer/membership" style={{ marginTop: 12 }}>
         <div className="spread">
           <strong>{planEnds ? "Membership active" : "Customer membership"}</strong>

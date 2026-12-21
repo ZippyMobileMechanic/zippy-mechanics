@@ -1,6 +1,14 @@
+function apiBase(): string {
+  const fromEnv = process.env.NEXT_PUBLIC_API_BASE_URL?.trim().replace(/\/$/, "") ?? "";
+  if (typeof window === "undefined") return fromEnv;
+  const stored = window.localStorage.getItem("zippy_api_base")?.trim().replace(/\/$/, "") ?? "";
+  return stored || fromEnv;
+}
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
+  const response = await fetch(`${apiBase()}${path}`, {
     ...init,
+    credentials: "include",
     headers: {
       "content-type": "application/json",
       ...(init?.headers ?? {}),

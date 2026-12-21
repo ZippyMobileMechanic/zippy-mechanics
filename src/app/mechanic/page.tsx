@@ -86,6 +86,7 @@ export default function MechanicHome() {
         {active.map((job) => <JobCard key={job.id} job={job} href={`/mechanic/jobs/${job.id}`} />)}
       </section>
       <p style={{ marginTop: 16 }}><Link href="/mechanic/onboarding">Update profile</Link></p>
+      <Link className="btn secondary block" href="/account">Account and deletion</Link>
       <AppNav items={[{ href: "/mechanic", label: "Jobs" }, { href: "/mechanic/onboarding", label: "Profile" }]} />
     </main>
   );

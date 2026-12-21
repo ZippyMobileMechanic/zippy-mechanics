@@ -62,6 +62,7 @@ export default function DealershipHome() {
       <h1>{dealership || "Dealership"}</h1>
       <p className="muted">{city ? `${city} lot` : "Request a mobile mechanic for a vehicle on the lot."}</p>
       <Link className="btn primary block" href="/dealership/request">Request a mechanic</Link>
+      <Link className="btn secondary block" href="/account" style={{ marginTop: 12 }}>Account and deletion</Link>
       {error ? <div className="error" style={{ marginTop: 12 }}>{error}</div> : null}
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Open requests</h2>

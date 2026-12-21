@@ -41,11 +41,12 @@ export async function notifyUser(userId: string, title: string, body: string, ur
   );
   const keys = await vapidKeys();
   if (!keys) return;
-  setVapidDetails("mailto:michael@zippymechanics.local", keys.publicKey, keys.privateKey);
+  setVapidDetails("mailto:zippymobilemechanicowner@gmail.com", keys.publicKey, keys.privateKey);
   const subs = await sql<{ id: string; endpoint: string; p256dh: string; auth: string }>(
     "select id, endpoint, p256dh, auth from push_subscriptions where user_id = $1",
     [userId],
   );
+  await deliverNativePush(userId, title, body, url);
   await Promise.all(
     subs.map(async (sub) => {
       try {
@@ -61,4 +62,22 @@ export async function notifyUser(userId: string, title: string, body: string, ur
       }
     }),
   );
+}
+
+async function deliverNativePush(userId: string, title: string, body: string, url: string): Promise<void> {
+  const tokens = await sql<{ platform: string; token: string }>(
+    "select platform, token from native_push_tokens where user_id = $1",
+    [userId],
+  );
+  if (tokens.length === 0) return;
+  const fcm = process.env.FCM_SERVER_KEY?.trim() ?? "";
+  const apns = process.env.APNS_KEY_ID?.trim() ?? "";
+  if (!fcm && !apns) {
+    // Provider keys are stubbed until Michael adds Firebase and Apple push credentials.
+    return;
+  }
+  // Real FCM/APNs delivery is wired after the store credentials exist.
+  void title;
+  void body;
+  void url;
 }

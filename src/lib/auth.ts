@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { sql } from "./db";
 import { hashToken, newToken } from "./password";
 
@@ -23,10 +23,12 @@ export async function createSession(userId: string): Promise<string> {
     [crypto.randomUUID(), userId, hashToken(token), expires.toISOString()],
   );
   const jar = await cookies();
+  const headerStore = await headers();
+  const proto = headerStore.get("x-forwarded-proto") ?? "";
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: proto === "https",
     path: "/",
     expires,
   });

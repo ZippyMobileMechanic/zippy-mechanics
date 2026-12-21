@@ -9,6 +9,7 @@ import { findTown, SERVICES, TOWNS } from "@/lib/catalog";
 import { api, money, when } from "@/lib/client";
 import { TownPicker } from "@/components/TownPicker";
 import { formatMiles } from "@/lib/geo";
+import { currentPosition, nearestTown } from "@/lib/native";
 
 type Mechanic = {
   id: string;
@@ -71,6 +72,20 @@ export default function BookPage() {
       setLaborCovered(Boolean(plan.subscription));
     })().catch(() => router.replace("/login"));
   }, [router]);
+
+  async function useMyLocation() {
+    setError("");
+    setBusy(true);
+    try {
+      const position = await currentPosition();
+      const townMatch = nearestTown(TOWNS, position.lat, position.lng);
+      setTown(townMatch.name);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not read your location.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function findMechanics() {
     setError("");
@@ -135,6 +150,9 @@ export default function BookPage() {
       {step === 1 ? (
         <form className="card stack" onSubmit={(event) => { event.preventDefault(); void findMechanics(); }}>
           <TownPicker label="Where is the car?" value={town} onChange={setTown} />
+          <button type="button" className="btn secondary block" disabled={busy} onClick={() => void useMyLocation()}>
+            Use my location
+          </button>
           <div className="row">
             <label style={{ flex: 1 }}>Year<input value={year} onChange={(e) => setYear(e.target.value)} inputMode="numeric" /></label>
             <label style={{ flex: 1 }}>Make<input value={make} onChange={(e) => setMake(e.target.value)} /></label>

@@ -67,6 +67,7 @@ export default function LandingPage() {
       </section>
 
       <p className="footer-note">Zippy Mechanics · Mobile repair across Illinois</p>
+      <p className="footer-note"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
     </main>
   );
 }

@@ -42,6 +42,7 @@ export default function LoginPage() {
         <button className="btn primary block" disabled={busy}>{busy ? "Signing in…" : "Log in"}</button>
       </form>
       <p className="footer-note">New here? <Link href="/signup"><strong>Create an account</strong></Link></p>
+      <p className="footer-note"><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></p>
       <div className="notice" style={{ marginTop: 16 }}>
         Demo customer: maya@zippy.demo<br />
         Demo dealership: lakeside@zippy.demo<br />

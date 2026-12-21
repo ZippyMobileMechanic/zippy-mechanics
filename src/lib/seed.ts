@@ -1,6 +1,3 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { randomBytes } from "node:crypto";
 import { DEFAULT_AVAILABILITY } from "./catalog";
 import { query } from "./db";
 import { hashPassword } from "./password";
@@ -755,19 +752,29 @@ async function ensureDealership(): Promise<void> {
   );
 }
 
+const DEFAULT_ADMIN_EMAIL = "zippymobilemechanicowner@gmail.com";
+
 async function ensureAdmin(): Promise<void> {
-  const email = (process.env.ADMIN_EMAIL?.trim() || "michael@zippymechanics.local").toLowerCase();
-  const password = await adminPassword();
-  if (!password) {
-    console.warn("Zippy Mechanics: ADMIN_PASSWORD is not set, so the owner admin account was not created.");
+  const email = (process.env.ADMIN_EMAIL?.trim() || DEFAULT_ADMIN_EMAIL).toLowerCase();
+  const password = process.env.ADMIN_PASSWORD?.trim() ?? "";
+  if (password && (password.length < 8 || password.length > 128)) {
+    console.warn("Zippy Mechanics: ADMIN_PASSWORD must be 8 to 128 characters. The owner password was not changed.");
+  }
+  const usablePassword = password.length >= 8 && password.length <= 128 ? password : "";
+
+  const owner = await query<{ id: string; email: string }>("select id, email from users where id = $1", [ADMIN_ID]);
+  const taken = await query<{ id: string }>("select id from users where email = $1", [email]);
+  if (taken[0] && taken[0].id !== ADMIN_ID) {
+    console.warn("Zippy Mechanics: ADMIN_EMAIL is already used by another account. The owner email was not changed.");
     return;
   }
-  const existing = await query<{ id: string; password_hash: string }>(
-    "select id, password_hash from users where email = $1",
-    [email],
-  );
-  const hash = await hashPassword(password);
-  if (!existing[0]) {
+
+  if (!owner[0]) {
+    if (!usablePassword) {
+      console.warn("Zippy Mechanics: ADMIN_PASSWORD is not set, so the owner admin account was not created.");
+      return;
+    }
+    const hash = await hashPassword(usablePassword);
     await query(
       `insert into users (id, email, password_hash, name, role, phone)
        values ($1, $2, $3, $4, 'admin', '')`,
@@ -775,30 +782,12 @@ async function ensureAdmin(): Promise<void> {
     );
     return;
   }
-  if (process.env.ADMIN_PASSWORD?.trim()) {
-    await query("update users set password_hash = $1, role = 'admin', name = 'Michael' where id = $2", [
-      hash,
-      existing[0].id,
-    ]);
-  }
-}
 
-async function adminPassword(): Promise<string | null> {
-  const fromEnv = process.env.ADMIN_PASSWORD?.trim() ?? "";
-  if (fromEnv) return fromEnv;
-  // Published hosts set CURSOR_APP_ID. A local `next start` is production mode too,
-  // but it still needs a generated owner password for the demo.
-  if (process.env.CURSOR_APP_ID) return null;
-
-  const file = path.join(process.cwd(), ".data", "admin-password");
-  try {
-    const saved = (await readFile(file, "utf8")).trim();
-    if (saved) return saved;
-  } catch {
-    // First local start: create a password that is not stored in the repo.
+  if (owner[0].email !== email) {
+    await query("update users set email = $1, role = 'admin', name = 'Michael' where id = $2", [email, ADMIN_ID]);
   }
-  const generated = randomBytes(18).toString("base64url");
-  await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, `${generated}\n`, { mode: 0o600 });
-  return generated;
+  if (usablePassword) {
+    const hash = await hashPassword(usablePassword);
+    await query("update users set password_hash = $1, role = 'admin', name = 'Michael' where id = $2", [hash, ADMIN_ID]);
+  }
 }

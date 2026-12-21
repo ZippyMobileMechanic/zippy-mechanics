@@ -77,6 +77,7 @@ function SignupForm() {
         <button className="btn primary block" disabled={busy}>{busy ? "Creating…" : "Create account"}</button>
       </form>
       <p className="footer-note">Already have an account? <Link href="/login"><strong>Log in</strong></Link></p>
+      <p className="footer-note"><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></p>
     </main>
   );
 }

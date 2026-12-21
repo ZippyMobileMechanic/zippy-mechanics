@@ -9,6 +9,7 @@ import { findTown, SERVICES, TOWNS } from "@/lib/catalog";
 import { api, money, when } from "@/lib/client";
 import { TownPicker } from "@/components/TownPicker";
 import { formatMiles } from "@/lib/geo";
+import { currentPosition, nearestTown } from "@/lib/native";
 
 type Mechanic = {
   id: string;
@@ -69,6 +70,19 @@ export default function DealershipRequestPage() {
       if (data.profile?.city) setTown(data.profile.city);
     })().catch(() => router.replace("/login"));
   }, [router]);
+
+  async function useMyLocation() {
+    setError("");
+    setBusy(true);
+    try {
+      const position = await currentPosition();
+      setTown(nearestTown(TOWNS, position.lat, position.lng).name);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not read the lot location.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function findMechanics() {
     setError("");
@@ -131,6 +145,9 @@ export default function DealershipRequestPage() {
       {step === 1 ? (
         <form className="card stack" onSubmit={(event) => { event.preventDefault(); void findMechanics(); }}>
           <TownPicker label="Lot location" value={town} onChange={setTown} />
+          <button type="button" className="btn secondary block" disabled={busy} onClick={() => void useMyLocation()}>
+            Use lot location
+          </button>
           <label>Stock number<input value={stock} onChange={(e) => setStock(e.target.value)} required /></label>
           <div className="row">
             <label style={{ flex: 1 }}>Year<input value={year} onChange={(e) => setYear(e.target.value)} inputMode="numeric" /></label>

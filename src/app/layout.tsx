@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Nunito, Outfit } from "next/font/google";
+import { NativeBridge } from "@/components/NativeBridge";
 import "./globals.css";
 import "leaflet/dist/leaflet.css";
 
@@ -21,10 +22,19 @@ export const metadata: Metadata = {
   description: "Mobile mechanics who come to you anywhere in Illinois.",
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className={`${outfit.variable} ${nunito.variable}`}>{children}</body>
+      <body className={`${outfit.variable} ${nunito.variable}`}>
+        <NativeBridge />
+        {children}
+      </body>
     </html>
   );
 }
