@@ -864,3 +864,12 @@ hr,.map {
     color: #333!important;
   }
 }
+
+/* Free gas badge */
+.pill.gold-badge {
+  background: var(--gold-gradient, linear-gradient(135deg, #b8860b, #d4af37, #f5d76e, #d4af37));
+  color: #0a0a0a;
+  border: 1px solid #f5d76e;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}

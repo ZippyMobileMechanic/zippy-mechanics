@@ -16,6 +16,7 @@ type Job = {
   mechanic_name: string | null;
   requester_kind: string;
   is_emergency?: boolean;
+  roadside_type?: string;
   is_inspection?: boolean;
   claim_number?: string;
   vehicle_year: number;
@@ -124,6 +125,9 @@ export default function PayPage() {
       <h1 style={{ marginTop: 16 }}>{job.is_inspection ? "Pay for the claim photo inspection" : job.is_emergency ? "Pay for emergency roadside help" : "Pay for this visit"}</h1>
       <p className="muted">{job.vehicle_year} {job.vehicle_make} {job.vehicle_model}{job.mechanic_name ? " with " + job.mechanic_name : job.is_inspection ? " · claim " + (job.claim_number ?? "") + " · nearest available mechanics" : " · nearest available mechanics"}</p>
       <div className="card split">
+        {job.is_emergency && job.roadside_type === "gas" ? (
+          <div className="spread"><span>5 gallons of gas</span><span><span className="pill gold-badge">FREE GAS</span> {money(0)} / Free</span></div>
+        ) : null}
         <div className="spread"><strong>Total</strong><strong>{money(job.quote_total_cents)}</strong></div>
         <div className="spread"><span>Mechanic payout</span><span>{money(job.mechanic_payout_cents)}</span></div>
         <div className="spread"><span>Zippy platform fee</span><span>{money(job.platform_fee_cents)}</span></div>

@@ -23,7 +23,7 @@ type Nearby = { name: string; miles: number; rating: number; batteryPriceCents: 
 export default function RoadsidePage() {
   const router = useRouter();
   const [types, setTypes] = useState<RoadsideType[]>([]);
-  const [priceCents, setPriceCents] = useState(9900);
+  const [priceCents, setPriceCents] = useState(14900);
   const [type, setType] = useState("spare_tire");
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [town, setTown] = useState("");
@@ -146,7 +146,7 @@ export default function RoadsidePage() {
             </button>
           ))}
         </div>
-        {selected ? <div className="muted">{selected.blurb}</div> : null}
+        {selected ? (type === "gas" ? <div><span className="pill gold-badge">FREE GAS – 5 gallons included at no cost</span></div> : <div className="muted">{selected.blurb}</div>) : null}
       </section>
 
       <section className="card stack" style={{ marginTop: 12 }}>
@@ -177,6 +177,9 @@ export default function RoadsidePage() {
         <div className="spread"><span>Emergency roadside flat fee</span><span>{money(quote?.priceCents ?? priceCents)}</span></div>
         {selected?.battery ? (
           <div className="spread"><span>New battery (nearest mechanic&apos;s battery price)</span><span>{quote ? money(quote.batteryCents) : "Share location"}</span></div>
+        ) : null}
+        {type === "gas" ? (
+          <div className="spread"><span>5 gallons of gas</span><span><span className="pill gold-badge">FREE GAS</span> {money(0)} / Free</span></div>
         ) : null}
         <div className="spread"><strong>Total</strong><strong>{money(quote?.totalCents ?? priceCents)}</strong></div>
         {quote ? (

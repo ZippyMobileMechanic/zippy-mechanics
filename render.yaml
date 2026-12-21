@@ -40,6 +40,6 @@ services:
       - key: CASHAPP_CASHTAG
         value: $ZippyMechanics
       - key: ROADSIDE_PRICE_CENTS
-        value: "9900"
+        value: "14900"
       - key: INSURANCE_PHOTO_FEE
         value: "149"

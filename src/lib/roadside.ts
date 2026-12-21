@@ -4,9 +4,9 @@ import { platformFeeRate } from "./fees";
 import { withinAvailability } from "./sidejobs";
 import type { Availability } from "./catalog";
 
-export const DEFAULT_ROADSIDE_PRICE_CENTS = 9900;
+export const DEFAULT_ROADSIDE_PRICE_CENTS = 14900;
 
-/** Flat emergency roadside price, from ROADSIDE_PRICE_CENTS (default $99). */
+/** Flat emergency roadside price, from ROADSIDE_PRICE_CENTS (default $149). */
 export function roadsidePriceCents(): number {
   const raw = process.env.ROADSIDE_PRICE_CENTS?.trim();
   if (!raw) return DEFAULT_ROADSIDE_PRICE_CENTS;
@@ -19,7 +19,7 @@ export const ROADSIDE_TYPES = [
   { id: "spare_tire", label: "Spare tire change", blurb: "We put on your spare tire.", skill: "tire", battery: false },
   { id: "jump_start", label: "Jump start", blurb: "A jump to get you running again.", skill: "battery", battery: false },
   { id: "battery", label: "Battery replacement", blurb: "The flat fee covers the service call. The new battery is added at the mechanic's battery price.", skill: "battery", battery: true },
-  { id: "gas", label: "5-gallon gas delivery", blurb: "Up to 5 gallons of fuel, included in the flat fee.", skill: "", battery: false },
+  { id: "gas", label: "5-gallon gas delivery", blurb: "FREE GAS – 5 gallons included at no cost.", skill: "", battery: false },
 ] as const;
 
 export type RoadsideTypeId = (typeof ROADSIDE_TYPES)[number]["id"];

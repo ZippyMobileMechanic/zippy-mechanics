@@ -97,6 +97,7 @@ export default function CustomerJobPage() {
                 : "The nearest available mechanics have been alerted. The first to accept will take your request."}
           </div>
           {job.contact_phone ? <div>Contact phone: {job.contact_phone}</div> : null}
+          {job.roadside_type === "gas" ? <div style={{ marginTop: 6 }}><span className="pill gold-badge">FREE GAS – 5 gallons included at no cost</span> · {money(0)} / Free</div> : null}
         </div>
       ) : null}
       {error ? <div className="error">{error}</div> : null}
