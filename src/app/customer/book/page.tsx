@@ -29,6 +29,7 @@ type Mechanic = {
     partsCents: number;
     totalCents: number;
     platformFeeCents: number;
+    platformFeePercent?: number;
     mechanicPayoutCents: number;
     laborCoveredCents: number;
     customerLaborCents: number;
@@ -220,7 +221,7 @@ export default function BookPage() {
             <div className="spread"><span>Parts estimate</span><span>{money(picked.quote.partsCents)}</span></div>
             <div className="spread"><strong>Customer total</strong><strong>{money(picked.quote.totalCents)}</strong></div>
             <div className="spread"><span>Mechanic payout</span><span>{money(picked.quote.mechanicPayoutCents)}</span></div>
-            <div className="spread"><span>Zippy platform fee (15%)</span><span>{money(picked.quote.platformFeeCents)}</span></div>
+            <div className="spread"><span>Zippy platform fee ({picked.quote.platformFeePercent ?? 25}%)</span><span>{money(picked.quote.platformFeeCents)}</span></div>
             <div className="notice">Next you pay with a card, Zelle, or Cash App. The mechanic sees the request after payment is confirmed.</div>
           </div>
           <button className="btn primary block" disabled={busy || !slot} onClick={() => void book()}>

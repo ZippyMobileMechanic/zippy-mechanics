@@ -479,6 +479,8 @@ export async function seedIfNeeded(): Promise<void> {
   const seeded = await query<{ value: string }>("select value from app_meta where key = $1", ["seed_v1"]);
   if (seeded[0]?.value === "done") {
     await ensureDealership();
+    await ensureFleet();
+    await ensureInsurer();
     await ensureIllinoisMechanics();
     return;
   }
@@ -501,6 +503,8 @@ export async function seedIfNeeded(): Promise<void> {
     ["seed_v1", "done"],
   );
   await ensureDealership();
+  await ensureFleet();
+  await ensureInsurer();
   await ensureIllinoisMechanics();
 }
 
@@ -790,4 +794,62 @@ async function ensureAdmin(): Promise<void> {
     const hash = await hashPassword(usablePassword);
     await query("update users set password_hash = $1, role = 'admin', name = 'Michael' where id = $2", [hash, ADMIN_ID]);
   }
+}
+
+const FLEET_ID = "22222222-2222-4222-8222-222222222203";
+
+/** Demo fleet owner with a few vehicles. Runs on every boot so existing databases get it too. */
+async function ensureFleet(): Promise<void> {
+  const demoHash = await hashPassword(DEMO_PASSWORD);
+  await query(
+    `insert into users (id, email, password_hash, name, role, phone)
+     values ($1, $2, $3, $4, 'fleet', $5)
+     on conflict (email) do nothing`,
+    [FLEET_ID, "fleet@zippy.demo", demoHash, "Sam Ortega", "847-555-0177"],
+  );
+  const users = await query<{ id: string }>("select id from users where email = $1", ["fleet@zippy.demo"]);
+  const userId = users[0]?.id;
+  if (!userId) return;
+  await query(
+    `insert into fleet_profiles (user_id, company_name, contact_name, fleet_size, city, lat, lng)
+     values ($1, $2, $3, $4, $5, $6, $7)
+     on conflict (user_id) do nothing`,
+    [userId, "Lakefront Delivery Co.", "Sam Ortega", 6, "Libertyville", 42.2831, -87.9531],
+  );
+  const vehicles = [
+    ["55555555-5555-4555-8555-555555555501", 2020, "Ford", "Transit", "LD-01", "FL3 2201", 48210],
+    ["55555555-5555-4555-8555-555555555502", 2019, "Chevrolet", "Express 2500", "LD-02", "FL3 2202", 76340],
+    ["55555555-5555-4555-8555-555555555503", 2022, "Ram", "ProMaster 1500", "LD-03", "FL3 2203", 21980],
+    ["55555555-5555-4555-8555-555555555504", 2018, "Ford", "F-250", "LD-04", "FL3 2204", 98115],
+  ];
+  for (const [id, year, make, model, unit, plate, mileage] of vehicles) {
+    await query(
+      `insert into fleet_vehicles (id, owner_id, vehicle_year, vehicle_make, vehicle_model, unit_number, plate, mileage)
+       values ($1, $2, $3, $4, $5, $6, $7, $8)
+       on conflict (id) do nothing`,
+      [id, userId, year, make, model, unit, plate, mileage],
+    );
+  }
+}
+
+const INSURER_ID = "22222222-2222-4222-8222-222222222204";
+
+/** Demo insurance adjuster account. Runs on every boot so existing databases get it too. */
+async function ensureInsurer(): Promise<void> {
+  const demoHash = await hashPassword(DEMO_PASSWORD);
+  await query(
+    `insert into users (id, email, password_hash, name, role, phone)
+     values ($1, $2, $3, $4, 'insurer', $5)
+     on conflict (email) do nothing`,
+    [INSURER_ID, "insurer@zippy.demo", demoHash, "Taylor Brooks", "312-555-0164"],
+  );
+  const users = await query<{ id: string }>("select id from users where email = $1", ["insurer@zippy.demo"]);
+  const userId = users[0]?.id;
+  if (!userId) return;
+  await query(
+    `insert into insurer_profiles (user_id, company_name, adjuster_name, phone)
+     values ($1, $2, $3, $4)
+     on conflict (user_id) do nothing`,
+    [userId, "Prairie State Mutual", "Taylor Brooks", "312-555-0164"],
+  );
 }

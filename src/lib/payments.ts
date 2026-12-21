@@ -109,7 +109,7 @@ export function needsPayment(status: string): boolean {
 
 export function walletRecipient(method: "zelle" | "cashapp"): string {
   if (method === "zelle") {
-    return process.env.ZELLE_RECIPIENT?.trim() || "payments@zippymechanics.local";
+    return process.env.ZELLE_RECIPIENT?.trim() || "onemanmovertransport@gmail.com";
   }
   const tag = process.env.CASHAPP_CASHTAG?.trim() || "$ZippyMechanics";
   return tag.startsWith("$") ? tag : `$${tag}`;

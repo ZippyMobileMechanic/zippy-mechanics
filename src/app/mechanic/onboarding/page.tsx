@@ -19,6 +19,7 @@ export default function OnboardingPage() {
   const [city, setCity] = useState("Libertyville");
   const [radius, setRadius] = useState("15");
   const [rate, setRate] = useState("90");
+  const [batteryPrice, setBatteryPrice] = useState("189");
   const [skills, setSkills] = useState<string[]>(["diagnostics"]);
   const [certifications, setCertifications] = useState<string[]>([]);
   const [tools, setTools] = useState("");
@@ -32,8 +33,14 @@ export default function OnboardingPage() {
   const [w9MockLast4, setW9MockLast4] = useState("0000");
   const [backgroundConsent, setBackgroundConsent] = useState(false);
   const [backgroundStatus, setBackgroundStatus] = useState("not_started");
+  const [feePercent, setFeePercent] = useState(25);
 
   useEffect(() => {
+    api<{ platformFeePercent?: number }>("/api/payments/config")
+      .then((config) => {
+        if (typeof config.platformFeePercent === "number") setFeePercent(config.platformFeePercent);
+      })
+      .catch(() => undefined);
     void (async () => {
       const me = await api<{ user: { role: string; name: string } | null }>("/api/me");
       if (!me.user || me.user.role !== "mechanic") {
@@ -48,6 +55,7 @@ export default function OnboardingPage() {
       setCity(String(profile.city || "Libertyville"));
       setRadius(String(profile.service_radius_miles ?? 15));
       setRate(String(Math.round(Number(profile.hourly_rate_cents ?? 9000) / 100)));
+      setBatteryPrice(String(Math.round(Number(profile.battery_price_cents ?? 18900) / 100)));
       if (Array.isArray(profile.skills) && profile.skills.length) setSkills(profile.skills as string[]);
       if (Array.isArray(profile.certifications)) setCertifications(profile.certifications as string[]);
       setTools(String(profile.tools ?? ""));
@@ -80,6 +88,7 @@ export default function OnboardingPage() {
           city,
           radius: Number(radius),
           rateCents: Math.round(Number(rate) * 100),
+          batteryPriceCents: Math.round(Number(batteryPrice) * 100),
           skills,
           certifications,
           tools,
@@ -131,6 +140,7 @@ export default function OnboardingPage() {
       {step === 1 ? (
         <div className="card stack">
           <h2>You are a 1099 contractor</h2>
+          <p>Customers pay Zippy for each visit. Zippy keeps a {feePercent}% platform fee, and you are owed the other {100 - feePercent}% of the job, which Zippy pays out to you.</p>
           <p>You choose which jobs to accept, set your own rate and hours, and bring your own tools and vehicle. Zippy does not set your schedule or treat you as an employee. Year-end tax forms, when this launches for real, would be 1099 forms rather than a W-2.</p>
           <label className="row">
             <input type="checkbox" checked={contractorAck} onChange={(e) => setContractorAck(e.target.checked)} style={{ width: 20 }} />
@@ -147,6 +157,8 @@ export default function OnboardingPage() {
           <TownPicker label="Home base" value={city} onChange={setCity} />
           <label>Service radius (miles)<input value={radius} onChange={(e) => setRadius(e.target.value)} inputMode="numeric" /></label>
           <label>Hourly rate ($)<input value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" /></label>
+          <label>Roadside battery price ($)<input value={batteryPrice} onChange={(e) => setBatteryPrice(e.target.value)} inputMode="decimal" /></label>
+          <div className="muted">For emergency battery replacement, the customer pays the flat roadside fee plus this battery price. The battery price goes to you in full.</div>
           <div className="chips">
             {SERVICES.map((service) => (
               <button type="button" key={service.id} className={`chip ${skills.includes(service.id) ? "on" : ""}`} onClick={() => toggle(skills, service.id, setSkills)}>

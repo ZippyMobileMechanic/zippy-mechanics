@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppNav } from "@/components/AppNav";
+import { EmptyState } from "@/components/EmptyState";
 import { Brand } from "@/components/Brand";
 import { DemoBanner } from "@/components/DemoBanner";
 import { JobCard, type JobSummary } from "@/components/JobCard";
@@ -81,7 +82,7 @@ export default function CustomerHome() {
       {error ? <div className="error" style={{ marginTop: 12 }}>{error}</div> : null}
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Active visits</h2>
-        {active.length === 0 ? <div className="card muted">No active visits yet.</div> : null}
+        {active.length === 0 ? <EmptyState>No active visits yet.</EmptyState> : null}
         {active.map((job) => (
           <JobCard
             key={job.id}
@@ -92,7 +93,7 @@ export default function CustomerHome() {
       </section>
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Past visits</h2>
-        {past.length === 0 ? <div className="card muted">Completed jobs will show up here.</div> : null}
+        {past.length === 0 ? <EmptyState>Completed jobs will show up here.</EmptyState> : null}
         {past.map((job) => <JobCard key={job.id} job={job} href={`/customer/jobs/${job.id}`} />)}
       </section>
       <AppNav items={[{ href: "/customer", label: "Home" }, { href: "/customer/book", label: "Book" }, { href: "/customer/membership", label: "Plan" }]} />

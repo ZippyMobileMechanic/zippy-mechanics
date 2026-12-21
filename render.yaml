@@ -33,7 +33,13 @@ services:
         sync: false
       - key: SESSION_SECRET
         generateValue: true
+      - key: PLATFORM_FEE_PERCENT
+        value: "25"
       - key: ZELLE_RECIPIENT
-        value: payments@zippymechanics.local
+        value: onemanmovertransport@gmail.com
       - key: CASHAPP_CASHTAG
         value: $ZippyMechanics
+      - key: ROADSIDE_PRICE_CENTS
+        value: "9900"
+      - key: INSURANCE_PHOTO_FEE
+        value: "149"

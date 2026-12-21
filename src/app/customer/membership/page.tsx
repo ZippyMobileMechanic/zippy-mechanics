@@ -24,7 +24,7 @@ export default function MembershipPage() {
   const [method, setMethod] = useState<Method>("card");
   const [cardNumber, setCardNumber] = useState("4242424242424242");
   const [payerHandle, setPayerHandle] = useState("");
-  const [zelleRecipient, setZelleRecipient] = useState("payments@zippymechanics.local");
+  const [zelleRecipient, setZelleRecipient] = useState("onemanmovertransport@gmail.com");
   const [cashAppCashtag, setCashAppCashtag] = useState("$ZippyMechanics");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

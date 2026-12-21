@@ -13,7 +13,7 @@ export function NativeBridge() {
       const { SplashScreen } = await import("@capacitor/splash-screen");
       const { StatusBar, Style } = await import("@capacitor/status-bar");
       await StatusBar.setStyle({ style: Style.Light }).catch(() => undefined);
-      await StatusBar.setBackgroundColor({ color: "#fff6ee" }).catch(() => undefined);
+      await StatusBar.setBackgroundColor({ color: "#0a0a0a" }).catch(() => undefined);
       await SplashScreen.hide().catch(() => undefined);
 
       const me = await api<{ user: { id: string } | null }>("/api/me").catch(() => ({ user: null }));

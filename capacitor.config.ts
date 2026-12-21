@@ -19,7 +19,7 @@ const config: CapacitorConfig = {
   plugins: {
     SplashScreen: {
       launchShowDuration: 1400,
-      backgroundColor: "#fff6ee",
+      backgroundColor: "#0a0a0a",
       showSpinner: false,
       androidSplashResourceName: "splash",
     },
@@ -27,8 +27,8 @@ const config: CapacitorConfig = {
       presentationOptions: ["badge", "sound", "alert"],
     },
     StatusBar: {
-      style: "LIGHT",
-      backgroundColor: "#fff6ee",
+      style: "DARK",
+      backgroundColor: "#0a0a0a",
     },
   },
   ios: {

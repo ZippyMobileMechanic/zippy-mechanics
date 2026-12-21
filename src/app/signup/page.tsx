@@ -3,21 +3,25 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
+import { Mascot } from "@/components/Mascot";
 import { Brand } from "@/components/Brand";
 import { TownPicker } from "@/components/TownPicker";
 import { api, homeFor } from "@/lib/client";
 
-type Role = "customer" | "dealership" | "mechanic";
+type Role = "customer" | "dealership" | "fleet" | "insurer" | "mechanic";
 
 function SignupForm() {
   const router = useRouter();
   const params = useSearchParams();
   const requested = params.get("role");
-  const initial: Role = requested === "mechanic" || requested === "dealership" ? requested : "customer";
+  const initial: Role = requested === "mechanic" || requested === "dealership" || requested === "fleet" || requested === "insurer" ? requested : "customer";
   const [role, setRole] = useState<Role>(initial);
   const [name, setName] = useState("");
   const [dealershipName, setDealershipName] = useState("");
   const [city, setCity] = useState("Libertyville");
+  const [companyName, setCompanyName] = useState("");
+  const [fleetSize, setFleetSize] = useState("5");
+  const [insurerCompany, setInsurerCompany] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -31,7 +35,7 @@ function SignupForm() {
     try {
       await api("/api/auth/signup", {
         method: "POST",
-        body: JSON.stringify({ name, email, phone, password, role, dealershipName, city }),
+        body: JSON.stringify({ name, email, phone, password, role, dealershipName, city, companyName, fleetSize: Number(fleetSize), insurerCompany }),
       });
       router.push(role === "mechanic" ? "/mechanic/onboarding" : homeFor(role));
     } catch (err) {
@@ -44,20 +48,33 @@ function SignupForm() {
   return (
     <main className="shell">
       <Brand />
+      <div className="mascot-center sparkles" style={{ width: 120 }}><Mascot size={120} priority /></div>
       <h1 style={{ marginTop: 22 }}>Join Zippy Mechanics</h1>
       <p className="muted">Choose how you will use the marketplace. You can log in later with the same email.</p>
       <div className="chips" style={{ marginBottom: 12 }}>
         <button type="button" className={`chip ${role === "customer" ? "on" : ""}`} onClick={() => setRole("customer")}>Driver</button>
         <button type="button" className={`chip ${role === "dealership" ? "on" : ""}`} onClick={() => setRole("dealership")}>Dealership</button>
+        <button type="button" className={`chip ${role === "fleet" ? "on" : ""}`} onClick={() => setRole("fleet")}>Fleet owner</button>
+        <button type="button" className={"chip " + (role === "insurer" ? "on" : "")} onClick={() => setRole("insurer")}>Insurance</button>
         <button type="button" className={`chip ${role === "mechanic" ? "on" : ""}`} onClick={() => setRole("mechanic")}>Mechanic</button>
       </div>
       <form className="card stack" onSubmit={onSubmit}>
-        <label>{role === "dealership" ? "Contact name" : "Name"}<input value={name} onChange={(e) => setName(e.target.value)} required /></label>
+        <label>{role === "dealership" || role === "fleet" ? "Contact name" : role === "insurer" ? "Adjuster name" : "Name"}<input value={name} onChange={(e) => setName(e.target.value)} required /></label>
         {role === "dealership" ? (
           <>
             <label>Dealership name<input value={dealershipName} onChange={(e) => setDealershipName(e.target.value)} required /></label>
             <TownPicker label="Lot town" value={city} onChange={setCity} />
           </>
+        ) : null}
+        {role === "fleet" ? (
+          <>
+            <label>Company name<input value={companyName} onChange={(e) => setCompanyName(e.target.value)} required /></label>
+            <label>Fleet size (vehicles)<input value={fleetSize} onChange={(e) => setFleetSize(e.target.value)} inputMode="numeric" required /></label>
+            <TownPicker label="Home base town" value={city} onChange={setCity} />
+          </>
+        ) : null}
+        {role === "insurer" ? (
+          <label>Insurance company name<input value={insurerCompany} onChange={(e) => setInsurerCompany(e.target.value)} required /></label>
         ) : null}
         <label>Email<input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required /></label>
         <label>Phone<input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" /></label>
@@ -71,6 +88,16 @@ function SignupForm() {
         {role === "dealership" ? (
           <div className="notice">
             Dealership accounts request mobile mechanics for vehicles on the lot. Each request includes a stock number.
+          </div>
+        ) : null}
+        {role === "fleet" ? (
+          <div className="notice">
+            Fleet accounts add their vehicles, request service for one or several at once, and track every vehicle's service history.
+          </div>
+        ) : null}
+        {role === "insurer" ? (
+          <div className="notice">
+            Insurance accounts submit claim photo requests. Nearby mechanics photograph the vehicle with the required checklist, and you view or download the photo report.
           </div>
         ) : null}
         {error ? <div className="error">{error}</div> : null}

@@ -19,7 +19,7 @@ export function MapView({ pins }: { pins: Pin[] }) {
       }).addTo(map);
       const bounds: [number, number][] = [];
       for (const pin of pins) {
-        const color = pin.kind === "you" ? "#1b1714" : "#ff4f1f";
+        const color = pin.kind === "you" ? "#f5d76e" : "#d4af37";
         L.circleMarker([pin.lat, pin.lng], {
           radius: pin.kind === "you" ? 9 : 8,
           color,

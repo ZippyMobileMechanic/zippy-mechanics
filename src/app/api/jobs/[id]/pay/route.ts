@@ -2,6 +2,8 @@ import { isResponse, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { addEvent, getJob } from "@/lib/jobs";
 import { notifyUser } from "@/lib/push";
+import { alertNearbyMechanics } from "@/lib/roadside";
+import { requesterPath } from "@/lib/routes";
 import { getStripe, needsPayment, stripeConfigured, walletRecipient } from "@/lib/payments";
 
 type PayBody = {
@@ -12,7 +14,7 @@ type PayBody = {
 };
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const user = await requireUser(["customer", "dealership"]);
+  const user = await requireUser(["customer", "dealership", "fleet", "insurer"]);
   if (isResponse(user)) return user;
   const { id } = await context.params;
   const job = await getJob(id);
@@ -24,7 +26,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   const body = (await request.json().catch(() => null)) as PayBody | null;
   const method = body?.method === "zelle" || body?.method === "cashapp" ? body.method : "card";
-  const jobPath = user.role === "dealership" ? `/dealership/jobs/${id}` : `/customer/jobs/${id}`;
+  const jobPath = requesterPath(user.role, id);
 
   if (method === "zelle" || method === "cashapp") {
     const handle = String(body?.payerHandle ?? "").trim().slice(0, 80);
@@ -51,7 +53,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       `${label} payment from ${reference} confirmed for ${walletRecipient(method)}. Waiting for the mechanic to accept.`,
       user.id,
     );
-    if (job.mechanic_id) {
+    if ((job.is_emergency || job.is_inspection) && !job.mechanic_id) {
+      await alertNearbyMechanics(job);
+    } else if (job.mechanic_id) {
       await notifyUser(job.mechanic_id, "New Zippy job", `A ${label} visit is waiting for you to accept.`, `/mechanic/jobs/${id}`);
     }
     await notifyUser(user.id, "Payment confirmed", `${label} is recorded. The mechanic can accept now.`, jobPath);
@@ -71,7 +75,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       [id, intentId],
     );
     await addEvent(id, "requested", "Card authorized. Waiting for the mechanic to accept.", user.id);
-    if (job.mechanic_id) {
+    if ((job.is_emergency || job.is_inspection) && !job.mechanic_id) {
+      await alertNearbyMechanics(job);
+    } else if (job.mechanic_id) {
       await notifyUser(job.mechanic_id, "New Zippy job", "A paid visit is waiting for you to accept.", `/mechanic/jobs/${id}`);
     }
     return Response.json({ ok: true, paymentStatus: "stripe_authorized" });
@@ -89,7 +95,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     [id, last4],
   );
   await addEvent(id, "requested", `Demo card ending ${last4} authorized. Waiting for the mechanic to accept.`, user.id);
-  if (job.mechanic_id) {
+  if ((job.is_emergency || job.is_inspection) && !job.mechanic_id) {
+    await alertNearbyMechanics(job);
+  } else if (job.mechanic_id) {
     await notifyUser(job.mechanic_id, "New Zippy job", "A visit is waiting for you to accept.", `/mechanic/jobs/${id}`);
   }
   await notifyUser(user.id, "Payment authorized", "Your demo card hold is in place. The mechanic can accept now.", jobPath);

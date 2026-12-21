@@ -3,6 +3,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/Brand";
+import { PhotoChecklist } from "@/components/PhotoChecklist";
 import { MapView } from "@/components/MapView";
 import { STATUS_LABEL } from "@/lib/catalog";
 import { api, money, paymentText, when } from "@/lib/client";
@@ -29,6 +30,19 @@ type Job = {
   payment_reference: string;
   labor_covered_cents: number;
   quote_labor_cents: number;
+  is_inspection: boolean;
+  claim_number: string;
+  vin: string;
+  owner_contact: string;
+  damage_notes: string;
+  due_date: string | null;
+  insurer_company_name: string;
+  is_emergency: boolean;
+  roadside_type: string;
+  contact_phone: string;
+  roadside_parts_cents: number;
+  mechanic_name: string | null;
+  fleet_company_name: string;
 };
 
 const NEXT: Record<string, { action: string; label: string }[]> = {
@@ -84,6 +98,24 @@ export default function MechanicJobPage() {
         {" · "}{when(job.scheduled_at)}
       </p>
       {job.requester_kind === "dealership" ? <div className="notice">Dealership lot request</div> : null}
+      {job.requester_kind === "fleet" ? <div className="notice">Fleet request from {job.fleet_company_name || job.customer_name}{job.stock_number ? " · Unit " + job.stock_number : ""}</div> : null}
+      {job.is_emergency ? (
+        <div className="notice emergency">
+          <strong>Emergency roadside · {job.roadside_type.replaceAll("_", " ")}</strong>
+          <div>{job.mechanic_name ? "" : "Priority request sent to the nearest available mechanics. The first to accept gets it. "}</div>
+          {job.contact_phone ? <div>Customer phone: <a href={"tel:" + job.contact_phone}>{job.contact_phone}</a></div> : null}
+          {job.roadside_parts_cents ? <div>Battery parts {money(job.roadside_parts_cents)} pass through to you in full.</div> : null}
+        </div>
+      ) : null}
+      {job.is_inspection ? (
+        <div className="notice">
+          <strong>Insurance claim photo inspection · Claim {job.claim_number}</strong>
+          <div>{job.insurer_company_name}{job.mechanic_name ? "" : " · Open to nearby mechanics. The first to accept gets it."}</div>
+          <div>Owner contact: {job.owner_contact}</div>
+          <div>VIN: {job.vin || "not provided"} · Due {job.due_date ? String(job.due_date).slice(0, 10) : ""}</div>
+          <div>Damage: {job.damage_notes}</div>
+        </div>
+      ) : null}
       {error ? <div className="error">{error}</div> : null}
       <MapView pins={[{ lat: Number(job.lat), lng: Number(job.lng), label: job.location_label, kind: "you" }]} />
       <div className="card stack" style={{ marginTop: 12 }}>
@@ -100,8 +132,13 @@ export default function MechanicJobPage() {
           ) : null}
         </div>
       </div>
+      {job.is_inspection && job.mechanic_name ? (
+        <div style={{ marginTop: 12 }}>
+          <PhotoChecklist jobId={id} editable={["accepted", "en_route", "in_progress"].includes(job.status)} onSubmitted={() => void load()} />
+        </div>
+      ) : null}
       <div className="stack" style={{ marginTop: 12 }}>
-        {(NEXT[job.status] ?? []).map((item) => (
+        {(NEXT[job.status] ?? []).filter((item) => !(job.is_inspection && item.action === "completed")).map((item) => (
           <button
             key={item.action}
             className={`btn block ${item.action === "declined" ? "danger" : "primary"}`}

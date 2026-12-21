@@ -31,6 +31,9 @@ type Job = {
   payment_provider: string;
   payment_reference: string;
   mechanic_name: string | null;
+  is_emergency?: boolean;
+  roadside_type?: string;
+  contact_phone?: string;
   mechanic_lat: number | null;
   mechanic_lng: number | null;
   review_rating: number | null;
@@ -83,6 +86,19 @@ export default function CustomerJobPage() {
       <Brand href="/customer" />
       <h1 style={{ marginTop: 16 }}>{STATUS_LABEL[job.status]}</h1>
       <p className="muted">{job.vehicle_year} {job.vehicle_make} {job.vehicle_model} · {job.location_label}</p>
+      {job.is_emergency ? (
+        <div className="notice emergency">
+          <strong>Emergency roadside · {(job.roadside_type ?? "").replaceAll("_", " ")}</strong>
+          <div>
+            {job.payment_status === "unpaid"
+              ? "Pay to alert the nearest available mechanics."
+              : job.mechanic_name
+                ? "Your mechanic is " + job.mechanic_name + "."
+                : "The nearest available mechanics have been alerted. The first to accept will take your request."}
+          </div>
+          {job.contact_phone ? <div>Contact phone: {job.contact_phone}</div> : null}
+        </div>
+      ) : null}
       {error ? <div className="error">{error}</div> : null}
       {job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment" ? (
         <Link className="btn primary block" href={`/pay/${job.id}`} style={{ marginBottom: 12 }}>Pay for this visit</Link>

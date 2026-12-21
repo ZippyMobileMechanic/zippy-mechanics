@@ -1,4 +1,5 @@
 import { sql } from "./db";
+import { openEmergenciesFor } from "./roadside";
 import type { SessionUser } from "./auth";
 
 export type JobRow = {
@@ -39,6 +40,21 @@ export type JobRow = {
   card_last4: string;
   payment_reference: string;
   labor_covered_cents: number;
+  fleet_vehicle_id: string | null;
+  fleet_batch_id: string | null;
+  fleet_company_name: string;
+  is_emergency: boolean;
+  roadside_type: string;
+  contact_phone: string;
+  roadside_parts_cents: number;
+  is_inspection: boolean;
+  claim_number: string;
+  vin: string;
+  owner_contact: string;
+  damage_notes: string;
+  due_date: string | null;
+  insurer_company_name: string;
+  inspection_submitted_at: string | null;
 };
 
 const JOB_SELECT = `
@@ -61,13 +77,19 @@ export async function listJobsFor(user: SessionUser): Promise<JobRow[]> {
     return sql<JobRow>(`${JOB_SELECT} order by j.created_at desc`);
   }
   if (user.role === "mechanic") {
-    return sql<JobRow>(
+    const own = await sql<JobRow>(
       `${JOB_SELECT}
        where j.mechanic_id = $1
          and (j.status <> 'requested' or j.payment_status in ('mock_authorized', 'stripe_authorized', 'mock_paid', 'stripe_paid', 'zelle_authorized', 'zelle_paid', 'cashapp_authorized', 'cashapp_paid'))
        order by j.scheduled_at asc`,
       [user.id],
     );
+    // Paid emergency roadside or insurance inspection jobs that no mechanic has claimed yet and this mechanic can take.
+    const emergencyIds = await openEmergenciesFor(user.id);
+    const open = emergencyIds.length
+      ? await sql<JobRow>(`${JOB_SELECT} where j.id = any($1::uuid[])`, [emergencyIds])
+      : [];
+    return [...open, ...own].sort((a, b) => Number(b.is_emergency) - Number(a.is_emergency));
   }
   return sql<JobRow>(`${JOB_SELECT} where j.customer_id = $1 order by j.created_at desc`, [user.id]);
 }
@@ -79,8 +101,16 @@ export async function getJob(id: string): Promise<JobRow | null> {
 
 export function canSeeJob(user: SessionUser, job: JobRow): boolean {
   if (user.role === "admin") return true;
-  if (user.role === "customer" || user.role === "dealership") return job.customer_id === user.id;
-  return job.mechanic_id === user.id;
+  if (user.role === "customer" || user.role === "dealership" || user.role === "fleet" || user.role === "insurer") return job.customer_id === user.id;
+  if (job.mechanic_id === user.id) return true;
+  return false;
+}
+
+/** Mechanics can also open an unclaimed emergency roadside job they are eligible for. */
+export async function mechanicCanSeeJob(user: SessionUser, job: JobRow): Promise<boolean> {
+  if (canSeeJob(user, job)) return true;
+  if (user.role !== "mechanic" || !(job.is_emergency || job.is_inspection) || job.mechanic_id) return false;
+  return (await openEmergenciesFor(user.id)).includes(job.id);
 }
 
 export async function addEvent(jobId: string, status: string, note: string, actorId: string): Promise<void> {

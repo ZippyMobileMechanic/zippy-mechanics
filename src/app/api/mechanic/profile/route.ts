@@ -29,6 +29,7 @@ export async function PUT(request: Request) {
   const lng = town?.lng ?? Number(body.lng);
   const radius = Number(body.radius);
   const rate = Number(body.rateCents);
+  const batteryPrice = body.batteryPriceCents === undefined || body.batteryPriceCents === null || body.batteryPriceCents === "" ? null : Number(body.batteryPriceCents);
   const skills = Array.isArray(body.skills) ? body.skills.map(String) : [];
   const certifications = Array.isArray(body.certifications) ? body.certifications.map(String) : [];
   const tools = String(body.tools ?? "").trim().slice(0, 300);
@@ -51,12 +52,19 @@ export async function PUT(request: Request) {
   if (!Number.isInteger(rate) || rate < 4000 || rate > 25000) {
     return Response.json({ error: "Hourly rate must be between $40 and $250." }, { status: 400 });
   }
+  if (batteryPrice !== null && (!Number.isInteger(batteryPrice) || batteryPrice < 0 || batteryPrice > 200000)) {
+    return Response.json({ error: "Battery price must be between $0 and $2,000." }, { status: 400 });
+  }
   if (skills.length === 0) return Response.json({ error: "Pick at least one service." }, { status: 400 });
   if (w9MockLast4 && !/^\d{4}$/.test(w9MockLast4)) {
     return Response.json({ error: "Use a 4-digit mock placeholder, not a real tax ID." }, { status: 400 });
   }
   if (/\d{9}/.test(w9MockLast4) || /\d{3}-\d{2}-\d{4}/.test(JSON.stringify(body))) {
     return Response.json({ error: "Do not enter a Social Security number. This step is mocked." }, { status: 400 });
+  }
+
+  if (batteryPrice !== null) {
+    await sql("update mechanic_profiles set battery_price_cents = $2 where user_id = $1", [user.id, batteryPrice]);
   }
 
   const w9Status = w9LegalName && w9Address && w9MockLast4 ? "submitted_mock" : "not_started";

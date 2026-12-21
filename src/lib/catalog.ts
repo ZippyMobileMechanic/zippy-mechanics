@@ -117,8 +117,6 @@ export function findTown(name: string): Town | undefined {
   return TOWNS.find((town) => town.name.toLowerCase() === wanted);
 }
 
-export const PLATFORM_FEE_RATE = 0.15;
-
 export const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
 export type Availability = Partial<Record<(typeof WEEKDAYS)[number], [string, string]>>;

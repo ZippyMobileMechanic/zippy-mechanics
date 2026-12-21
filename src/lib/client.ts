@@ -1,4 +1,4 @@
-function apiBase(): string {
+export function apiBaseUrl(): string {
   const fromEnv = process.env.NEXT_PUBLIC_API_BASE_URL?.trim().replace(/\/$/, "") ?? "";
   if (typeof window === "undefined") return fromEnv;
   const stored = window.localStorage.getItem("zippy_api_base")?.trim().replace(/\/$/, "") ?? "";
@@ -6,7 +6,7 @@ function apiBase(): string {
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${apiBase()}${path}`, {
+  const response = await fetch(`${apiBaseUrl()}${path}`, {
     ...init,
     credentials: "include",
     headers: {
@@ -50,6 +50,8 @@ export function homeFor(role: string): string {
   if (role === "admin") return "/admin";
   if (role === "mechanic") return "/mechanic";
   if (role === "dealership") return "/dealership";
+  if (role === "fleet") return "/fleet";
+  if (role === "insurer") return "/insurer";
   return "/customer";
 }
 

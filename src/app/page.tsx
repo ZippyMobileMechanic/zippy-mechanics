@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
+import { Mascot } from "@/components/Mascot";
 import { SERVICES } from "@/lib/catalog";
+import { money } from "@/lib/pricing";
+import { roadsidePriceCents } from "@/lib/roadside";
+import { inspectionPriceCents } from "@/lib/inspection";
+
+export const dynamic = "force-dynamic";
 
 export default function LandingPage() {
   return (
@@ -15,11 +21,21 @@ export default function LandingPage() {
 
       <section className="hero stack">
         <div className="hero-badge">Fast help, right in your driveway</div>
-        <h1>A mechanic comes to you. Zippy, friendly, and local.</h1>
+        <div className="hero-row sparkles">
+          <div className="hero-copy">
+            <h1>A mechanic comes to you. Zippy, friendly, and local.</h1>
+          </div>
+          <Mascot size={190} priority />
+        </div>
         <p className="lead">
-          Zippy Mechanics matches Illinois drivers and dealerships with independent mobile mechanics.
+          Zippy Mechanics matches Illinois drivers, dealerships, fleet owners, and insurance companies with independent mobile mechanics.
           Tell us the car and the trouble, see who is nearby, and book a time that works.
         </p>
+        <Link className="card roadside-card" href="/roadside" style={{ display: "block", marginBottom: 12 }}>
+          <span className="pill emergency">Emergency Roadside</span>
+          <h2 style={{ marginTop: 6 }}>Flat {money(roadsidePriceCents())} roadside help, no account needed</h2>
+          <p className="muted">Spare tire change, jump start, battery replacement, or 5-gallon gas delivery. The nearest available mechanics are alerted first.</p>
+        </Link>
         <div className="choice">
           <Link className="card" href="/signup?role=customer">
             <span className="pill">For drivers</span>
@@ -31,10 +47,26 @@ export default function LandingPage() {
             <h2>Request a lot mechanic</h2>
             <p className="muted">Send a mobile mechanic to a stock vehicle on the lot, with the same nearby quotes and tracking.</p>
           </Link>
+          <Link className="card" href="/signup?role=fleet">
+            <span className="pill">For fleet owners</span>
+            <h2>Keep my fleet on the road</h2>
+            <p className="muted">Add your company vehicles, request a mobile mechanic for one or several at once, and track each vehicle&apos;s service history.</p>
+          </Link>
+          <Link className="card" href="/signup?role=insurer">
+            <span className="pill ink">For insurance companies</span>
+            <h2>Claim photo inspections</h2>
+            <p className="muted">Send a nearby mobile mechanic to photograph a claimed vehicle with a required photo checklist, then view and download the photo report. Flat {money(inspectionPriceCents())} per inspection.</p>
+          </Link>
           <Link className="card" href="/signup?role=mechanic">
+
             <span className="pill mint">For mechanics</span>
             <h2>I want to take jobs</h2>
             <p className="muted">Sign up as an independent 1099 contractor. Set your radius, rate, and hours.</p>
+          </Link>
+          <Link className="card" href="/dealership-tech">
+            <span className="pill mint">Dealership tech – side jobs</span>
+            <h2>Already a mechanic at a dealership?</h2>
+            <p className="muted">Pick up side jobs as an independent 1099 mechanic on your evenings, weekends, or days off. A short application, and you only get jobs during the windows you choose.</p>
           </Link>
         </div>
       </section>
@@ -42,7 +74,7 @@ export default function LandingPage() {
       <section className="stack" style={{ marginTop: 22 }}>
         <h2>How a visit works</h2>
         <div className="card stack">
-          <p><strong>1. Share the car.</strong> Year, make, model, and where it is sitting. Dealerships add a stock number.</p>
+          <p><strong>1. Share the car.</strong> Year, make, model, and where it is sitting. Dealerships add a stock number, and fleet owners pick from their saved vehicles.</p>
           <p><strong>2. See nearby pros.</strong> Rating, distance, services, and a clear price estimate.</p>
           <p><strong>3. Book and track.</strong> Requested, accepted, en route, in progress, completed.</p>
         </div>

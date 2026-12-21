@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppNav } from "@/components/AppNav";
+import { EmptyState } from "@/components/EmptyState";
 import { Brand } from "@/components/Brand";
 import { DemoBanner } from "@/components/DemoBanner";
 import { JobCard, type JobSummary } from "@/components/JobCard";
@@ -70,7 +71,7 @@ export default function DealershipHome() {
       {error ? <div className="error" style={{ marginTop: 12 }}>{error}</div> : null}
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Open requests</h2>
-        {active.length === 0 ? <div className="card muted">No open lot requests.</div> : null}
+        {active.length === 0 ? <EmptyState>No open lot requests.</EmptyState> : null}
         {active.map((job) => (
           <JobCard
             key={job.id}
@@ -81,7 +82,7 @@ export default function DealershipHome() {
       </section>
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Past requests</h2>
-        {past.length === 0 ? <div className="card muted">Completed lot work will show up here.</div> : null}
+        {past.length === 0 ? <EmptyState>Completed lot work will show up here.</EmptyState> : null}
         {past.map((job) => <JobCard key={job.id} job={job} href={`/dealership/jobs/${job.id}`} />)}
       </section>
       <AppNav items={[{ href: "/dealership", label: "Lot" }, { href: "/dealership/request", label: "Request" }]} />

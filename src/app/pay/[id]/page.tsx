@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { Brand } from "@/components/Brand";
 import { api, money } from "@/lib/client";
+import { requesterHome, requesterJobPath } from "@/lib/routes";
 
 type Job = {
   id: string;
@@ -14,6 +15,9 @@ type Job = {
   platform_fee_cents: number;
   mechanic_name: string | null;
   requester_kind: string;
+  is_emergency?: boolean;
+  is_inspection?: boolean;
+  claim_number?: string;
   vehicle_year: number;
   vehicle_make: string;
   vehicle_model: string;
@@ -28,21 +32,21 @@ export default function PayPage() {
   const [method, setMethod] = useState<Method>("card");
   const [mode, setMode] = useState<"demo" | "stripe">("demo");
   const [reason, setReason] = useState("");
-  const [zelleRecipient, setZelleRecipient] = useState("payments@zippymechanics.local");
+  const [zelleRecipient, setZelleRecipient] = useState("onemanmovertransport@gmail.com");
   const [cashAppCashtag, setCashAppCashtag] = useState("$ZippyMechanics");
   const [cardNumber, setCardNumber] = useState("4242424242424242");
   const [payerHandle, setPayerHandle] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const jobPath = job?.requester_kind === "dealership" ? `/dealership/jobs/${id}` : `/customer/jobs/${id}`;
+  const jobPath = requesterJobPath(job?.requester_kind ?? "customer", id);
 
   useEffect(() => {
     void (async () => {
       const data = await api<{ job: Job }>(`/api/jobs/${id}`);
       setJob(data.job);
       if (data.job.payment_status !== "unpaid" && data.job.payment_status !== "stripe_requires_payment") {
-        router.replace(data.job.requester_kind === "dealership" ? `/dealership/jobs/${id}` : `/customer/jobs/${id}`);
+        router.replace(requesterJobPath(data.job.requester_kind, id));
         return;
       }
       const config = await api<{ zelleRecipient: string; cashAppCashtag: string }>("/api/payments/config");
@@ -116,9 +120,9 @@ export default function PayPage() {
 
   return (
     <main className="shell">
-      <Brand href={job.requester_kind === "dealership" ? "/dealership" : "/customer"} />
-      <h1 style={{ marginTop: 16 }}>Pay for this visit</h1>
-      <p className="muted">{job.vehicle_year} {job.vehicle_make} {job.vehicle_model} with {job.mechanic_name}</p>
+      <Brand href={requesterHome(job.requester_kind)} />
+      <h1 style={{ marginTop: 16 }}>{job.is_inspection ? "Pay for the claim photo inspection" : job.is_emergency ? "Pay for emergency roadside help" : "Pay for this visit"}</h1>
+      <p className="muted">{job.vehicle_year} {job.vehicle_make} {job.vehicle_model}{job.mechanic_name ? " with " + job.mechanic_name : job.is_inspection ? " · claim " + (job.claim_number ?? "") + " · nearest available mechanics" : " · nearest available mechanics"}</p>
       <div className="card split">
         <div className="spread"><strong>Total</strong><strong>{money(job.quote_total_cents)}</strong></div>
         <div className="spread"><span>Mechanic payout</span><span>{money(job.mechanic_payout_cents)}</span></div>

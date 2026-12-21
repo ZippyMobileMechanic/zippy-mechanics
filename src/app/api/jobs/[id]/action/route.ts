@@ -1,6 +1,10 @@
+import { withinAvailability } from "@/lib/sidejobs";
+import type { Availability } from "@/lib/catalog";
 import { isResponse, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { addEvent, canSeeJob, getJob } from "@/lib/jobs";
+import { addEvent, getJob, mechanicCanSeeJob } from "@/lib/jobs";
+import { missingSlots, photoList } from "@/lib/inspection";
+import { requesterJobPath } from "@/lib/routes";
 import { capturedStatus, getStripe, isAuthorized, releasedStatus, stripeConfigured } from "@/lib/payments";
 import { notifyUser } from "@/lib/push";
 
@@ -41,17 +45,17 @@ async function captureHold(job: { id: string; payment_status: string; stripe_pay
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const user = await requireUser(["customer", "dealership", "mechanic"]);
+  const user = await requireUser(["customer", "dealership", "fleet", "insurer", "mechanic"]);
   if (isResponse(user)) return user;
   const { id } = await context.params;
   const job = await getJob(id);
-  if (!job || !canSeeJob(user, job)) return Response.json({ error: "Job not found." }, { status: 404 });
+  if (!job || !(await mechanicCanSeeJob(user, job))) return Response.json({ error: "Job not found." }, { status: 404 });
 
   const body = (await request.json().catch(() => null)) as { action?: string } | null;
   const action = body?.action ?? "";
   const paymentJob = job as typeof job & { payment_provider?: string; stripe_payment_intent_id?: string };
 
-  if (user.role === "customer" || user.role === "dealership") {
+  if (user.role === "customer" || user.role === "dealership" || user.role === "fleet" || user.role === "insurer") {
     if (action !== "cancel" || job.status !== "requested") {
       return Response.json({ error: "You can cancel only while the request is waiting." }, { status: 400 });
     }
@@ -64,6 +68,32 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return Response.json({ ok: true });
   }
 
+  // Unclaimed emergency roadside job: first nearby mechanic to accept gets it; a decline only hides it for that mechanic.
+  if ((job.is_emergency || job.is_inspection) && !job.mechanic_id && job.status === "requested") {
+    if (action === "declined") {
+      await addEvent(id, "passed", job.is_inspection ? "A nearby mechanic passed on this inspection request." : "A nearby mechanic passed on this emergency request.", user.id);
+      return Response.json({ ok: true });
+    }
+    if (action !== "accepted") return Response.json({ error: "Accept the request first." }, { status: 400 });
+    if (!isAuthorized(job.payment_status)) return Response.json({ error: "This visit is still waiting for payment." }, { status: 400 });
+    const tech = await sql<{ is_dealership_tech: boolean; availability: Availability }>(
+      "select is_dealership_tech, availability from mechanic_profiles where user_id = $1",
+      [user.id],
+    );
+    if (tech[0]?.is_dealership_tech && !withinAvailability(tech[0].availability, new Date())) {
+      return Response.json({ error: "As a dealership technician you can take side jobs only during your side-job windows." }, { status: 400 });
+    }
+    const claimed = await sql<{ id: string }>(
+      "update jobs set mechanic_id = $2, status = 'accepted', updated_at = now() where id = $1 and mechanic_id is null and status = 'requested' returning id",
+      [id, user.id],
+    );
+    if (!claimed[0]) return Response.json({ error: "Another mechanic already accepted this request." }, { status: 409 });
+    await addEvent(id, "accepted", job.is_inspection ? "Mechanic accepted the claim photo inspection." : "Mechanic accepted the emergency roadside request.", user.id);
+    await notifyUser(job.customer_id, "Zippy Mechanics", job.is_inspection ? "A mechanic accepted your claim photo inspection." : "A mechanic accepted your emergency roadside request.", requesterJobPath(job.requester_kind, id));
+    return Response.json({ ok: true });
+  }
+  if (user.role === "mechanic" && job.mechanic_id !== user.id) return Response.json({ error: "Job not found." }, { status: 404 });
+
   const allowed = MECHANIC_NEXT[job.status] ?? [];
   if (!allowed.includes(action)) {
     return Response.json({ error: "That status change is not available." }, { status: 400 });
@@ -74,6 +104,14 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   await sql("update jobs set status = $1, updated_at = now() where id = $2", [action, id]);
   if (action === "declined") await releaseHold(paymentJob);
+  if (action === "completed" && job.is_inspection) {
+    const photos = await photoList(id);
+    const missing = missingSlots(photos);
+    if (missing.length > 0) {
+      return Response.json({ error: "Submit the photo report from the checklist. Missing: " + missing.join(", ") + "." }, { status: 400 });
+    }
+    await sql("update jobs set inspection_submitted_at = coalesce(inspection_submitted_at, now()) where id = $1", [id]);
+  }
   if (action === "completed") await captureHold(paymentJob);
 
   const notes: Record<string, string> = {
@@ -93,7 +131,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     completed: "Your visit is complete. You can leave a rating.",
   };
   if (customerNotes[action]) {
-    const requesterPath = job.requester_kind === "dealership" ? `/dealership/jobs/${id}` : `/customer/jobs/${id}`;
+    const requesterPath = requesterJobPath(job.requester_kind, id);
     await notifyUser(job.customer_id, "Zippy Mechanics", customerNotes[action], requesterPath);
   }
 

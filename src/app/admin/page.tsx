@@ -2,9 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { EmptyState } from "@/components/EmptyState";
 import { Brand } from "@/components/Brand";
 import { STATUS_LABEL } from "@/lib/catalog";
 import { api, money, when } from "@/lib/client";
+import { describeWindows } from "@/lib/sidejobs";
 
 type Mechanic = {
   user_id: string;
@@ -15,6 +17,70 @@ type Mechanic = {
   w9_status: string;
   email: string;
   rating_avg: string | number;
+  phone?: string;
+  is_dealership_tech?: boolean;
+  dealership_employer?: string;
+  dealership_city?: string;
+  brands?: string;
+  years_experience?: number;
+  side_job_windows?: { evenings?: boolean; weekends?: boolean; daysOff?: string[]; dayOffStart?: string; dayOffEnd?: string } | null;
+  has_own_tools?: boolean | null;
+  has_own_vehicle?: boolean | null;
+  certifications?: string[];
+  skills?: string[];
+};
+
+type PayoutJob = {
+  id: string;
+  customer_name: string;
+  service_type: string;
+  scheduled_at: string;
+  status: string;
+  payment_status: string;
+  payment_provider: string;
+  quote_total_cents: number;
+  labor_covered_cents: number;
+  platform_fee_cents: number;
+  mechanic_payout_cents: number;
+  payout_paid_at: string | null;
+  payoutState: "owed" | "paid_out" | "upcoming";
+};
+
+type PayoutMechanic = {
+  mechanicId: string;
+  mechanicName: string;
+  owedCents: number;
+  paidOutCents: number;
+  upcomingCents: number;
+  ownerFeeCents: number;
+  jobs: PayoutJob[];
+};
+
+type Payouts = {
+  platformFeePercent: number;
+  totalOwedCents: number;
+  totalPaidOutCents: number;
+  mechanics: PayoutMechanic[];
+};
+
+type Fleet = {
+  user_id: string;
+  company_name: string;
+  contact_name: string;
+  fleet_size: number;
+  city: string;
+  email: string;
+  vehicles: number;
+  jobs: number;
+};
+
+type Insurer = {
+  user_id: string;
+  company_name: string;
+  adjuster_name: string;
+  phone: string;
+  email: string;
+  jobs: number;
 };
 
 type Job = {
@@ -26,16 +92,29 @@ type Job = {
   scheduled_at: string;
   quote_total_cents: number;
   platform_fee_cents: number;
+  mechanic_payout_cents: number;
   payment_status: string;
   requester_kind: string;
   stock_number: string;
   dealership_name: string;
+  fleet_company_name: string;
+  is_emergency: boolean;
+  roadside_type: string;
+  contact_phone: string;
+  is_inspection: boolean;
+  claim_number: string;
+  insurer_company_name: string;
 };
 
 export default function AdminPage() {
   const router = useRouter();
   const [mechanics, setMechanics] = useState<Mechanic[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [fleets, setFleets] = useState<Fleet[]>([]);
+  const [insurers, setInsurers] = useState<Insurer[]>([]);
+  const [inspectionFee, setInspectionFee] = useState(14900);
+  const [payouts, setPayouts] = useState<Payouts | null>(null);
+  const [payoutBusy, setPayoutBusy] = useState("");
   const [error, setError] = useState("");
 
   async function load() {
@@ -44,9 +123,16 @@ export default function AdminPage() {
       router.replace("/login");
       return;
     }
-    const data = await api<{ mechanics: Mechanic[]; jobs: Job[] }>("/api/admin/overview");
+    const [data, payoutData] = await Promise.all([
+      api<{ mechanics: Mechanic[]; fleets?: Fleet[]; insurers?: Insurer[]; jobs: Job[] }>("/api/admin/overview"),
+      api<Payouts>("/api/admin/payouts"),
+    ]);
     setMechanics(data.mechanics);
     setJobs(data.jobs);
+    setFleets(data.fleets ?? []);
+    setInsurers(data.insurers ?? []);
+    void api<{ inspectionPriceCents?: number }>("/api/payments/config").then((c) => { if (c.inspectionPriceCents) setInspectionFee(c.inspectionPriceCents); }).catch(() => undefined);
+    setPayouts(payoutData);
   }
 
   useEffect(() => {
@@ -60,6 +146,19 @@ export default function AdminPage() {
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update the mechanic.");
+    }
+  }
+
+  async function markPayout(jobId: string, undo = false) {
+    setError("");
+    setPayoutBusy(jobId);
+    try {
+      await api("/api/admin/payouts", { method: "POST", body: JSON.stringify({ jobId, undo }) });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update the payout.");
+    } finally {
+      setPayoutBusy("");
     }
   }
 
@@ -77,12 +176,12 @@ export default function AdminPage() {
         <button className="btn ghost" onClick={() => void logout()}>Log out</button>
       </header>
       <h1>Owner desk</h1>
-      <p className="muted">Michael’s admin view for Zippy Mechanics. Approve contractors and watch jobs.</p>
+      <p className="muted">Michael’s admin view for Zippy Mechanics. Approve contractors, watch jobs, and pay mechanics their share.</p>
       {error ? <div className="error">{error}</div> : null}
 
       <section className="stack" style={{ marginTop: 16 }}>
         <h2>Pending applications</h2>
-        {pending.length === 0 ? <div className="card muted">No applications waiting.</div> : null}
+        {pending.length === 0 ? <EmptyState>No applications waiting.</EmptyState> : null}
         {pending.map((mechanic) => (
           <div className="card stack" key={mechanic.user_id}>
             <div className="spread">
@@ -90,7 +189,17 @@ export default function AdminPage() {
               <span className="pill">{mechanic.city}</span>
             </div>
             <div className="muted">{mechanic.email}</div>
-            <div className="muted">W-9: {mechanic.w9_status} · Background: {mechanic.background_check_status}</div>
+            {mechanic.is_dealership_tech ? (
+              <div className="stack">
+                <div><span className="pill ink">Dealership tech – side jobs</span></div>
+                <div className="muted">Works at {mechanic.dealership_employer} ({mechanic.dealership_city}) · {mechanic.years_experience} years · Brands: {mechanic.brands}</div>
+                <div className="muted">Phone: {mechanic.phone || "—"} · Certifications: {(mechanic.certifications ?? []).join(", ") || "none listed"}</div>
+                <div className="muted">Specialties: {(mechanic.skills ?? []).join(", ")}</div>
+                <div className="muted">Side-job windows: {describeWindows(mechanic.side_job_windows)}</div>
+                <div className="muted">Own tools: {mechanic.has_own_tools ? "yes" : "no"} · Own vehicle: {mechanic.has_own_vehicle ? "yes" : "no"}</div>
+              </div>
+            ) : null}
+            <div className="muted">W-9: {mechanic.is_dealership_tech && mechanic.w9_status === "not_started" ? "not collected in side-job application" : mechanic.w9_status} · Background: {mechanic.background_check_status}</div>
             <div className="row" style={{ flexWrap: "wrap" }}>
               {mechanic.background_check_status !== "clear" ? (
                 <button className="btn secondary" onClick={() => void decide(mechanic.user_id, "screen_clear")}>Mark screening clear</button>
@@ -116,21 +225,110 @@ export default function AdminPage() {
       </section>
 
       <section className="stack" style={{ marginTop: 18 }}>
+        <h2>Fleet owners</h2>
+        {fleets.length === 0 ? <EmptyState>No fleet accounts yet.</EmptyState> : null}
+        {fleets.map((fleet) => (
+          <div className="card spread" key={fleet.user_id}>
+            <div>
+              <strong>{fleet.company_name}</strong>
+              <div className="muted">{fleet.contact_name} · {fleet.email} · {fleet.city}</div>
+              <div className="muted">Fleet size {fleet.fleet_size} · {fleet.vehicles} vehicle{fleet.vehicles === 1 ? "" : "s"} on file · {fleet.jobs} job{fleet.jobs === 1 ? "" : "s"}</div>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <section className="stack" style={{ marginTop: 18 }}>
+        <h2>Insurance companies</h2>
+        <p className="muted">Claim photo inspections are a flat {money(inspectionFee)} each.</p>
+        {insurers.length === 0 ? <EmptyState>No insurance accounts yet.</EmptyState> : null}
+        {insurers.map((insurer) => (
+          <div className="card spread" key={insurer.user_id}>
+            <div>
+              <strong>{insurer.company_name}</strong>
+              <div className="muted">{insurer.adjuster_name} · {insurer.email} · {insurer.phone || "no phone"}</div>
+            </div>
+            <span className="pill">{insurer.jobs} inspection{insurer.jobs === 1 ? "" : "s"}</span>
+          </div>
+        ))}
+      </section>
+
+      <section className="stack" style={{ marginTop: 18 }} id="payouts">
+        <h2>Payouts owed to mechanics</h2>
+        <p className="muted">
+          Customers pay Zippy the full visit total. Zippy keeps {payouts?.platformFeePercent ?? 25}% and owes each mechanic
+          the remaining {100 - (payouts?.platformFeePercent ?? 25)}%. Completed jobs with a confirmed payment are listed
+          here until you mark them paid out.
+        </p>
+        {payouts ? (
+          <div className="card stack">
+            <div className="spread"><strong>Total owed to mechanics</strong><strong>{money(payouts.totalOwedCents)}</strong></div>
+            <div className="spread"><span>Already paid out</span><span>{money(payouts.totalPaidOutCents)}</span></div>
+          </div>
+        ) : null}
+        {payouts && payouts.mechanics.length === 0 ? <EmptyState>No confirmed-paid jobs yet.</EmptyState> : null}
+        {payouts?.mechanics.map((mechanic) => (
+          <div className="card stack" key={mechanic.mechanicId}>
+            <div className="spread">
+              <strong>{mechanic.mechanicName}</strong>
+              <span className="pill">Owed {money(mechanic.owedCents)}</span>
+            </div>
+            <div className="muted">
+              Paid out {money(mechanic.paidOutCents)} · Upcoming (not completed) {money(mechanic.upcomingCents)} · Owner fees on completed jobs {money(mechanic.ownerFeeCents)}
+            </div>
+            {mechanic.jobs.map((job) => (
+              <div className="stack" key={job.id} style={{ borderTop: "1px solid rgba(212, 175, 55, 0.3)", paddingTop: 8 }}>
+                <div className="spread">
+                  <span>{job.customer_name} · {when(job.scheduled_at)}</span>
+                  <span className="pill">{job.payoutState === "owed" ? "Owed" : job.payoutState === "paid_out" ? "Paid out" : "Upcoming"}</span>
+                </div>
+                <div className="muted">
+                  {STATUS_LABEL[job.status] ?? job.status} · {job.payment_status.replaceAll("_", " ")}
+                </div>
+                <div className="spread"><span>Job total</span><span>{money(job.quote_total_cents + job.labor_covered_cents)}</span></div>
+                {job.labor_covered_cents ? (
+                  <div className="muted">Customer paid {money(job.quote_total_cents)}; membership covered {money(job.labor_covered_cents)} of labor.</div>
+                ) : null}
+                <div className="spread"><span>Owner fee</span><span>{money(job.platform_fee_cents)}</span></div>
+                <div className="spread"><span>Owed to mechanic</span><strong>{money(job.mechanic_payout_cents)}</strong></div>
+                {job.payoutState === "owed" ? (
+                  <button className="btn mint" disabled={payoutBusy === job.id} onClick={() => void markPayout(job.id)}>
+                    {payoutBusy === job.id ? "Saving…" : `Mark paid out ${money(job.mechanic_payout_cents)}`}
+                  </button>
+                ) : null}
+                {job.payoutState === "paid_out" ? (
+                  <div className="spread">
+                    <span className="muted">Paid out {job.payout_paid_at ? when(job.payout_paid_at) : ""}</span>
+                    <button className="btn ghost" disabled={payoutBusy === job.id} onClick={() => void markPayout(job.id, true)}>Undo</button>
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        ))}
+      </section>
+
+      <section className="stack" style={{ marginTop: 18 }}>
         <h2>Jobs</h2>
         {jobs.map((job) => (
           <div className="card stack" key={job.id}>
             <div className="spread">
-              <strong>{job.requester_kind === "dealership" ? job.dealership_name || job.customer_name : job.customer_name}</strong>
+              <strong>{job.requester_kind === "dealership" ? job.dealership_name || job.customer_name : job.requester_kind === "fleet" ? job.fleet_company_name || job.customer_name : job.requester_kind === "insurer" ? job.insurer_company_name || job.customer_name : job.customer_name}</strong>
               <span className="pill">{STATUS_LABEL[job.status] ?? job.status}</span>
             </div>
             <div className="muted">
+              {job.is_emergency ? <span className="pill emergency">Emergency roadside </span> : null}
+              {job.is_inspection ? <span className="pill ink">Insurance inspection </span> : null}
               {job.requester_kind === "dealership" ? `Dealership · Stock ${job.stock_number} · ` : ""}
+              {job.requester_kind === "fleet" ? `Fleet${job.stock_number ? ` · Unit ${job.stock_number}` : ""} · ` : ""}
+              {job.is_inspection ? `Claim ${job.claim_number} · ` : ""}
+              {job.contact_phone ? `Phone ${job.contact_phone} · ` : ""}
               {job.mechanic_name ?? "Unassigned"} · {job.location_label} · {when(job.scheduled_at)}
             </div>
             <div className="muted">Payment: {job.payment_status.replaceAll("_", " ")}</div>
             <div className="spread">
-              <span>{money(job.quote_total_cents)}</span>
-              <span className="muted">Fee {money(job.platform_fee_cents)}</span>
+              <span>Total {money(job.quote_total_cents)}</span>
+              <span className="muted">Owner fee {money(job.platform_fee_cents)} · Mechanic {money(job.mechanic_payout_cents)}</span>
             </div>
           </div>
         ))}

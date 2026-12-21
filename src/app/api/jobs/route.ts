@@ -2,6 +2,8 @@ import { isResponse, requireUser } from "@/lib/auth";
 import { SERVICE_BY_ID, type ServiceId } from "@/lib/catalog";
 import { sql } from "@/lib/db";
 import { addEvent, listJobsFor } from "@/lib/jobs";
+import { withinAvailability } from "@/lib/sidejobs";
+import type { Availability } from "@/lib/catalog";
 import { milesBetween } from "@/lib/geo";
 import { coverLabor, quoteJob } from "@/lib/pricing";
 import { activeSubscription } from "@/lib/subscription";
@@ -57,8 +59,10 @@ export async function POST(request: Request) {
     hourly_rate_cents: number;
     skills: string[];
     status: string;
+    is_dealership_tech: boolean;
+    availability: Availability;
   }>(
-    `select user_id, lat, lng, service_radius_miles, hourly_rate_cents, skills, status
+    `select user_id, lat, lng, service_radius_miles, hourly_rate_cents, skills, status, is_dealership_tech, availability
      from mechanic_profiles where user_id = $1`,
     [mechanicId],
   );
@@ -67,6 +71,9 @@ export async function POST(request: Request) {
     return Response.json({ error: "That mechanic is not taking jobs." }, { status: 400 });
   }
   const miles = milesBetween(lat, lng, Number(mechanic.lat), Number(mechanic.lng));
+  if (mechanic.is_dealership_tech && !withinAvailability(mechanic.availability, when)) {
+    return Response.json({ error: "That dealership technician only takes side jobs during their side-job windows. Pick one of their open times." }, { status: 400 });
+  }
   if (miles > mechanic.service_radius_miles) {
     return Response.json({ error: "That mechanic is outside their service area for this location." }, { status: 400 });
   }

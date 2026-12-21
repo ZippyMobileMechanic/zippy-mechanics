@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
+import { Mascot } from "@/components/Mascot";
 import { Brand } from "@/components/Brand";
 import { api, homeFor } from "@/lib/client";
 
@@ -33,6 +34,7 @@ export default function LoginPage() {
   return (
     <main className="shell">
       <Brand />
+      <div className="mascot-center sparkles" style={{ width: 120 }}><Mascot size={120} priority /></div>
       <h1 style={{ marginTop: 22 }}>Welcome back</h1>
       <p className="muted">Log in to book a visit or pick up the next job.</p>
       <form className="card stack" onSubmit={onSubmit}>
@@ -47,6 +49,8 @@ export default function LoginPage() {
         Demo accounts for trying the marketplace. These are not real customers, mechanics, or dealerships.<br />
         Demo customer: maya@zippy.demo<br />
         Demo dealership: lakeside@zippy.demo<br />
+        Demo fleet owner: fleet@zippy.demo<br />
+        Demo insurance: insurer@zippy.demo<br />
         Demo mechanic: luis@zippy.demo<br />
         Demo password: ZippyDemo-2026
       </div>

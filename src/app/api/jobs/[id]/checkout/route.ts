@@ -4,7 +4,7 @@ import { getJob } from "@/lib/jobs";
 import { getStripe, mechanicConnectState, publishableKey, refreshConnectAccount, stripeConfigured, walletRecipient } from "@/lib/payments";
 
 export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
-  const user = await requireUser(["customer", "dealership"]);
+  const user = await requireUser(["customer", "dealership", "fleet", "insurer"]);
   if (isResponse(user)) return user;
   const { id } = await context.params;
   const job = await getJob(id);

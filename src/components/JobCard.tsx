@@ -18,6 +18,11 @@ export type JobSummary = {
   requester_kind?: string;
   stock_number?: string;
   dealership_name?: string;
+  fleet_company_name?: string;
+  is_emergency?: boolean;
+  is_inspection?: boolean;
+  claim_number?: string;
+  insurer_company_name?: string;
 };
 
 export function JobCard({ job, href }: { job: JobSummary; href: string }) {
@@ -28,6 +33,11 @@ export function JobCard({ job, href }: { job: JobSummary; href: string }) {
         <span className="pill">{STATUS_LABEL[job.status] ?? job.status}</span>
       </div>
       <div className="muted">{job.location_label} · {when(job.scheduled_at)}</div>
+      {job.is_emergency ? <div><span className="pill emergency">Emergency roadside</span></div> : null}
+      {job.is_inspection ? <div><span className="pill ink">Insurance photo inspection</span> <span className="muted">{job.insurer_company_name}{job.claim_number ? " · Claim " + job.claim_number : ""}</span></div> : null}
+      {job.requester_kind === "fleet" ? (
+        <div className="muted">{job.fleet_company_name || "Fleet"}{job.stock_number ? ` · Unit ${job.stock_number}` : ""}</div>
+      ) : null}
       {job.requester_kind === "dealership" ? (
         <div className="muted">{job.dealership_name || "Dealership"}{job.stock_number ? ` · Stock ${job.stock_number}` : ""}</div>
       ) : null}

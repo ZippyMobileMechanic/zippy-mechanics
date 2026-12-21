@@ -25,7 +25,7 @@ The owner admin account uses `ADMIN_EMAIL`, which defaults to `zippymobilemechan
 
 ## Render
 
-`render.yaml` defines the public web service and Postgres database. The start command runs migrations, and the first database request seeds the demo accounts. Demo logins use `@zippy.demo` addresses and are labeled on the login page and on each demo desk. Zelle and Cash App stay on the confirm flow with the placeholder handles `payments@zippymechanics.local` and `$ZippyMechanics`.
+`render.yaml` defines the public web service and Postgres database. The start command runs migrations, and the first database request seeds the demo accounts. Demo logins use `@zippy.demo` addresses and are labeled on the login page and on each demo desk. Zelle and Cash App stay on the confirm flow with the owner Zelle `onemanmovertransport@gmail.com` and the Cash App handle `$ZippyMechanics`. The owner keeps a platform fee on every visit payment, set by `PLATFORM_FEE_PERCENT` (default 25); the rest is owed to the mechanic and tracked on the owner desk under "Payouts owed to mechanics".
 
 ## What is mocked
 

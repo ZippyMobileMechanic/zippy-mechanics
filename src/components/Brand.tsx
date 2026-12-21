@@ -4,9 +4,7 @@ export function Brand({ href = "/" }: { href?: string }) {
   return (
     <Link className="brand" href={href}>
       <span className="brand-mark" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-          <path d="M13 2 4 14h7l-1 8 10-14h-7l0-6Z" fill="currentColor" />
-        </svg>
+        <img src="/mascot/zippy-128.webp" width={38} height={38} alt="" />
       </span>
       <span>
         Zippy Mechanics

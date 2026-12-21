@@ -4,17 +4,43 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppNav } from "@/components/AppNav";
+import { EmptyState } from "@/components/EmptyState";
 import { Brand } from "@/components/Brand";
 import { DemoBanner } from "@/components/DemoBanner";
 import { JobCard, type JobSummary } from "@/components/JobCard";
-import { api, money } from "@/lib/client";
+import { api, money, when } from "@/lib/client";
+
+type PayoutJob = {
+  id: string;
+  customerName: string;
+  scheduledAt: string;
+  status: string;
+  totalCents: number;
+  laborCoveredCents: number;
+  platformFeeCents: number;
+  mechanicPayoutCents: number;
+  payoutState: "owed" | "paid_out" | "upcoming";
+  payoutPaidAt: string | null;
+};
+
+type Earnings = {
+  payoutCents: number;
+  pendingCents: number;
+  completedJobs: number;
+  platformFeesCents: number;
+  platformFeePercent?: number;
+  owedCents?: number;
+  paidOutCents?: number;
+  upcomingCents?: number;
+  payoutJobs?: PayoutJob[];
+};
 
 export default function MechanicHome() {
   const router = useRouter();
   const [status, setStatus] = useState("");
   const [email, setEmail] = useState("");
   const [jobs, setJobs] = useState<JobSummary[]>([]);
-  const [earnings, setEarnings] = useState({ payoutCents: 0, pendingCents: 0, completedJobs: 0, platformFeesCents: 0 });
+  const [earnings, setEarnings] = useState<Earnings>({ payoutCents: 0, pendingCents: 0, completedJobs: 0, platformFeesCents: 0 });
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -74,19 +100,40 @@ export default function MechanicHome() {
       ) : null}
       {error ? <div className="error">{error}</div> : null}
       <div className="card stack" style={{ marginTop: 12 }}>
-        <div className="spread"><span>Paid out</span><strong>{money(earnings.payoutCents)}</strong></div>
-        <div className="spread"><span>In progress</span><span>{money(earnings.pendingCents)}</span></div>
+        <div className="spread"><span>Pending payout from Zippy</span><strong>{money(earnings.owedCents ?? 0)}</strong></div>
+        <div className="spread"><span>Paid out by Zippy</span><strong>{money(earnings.paidOutCents ?? 0)}</strong></div>
+        <div className="spread"><span>Upcoming (paid, not completed)</span><span>{money(earnings.upcomingCents ?? 0)}</span></div>
         <div className="spread"><span>Completed jobs</span><span>{earnings.completedJobs}</span></div>
-        <div className="muted">Platform fees on completed jobs: {money(earnings.platformFeesCents)}. Payouts are mock figures.</div>
+        <div className="muted">
+          Customers pay Zippy. Zippy keeps a {earnings.platformFeePercent ?? 25}% platform fee, and you are owed
+          {" "}{100 - (earnings.platformFeePercent ?? 25)}% of each job. Platform fees on completed jobs: {money(earnings.platformFeesCents)}.
+        </div>
       </div>
+      {(earnings.payoutJobs ?? []).length > 0 ? (
+        <section className="stack" style={{ marginTop: 18 }}>
+          <h2>Payouts</h2>
+          {(earnings.payoutJobs ?? []).map((job) => (
+            <div className="card stack" key={job.id}>
+              <div className="spread">
+                <strong>{job.customerName}</strong>
+                <span className="pill">{job.payoutState === "owed" ? "Pending payout" : job.payoutState === "paid_out" ? "Paid out" : "Upcoming"}</span>
+              </div>
+              <div className="muted">{when(job.scheduledAt)}{job.payoutPaidAt ? " · Paid out " + when(job.payoutPaidAt) : ""}</div>
+              <div className="spread"><span>Job total</span><span>{money(job.totalCents + job.laborCoveredCents)}</span></div>
+              <div className="spread"><span>Zippy fee</span><span>{money(job.platformFeeCents)}</span></div>
+              <div className="spread"><span>Your share</span><strong>{money(job.mechanicPayoutCents)}</strong></div>
+            </div>
+          ))}
+        </section>
+      ) : null}
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Incoming requests</h2>
-        {incoming.length === 0 ? <div className="card muted">No new requests right now.</div> : null}
+        {incoming.length === 0 ? <EmptyState>No new requests right now.</EmptyState> : null}
         {incoming.map((job) => <JobCard key={job.id} job={job} href={`/mechanic/jobs/${job.id}`} />)}
       </section>
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Active jobs</h2>
-        {active.length === 0 ? <div className="card muted">Nothing on the road yet.</div> : null}
+        {active.length === 0 ? <EmptyState>Nothing on the road yet.</EmptyState> : null}
         {active.map((job) => <JobCard key={job.id} job={job} href={`/mechanic/jobs/${job.id}`} />)}
       </section>
       <p style={{ marginTop: 16 }}><Link href="/mechanic/onboarding">Update profile</Link></p>

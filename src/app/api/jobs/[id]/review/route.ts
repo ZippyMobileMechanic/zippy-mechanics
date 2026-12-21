@@ -3,7 +3,7 @@ import { sql } from "@/lib/db";
 import { getJob } from "@/lib/jobs";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const user = await requireUser(["customer", "dealership"]);
+  const user = await requireUser(["customer", "dealership", "fleet"]);
   if (isResponse(user)) return user;
   const { id } = await context.params;
   const job = await getJob(id);
