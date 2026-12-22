@@ -50,15 +50,18 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   if (!check.valid) return Response.json({ error: check.error || "That is not a valid VIN." }, { status: 400 });
   // Decode again on the server so the saved details never come from the browser.
   const d = await decodeVin(check.vin, { year: job.vehicle_year, make: job.vehicle_make, model: job.vehicle_model, vin: job.vin });
+  // If NHTSA was down, d carries the offline year/make (source "offline") and vin_decoded stays false,
+  // so the decode is retried later when the job is loaded.
   await sql(
     `update jobs set scanned_vin = $2, scanned_vin_year = $3, scanned_vin_make = $4, scanned_vin_model = $5,
        scanned_vin_trim = $6, scanned_vin_engine = $7, vin_scanned_at = now(), vin_scanned_by = $8,
        vin_entry_method = $9, vin_check_digit_ok = $10, vin_decoded = $11, vin_mismatch = $12, vin_mismatch_note = $13,
+       vin_decode_source = $14, vin_decode_attempted_at = now(),
        updated_at = now()
      where id = $1`,
-    [id, check.vin, d.year, d.make, d.model, d.trim, d.engine, user.id, method, check.checkDigitOk, d.decoded, d.mismatch, d.mismatchNote],
+    [id, check.vin, d.year, d.make, d.model, d.trim, d.engine, user.id, method, check.checkDigitOk, d.decoded, d.mismatch, d.mismatchNote, d.source],
   );
-  const label = decodedVehicleLabel({ year: d.year, make: d.make, model: d.model, trim: d.trim });
+  const label = decodedVehicleLabel({ year: d.year, make: d.make, model: d.model, trim: d.trim }) + (d.source === "offline" ? " (from VIN; full details pending)" : "");
   await addEvent(
     id,
     "vin_scanned",

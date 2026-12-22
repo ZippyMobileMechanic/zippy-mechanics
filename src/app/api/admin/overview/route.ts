@@ -1,6 +1,7 @@
 import { isResponse, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { listJobsFor } from "@/lib/jobs";
+import { sweepPendingVinDecodes } from "@/lib/vin-retry";
 
 export async function GET() {
   const user = await requireUser(["admin"]);
@@ -36,6 +37,8 @@ export async function GET() {
      from users u where u.role = 'customer'
      order by u.created_at desc`,
   );
+  // Retry a few VINs that were confirmed while the NHTSA lookup was down.
+  await sweepPendingVinDecodes(3);
   const jobs = await listJobsFor(user);
   return Response.json({ mechanics, fleets, insurers, customers, jobs });
 }

@@ -21,6 +21,8 @@ export type VinJob = {
   vin_entry_method?: string;
   vin_check_digit_ok?: boolean | null;
   vin_decoded?: boolean;
+  /** 'nhtsa', 'offline' (year/make read from the VIN while the lookup was down), 'none' or ''. */
+  vin_decode_source?: string;
   vin_mismatch?: boolean;
   vin_mismatch_note?: string;
   is_inspection?: boolean;
@@ -38,6 +40,7 @@ type DecodeResult = {
   mismatchNote: string;
   decodeError: string;
   checkDigitOk: boolean;
+  source?: "nhtsa" | "offline" | "none";
 };
 
 type TorchCaps = MediaTrackCapabilities & { torch?: boolean };
@@ -60,6 +63,19 @@ async function successFeedback() {
   }
 }
 
+export const VIN_PENDING_MESSAGE = "Vehicle details pending, VIN lookup service unavailable. We'll fill these in automatically.";
+
+/** A confirmed VIN whose full NHTSA details are not saved yet. */
+export function vinDetailsPending(job: VinJob): boolean {
+  return Boolean(job.scanned_vin) && job.vin_decoded === false;
+}
+
+/** Offline year/make, e.g. "2019 Honda (from VIN)". */
+export function offlineVehicleLabel(v: { year?: string; make?: string }): string {
+  const parts = [v.year, v.make].filter(Boolean).join(" ");
+  return parts ? `${parts} (from VIN)` : "";
+}
+
 export function scannedVehicleLabel(job: VinJob): string {
   return decodedVehicleLabel({
     year: job.scanned_vin_year,
@@ -73,10 +89,17 @@ export function scannedVehicleLabel(job: VinJob): string {
 export function VinSummary({ job, audience }: { job: VinJob; audience: "mechanic" | "customer" | "owner" }) {
   if (!job.scanned_vin) return null;
   const label = scannedVehicleLabel(job);
+  const pending = vinDetailsPending(job);
+  const offline = pending ? offlineVehicleLabel({ year: job.scanned_vin_year, make: job.scanned_vin_make }) : "";
   return (
     <div className={`notice ${job.vin_mismatch ? "vin-mismatch" : "vin-ok"}`} data-testid="vin-summary">
       <strong>VIN {audience === "mechanic" ? "confirmed" : "scanned on site"}: {job.scanned_vin}</strong>
-      {label ? <div>Vehicle: {label}{job.scanned_vin_engine ? ` · ${job.scanned_vin_engine}` : ""}</div> : <div className="muted">Vehicle details could not be decoded from this VIN.</div>}
+      {pending ? (
+        <div data-testid="vin-pending">
+          {offline ? <div>Vehicle: {offline} · model pending</div> : null}
+          <div className="muted">{VIN_PENDING_MESSAGE}</div>
+        </div>
+      ) : label ? <div>Vehicle: {label}{job.scanned_vin_engine ? ` · ${job.scanned_vin_engine}` : ""}</div> : <div className="muted">Vehicle details could not be decoded from this VIN.</div>}
       <div className="muted">
         {job.vin_scanned_at ? when(job.vin_scanned_at) : ""}
         {job.vin_entry_method === "manual" ? " · entered manually (barcode unreadable)" : " · scanned from barcode"}
@@ -397,7 +420,10 @@ export function VinScanPanel({ jobId, job, onSaved }: { jobId: string; job: VinJ
                 {decoded.engine ? <div className="muted">Engine: {decoded.engine}</div> : null}
               </div>
             ) : (
-              <div className="muted">{decoded.decodeError} You can still confirm the VIN.</div>
+              <div style={{ marginTop: 6 }} data-testid="vin-offline">
+                {offlineVehicleLabel(decoded) ? <div><strong>{offlineVehicleLabel(decoded)}</strong> · model pending</div> : null}
+                <div className="muted">{VIN_PENDING_MESSAGE} You can still confirm the VIN.</div>
+              </div>
             )}
             <div className="muted" style={{ marginTop: 4 }}>Booked vehicle: {job.vehicle_year} {job.vehicle_make} {job.vehicle_model}</div>
           </div>
@@ -408,7 +434,7 @@ export function VinScanPanel({ jobId, job, onSaved }: { jobId: string; job: VinJ
           ) : null}
           {decoded.mismatch ? (
             <div className="notice vin-mismatch">
-              <strong>⚠ Vehicle mismatch:</strong> this VIN is a {decoded.year} {decoded.make} {decoded.model}, but the booking says {job.vehicle_year} {job.vehicle_make} {job.vehicle_model} ({decoded.mismatchNote}). You can continue; the customer and Zippy will see this flag.
+              <strong>⚠ Vehicle mismatch:</strong> this VIN is a {decoded.decoded ? `${decoded.year} ${decoded.make} ${decoded.model}` : offlineVehicleLabel(decoded) || "different vehicle"}, but the booking says {job.vehicle_year} {job.vehicle_make} {job.vehicle_model} ({decoded.mismatchNote}). You can continue; the customer and Zippy will see this flag.
             </div>
           ) : null}
           <button className="btn primary block" disabled={saving} onClick={() => void confirm()}>

@@ -123,6 +123,8 @@ type Job = {
   vin_scanned_at?: string | null;
   vin_entry_method?: string;
   vin_check_digit_ok?: boolean | null;
+  vin_decoded?: boolean;
+  vin_decode_source?: string;
   vin_mismatch?: boolean;
   vin_mismatch_note?: string;
   vehicle_year?: number;
@@ -553,7 +555,14 @@ export default function AdminPage() {
             {job.scanned_vin ? (
               <div className={`notice ${job.vin_mismatch ? "vin-mismatch" : "vin-ok"}`}>
                 <strong>VIN scanned on site: {job.scanned_vin}</strong>
-                <div>Vehicle: {[job.scanned_vin_year, job.scanned_vin_make, job.scanned_vin_model, job.scanned_vin_trim].filter(Boolean).join(" ") || "not decoded"}{job.scanned_vin_engine ? ` · ${job.scanned_vin_engine}` : ""}</div>
+                {job.vin_decoded === false ? (
+                  <div>
+                    {[job.scanned_vin_year, job.scanned_vin_make].filter(Boolean).length ? <div>Vehicle: {[job.scanned_vin_year, job.scanned_vin_make].filter(Boolean).join(" ")} (from VIN) · model pending</div> : null}
+                    <div className="muted">Vehicle details pending, VIN lookup service unavailable. We&apos;ll fill these in automatically.</div>
+                  </div>
+                ) : (
+                  <div>Vehicle: {[job.scanned_vin_year, job.scanned_vin_make, job.scanned_vin_model, job.scanned_vin_trim].filter(Boolean).join(" ") || "not decoded"}{job.scanned_vin_engine ? ` · ${job.scanned_vin_engine}` : ""}</div>
+                )}
                 <div className="muted">
                   Booked: {job.vehicle_year} {job.vehicle_make} {job.vehicle_model}
                   {job.vin_scanned_at ? ` · ${when(job.vin_scanned_at)}` : ""}
