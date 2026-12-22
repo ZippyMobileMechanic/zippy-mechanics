@@ -114,6 +114,20 @@ type Insurer = {
 };
 
 type Job = {
+  scanned_vin?: string;
+  scanned_vin_year?: string;
+  scanned_vin_make?: string;
+  scanned_vin_model?: string;
+  scanned_vin_trim?: string;
+  scanned_vin_engine?: string;
+  vin_scanned_at?: string | null;
+  vin_entry_method?: string;
+  vin_check_digit_ok?: boolean | null;
+  vin_mismatch?: boolean;
+  vin_mismatch_note?: string;
+  vehicle_year?: number;
+  vehicle_make?: string;
+  vehicle_model?: string;
   id: string;
   status: string;
   customer_name: string;
@@ -536,6 +550,19 @@ export default function AdminPage() {
               {job.contact_phone ? `Phone ${job.contact_phone} · ` : ""}
               {job.mechanic_name ?? "Unassigned"} · {job.location_label} · {when(job.scheduled_at)}
             </div>
+            {job.scanned_vin ? (
+              <div className={`notice ${job.vin_mismatch ? "vin-mismatch" : "vin-ok"}`}>
+                <strong>VIN scanned on site: {job.scanned_vin}</strong>
+                <div>Vehicle: {[job.scanned_vin_year, job.scanned_vin_make, job.scanned_vin_model, job.scanned_vin_trim].filter(Boolean).join(" ") || "not decoded"}{job.scanned_vin_engine ? ` · ${job.scanned_vin_engine}` : ""}</div>
+                <div className="muted">
+                  Booked: {job.vehicle_year} {job.vehicle_make} {job.vehicle_model}
+                  {job.vin_scanned_at ? ` · ${when(job.vin_scanned_at)}` : ""}
+                  {job.vin_entry_method === "manual" ? " · entered manually (barcode unreadable)" : " · scanned from barcode"}
+                  {job.vin_check_digit_ok === false ? " · check digit warning" : ""}
+                </div>
+                {job.vin_mismatch ? <div className="vin-mismatch-text"><strong>⚠ Vehicle mismatch:</strong> {job.vin_mismatch_note}</div> : null}
+              </div>
+            ) : null}
             <div className="muted">Payment: {job.payment_status.replaceAll("_", " ")}</div>
             <div className="spread">
               <span>Total {money(job.quote_total_cents)}</span>

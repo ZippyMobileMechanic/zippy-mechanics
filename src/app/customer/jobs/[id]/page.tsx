@@ -8,8 +8,9 @@ import { Brand } from "@/components/Brand";
 import { MapView } from "@/components/MapView";
 import { STATUS_LABEL, TRACK_STEPS } from "@/lib/catalog";
 import { api, money, paymentText, when } from "@/lib/client";
+import { VinSummary, type VinJob } from "@/components/VinScanner";
 
-type Job = {
+type Job = VinJob & {
   id: string;
   status: string;
   problem: string;
@@ -148,6 +149,7 @@ export default function CustomerJobPage() {
           You&apos;ll earn <strong>+{(Math.floor(job.quote_total_cents / 10)).toLocaleString("en-US")} points</strong> in Zippy Rewards when this visit is completed.
         </div>
       ) : null}
+      {job.scanned_vin ? <div style={{ marginBottom: 12 }}><VinSummary job={job} audience="customer" /></div> : null}
       <div className="card stack" style={{ marginTop: 12 }}>
         <div><strong>{job.mechanic_name}</strong> · {when(job.scheduled_at)}</div>
         <p>{job.problem}</p>

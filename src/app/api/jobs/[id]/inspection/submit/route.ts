@@ -15,6 +15,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!["accepted", "en_route", "in_progress"].includes(job.status)) {
     return Response.json({ error: "This inspection is not open for submission." }, { status: 400 });
   }
+  // Onsite VIN scan is required before the inspection is completed.
+  if (!job.scanned_vin) {
+    return Response.json({ error: "Scan the vehicle's VIN barcode before submitting the photo report." }, { status: 400 });
+  }
   const photos = await photoList(id);
   const missing = missingSlots(photos);
   if (missing.length > 0) return Response.json({ error: "Add the missing checklist photos: " + missing.join(", ") + ".", missing }, { status: 400 });

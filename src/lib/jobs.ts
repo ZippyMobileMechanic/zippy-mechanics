@@ -59,6 +59,19 @@ export type JobRow = {
   reward_kind: string;
   reward_points: number;
   reward_value_cents: number;
+  scanned_vin: string;
+  scanned_vin_year: string;
+  scanned_vin_make: string;
+  scanned_vin_model: string;
+  scanned_vin_trim: string;
+  scanned_vin_engine: string;
+  vin_scanned_at: string | null;
+  vin_scanned_by: string | null;
+  vin_entry_method: string;
+  vin_check_digit_ok: boolean | null;
+  vin_decoded: boolean;
+  vin_mismatch: boolean;
+  vin_mismatch_note: string;
 };
 
 const JOB_SELECT = `

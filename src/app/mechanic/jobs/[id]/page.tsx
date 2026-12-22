@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Brand } from "@/components/Brand";
 import { PhotoChecklist } from "@/components/PhotoChecklist";
 import { MapView } from "@/components/MapView";
+import { VinScanPanel } from "@/components/VinScanner";
 import { STATUS_LABEL } from "@/lib/catalog";
 import { api, money, paymentText, when } from "@/lib/client";
 
@@ -43,6 +44,18 @@ type Job = {
   roadside_parts_cents: number;
   mechanic_name: string | null;
   fleet_company_name: string;
+  scanned_vin: string;
+  scanned_vin_year: string;
+  scanned_vin_make: string;
+  scanned_vin_model: string;
+  scanned_vin_trim: string;
+  scanned_vin_engine: string;
+  vin_scanned_at: string | null;
+  vin_entry_method: string;
+  vin_check_digit_ok: boolean | null;
+  vin_decoded: boolean;
+  vin_mismatch: boolean;
+  vin_mismatch_note: string;
 };
 
 const NEXT: Record<string, { action: string; label: string }[]> = {
@@ -135,19 +148,28 @@ export default function MechanicJobPage() {
       </div>
       {job.is_inspection && job.mechanic_name ? (
         <div style={{ marginTop: 12 }}>
-          <PhotoChecklist jobId={id} editable={["accepted", "en_route", "in_progress"].includes(job.status)} onSubmitted={() => void load()} />
+          <PhotoChecklist jobId={id} editable={["accepted", "en_route", "in_progress"].includes(job.status)} vinScanned={Boolean(job.scanned_vin)} onSubmitted={() => void load()} />
         </div>
       ) : null}
+      {["accepted", "en_route", "in_progress", "completed"].includes(job.status) ? (
+        <VinScanPanel jobId={id} job={job} onSaved={() => load()} />
+      ) : null}
       <div className="stack" style={{ marginTop: 12 }}>
-        {(NEXT[job.status] ?? []).filter((item) => !(job.is_inspection && item.action === "completed")).map((item) => (
-          <button
-            key={item.action}
-            className={`btn block ${item.action === "declined" ? "danger" : "primary"}`}
-            onClick={() => void act(item.action)}
-          >
-            {item.label}
-          </button>
-        ))}
+        {(NEXT[job.status] ?? []).filter((item) => !(job.is_inspection && item.action === "completed")).map((item) => {
+          const needsVin = item.action === "in_progress" && !job.scanned_vin;
+          return (
+            <div className="stack" key={item.action}>
+              <button
+                className={`btn block ${item.action === "declined" ? "danger" : "primary"}`}
+                disabled={needsVin}
+                onClick={() => void act(item.action)}
+              >
+                {item.label}
+              </button>
+              {needsVin ? <div className="muted" style={{ textAlign: "center" }}>Scan and confirm the VIN above to start work.</div> : null}
+            </div>
+          );
+        })}
       </div>
     </main>
   );

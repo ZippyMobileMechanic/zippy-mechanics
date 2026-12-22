@@ -68,7 +68,7 @@ export function PhotoGallery({ jobId, photos, onDelete }: { jobId: string; photo
   );
 }
 
-export function PhotoChecklist({ jobId, editable, onSubmitted }: { jobId: string; editable: boolean; onSubmitted?: () => void }) {
+export function PhotoChecklist({ jobId, editable, onSubmitted, vinScanned = true }: { jobId: string; editable: boolean; onSubmitted?: () => void; vinScanned?: boolean }) {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [missing, setMissing] = useState<string[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -176,9 +176,10 @@ export function PhotoChecklist({ jobId, editable, onSubmitted }: { jobId: string
         <>
           <label>Report notes (optional)<textarea value={reportNotes} onChange={(e) => setReportNotes(e.target.value)} /></label>
           {missing.length > 0 ? <div className="muted">Still needed: {missing.join(", ")}</div> : null}
-          <button type="button" className="btn primary block" disabled={missing.length > 0 || busy === "submit"} onClick={() => void submit()}>
+          <button type="button" className="btn primary block" disabled={missing.length > 0 || busy === "submit" || !vinScanned} onClick={() => void submit()}>
             {busy === "submit" ? "Submitting…" : "Submit photo report"}
           </button>
+          {!vinScanned ? <div className="muted" style={{ textAlign: "center" }}>Scan and confirm the VIN above to submit the report.</div> : null}
         </>
       ) : null}
     </div>

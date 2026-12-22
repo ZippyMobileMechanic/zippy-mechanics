@@ -109,6 +109,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (job.status === "requested" && !isAuthorized(job.payment_status)) {
     return Response.json({ error: "This visit is still waiting for payment." }, { status: 400 });
   }
+  // Onsite VIN scan is required before work starts.
+  if (action === "in_progress" && !job.scanned_vin) {
+    return Response.json({ error: "Scan the vehicle's VIN barcode before starting work." }, { status: 400 });
+  }
 
   await sql("update jobs set status = $1, updated_at = now() where id = $2", [action, id]);
   if (action === "declined") await releaseHold(paymentJob);
