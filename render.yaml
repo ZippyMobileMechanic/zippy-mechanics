@@ -13,7 +13,7 @@ services:
   - type: web
     name: zippy-mechanics
     runtime: node
-    plan: free
+    plan: starter
     region: ohio
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm run migrate && npm start
