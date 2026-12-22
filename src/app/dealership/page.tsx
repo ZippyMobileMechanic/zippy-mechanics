@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { AppNav } from "@/components/AppNav";
 import { EmptyState } from "@/components/EmptyState";
 import { Brand } from "@/components/Brand";
-import { DemoBanner } from "@/components/DemoBanner";
 import { JobCard, type JobSummary } from "@/components/JobCard";
 import { api, when } from "@/lib/client";
 import { DealershipChoices } from "@/components/DealershipChoices";
@@ -31,7 +30,6 @@ const HIRE_STATUS: Record<HireRequest["status"], string> = { new: "New", contact
 export default function DealershipHome() {
   const router = useRouter();
   const [dealership, setDealership] = useState("");
-  const [email, setEmail] = useState("");
   const [city, setCity] = useState("");
   const [jobs, setJobs] = useState<(JobSummary & { payment_status?: string; stock_number?: string })[]>([]);
   const [error, setError] = useState("");
@@ -53,7 +51,6 @@ export default function DealershipHome() {
         ]);
         if (!stop) {
           setDealership(profile.profile?.dealership_name ?? "Dealership");
-          setEmail(me.user.email);
           setCity(profile.profile?.city ?? "");
           setJobs(data.jobs);
           setHires(hireData.requests);
@@ -85,7 +82,6 @@ export default function DealershipHome() {
         <button className="btn ghost" onClick={() => void logout()}>Log out</button>
       </header>
       <h1>{dealership || "Dealership"}</h1>
-      <DemoBanner email={email} />
       <p className="muted">{city ? `${city} lot` : "Request a mobile mechanic for a vehicle on the lot."}</p>
       <section id="dealership-options" style={{ marginTop: 12 }}>
         <h2 style={{ marginBottom: 4 }}>What do you need?</h2>

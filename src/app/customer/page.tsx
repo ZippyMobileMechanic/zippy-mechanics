@@ -8,14 +8,12 @@ import { EmptyState } from "@/components/EmptyState";
 import { Brand } from "@/components/Brand";
 import { PlanChoices } from "@/components/PlanChoices";
 import { ZippyRewards } from "@/components/ZippyRewards";
-import { DemoBanner } from "@/components/DemoBanner";
 import { JobCard, type JobSummary } from "@/components/JobCard";
 import { api, money, when } from "@/lib/client";
 
 export default function CustomerHome() {
   const router = useRouter();
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
   const [jobs, setJobs] = useState<JobSummary[]>([]);
   const [planEnds, setPlanEnds] = useState<string | null>(null);
   const [joinedForFuture, setJoinedForFuture] = useState(false);
@@ -36,7 +34,6 @@ export default function CustomerHome() {
         ]);
         if (!stop) {
           setName(me.user.name);
-          setEmail(me.user.email);
           setJobs(data.jobs);
           setPlanEnds(plan.subscription?.ends_at ?? null);
           setJoinedForFuture(Boolean(me.user.joined_for_future));
@@ -68,7 +65,6 @@ export default function CustomerHome() {
         <button className="btn ghost" onClick={() => void logout()}>Log out</button>
       </header>
       <h1>Hi {name.split(" ")[0] || "there"}</h1>
-      <DemoBanner email={email} />
       <p className="muted">Book a mobile mechanic anywhere in Illinois.</p>
       {joinedForFuture ? (
         <div className="card stack" id="future-welcome" style={{ marginTop: 12, border: "1px solid var(--gold, #d4af37)" }}>

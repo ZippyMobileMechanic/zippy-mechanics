@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { AppNav } from "@/components/AppNav";
 import { EmptyState } from "@/components/EmptyState";
 import { Brand } from "@/components/Brand";
-import { DemoBanner } from "@/components/DemoBanner";
 import { JobCard, type JobSummary } from "@/components/JobCard";
 import { MechanicBonuses, SignOnBonusBar } from "@/components/MechanicBonuses";
 import { api, money, when } from "@/lib/client";
@@ -47,7 +46,6 @@ type TestSummary = {
 export default function MechanicHome() {
   const router = useRouter();
   const [status, setStatus] = useState("");
-  const [email, setEmail] = useState("");
   const [jobs, setJobs] = useState<JobSummary[]>([]);
   const [earnings, setEarnings] = useState<Earnings>({ payoutCents: 0, pendingCents: 0, completedJobs: 0, platformFeesCents: 0 });
   const [error, setError] = useState("");
@@ -73,7 +71,6 @@ export default function MechanicHome() {
         ]);
         if (!stop) {
           setStatus(me.mechanicStatus ?? "");
-          setEmail(me.user.email);
           setJobs(jobData.jobs);
           setEarnings(earn);
         }
@@ -105,7 +102,6 @@ export default function MechanicHome() {
       </header>
       <h1>Mechanic desk</h1>
       <SignOnBonusBar />
-      <DemoBanner email={email} />
       <p className="muted">Independent contractor dashboard for nearby Zippy jobs.</p>
       {status === "pending" ? (
         <div className="notice">Your application is waiting for Michael to approve it. You will see jobs after approval.</div>

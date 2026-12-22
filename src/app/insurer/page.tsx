@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { AppNav } from "@/components/AppNav";
 import { EmptyState } from "@/components/EmptyState";
 import { Brand } from "@/components/Brand";
-import { DemoBanner } from "@/components/DemoBanner";
 import { STATUS_LABEL } from "@/lib/catalog";
 import { api, money, when } from "@/lib/client";
 
@@ -31,7 +30,6 @@ const NAV = [{ href: "/insurer", label: "Claims" }, { href: "/insurer/request", 
 export default function InsurerHome() {
   const router = useRouter();
   const [company, setCompany] = useState("");
-  const [email, setEmail] = useState("");
   const [price, setPrice] = useState(14900);
   const [jobs, setJobs] = useState<Inspection[]>([]);
   const [error, setError] = useState("");
@@ -50,7 +48,6 @@ export default function InsurerHome() {
           api<{ jobs: Inspection[] }>("/api/jobs"),
         ]);
         if (!stop) {
-          setEmail(me.user.email);
           setCompany(profile.profile?.company_name ?? "Insurance company");
           setPrice(profile.quote.totalCents);
           setJobs(data.jobs.filter((job) => job.claim_number !== undefined));
@@ -102,7 +99,6 @@ export default function InsurerHome() {
         <button className="btn ghost" onClick={() => void logout()}>Log out</button>
       </header>
       <h1>{company || "Insurance"}</h1>
-      <DemoBanner email={email} />
       <p className="muted">Claim photo inspections · flat {money(price)} per inspection.</p>
       <Link className="btn primary block" href="/insurer/request">New photo inspection request</Link>
       <Link className="btn secondary block" href="/account" style={{ marginTop: 12 }}>Account and deletion</Link>

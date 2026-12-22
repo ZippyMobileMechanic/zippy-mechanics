@@ -6,7 +6,6 @@ import { FormEvent, useEffect, useState } from "react";
 import { AppNav } from "@/components/AppNav";
 import { EmptyState } from "@/components/EmptyState";
 import { Brand } from "@/components/Brand";
-import { DemoBanner } from "@/components/DemoBanner";
 import { JobCard, type JobSummary } from "@/components/JobCard";
 import { STATUS_LABEL } from "@/lib/catalog";
 import { api, money, when } from "@/lib/client";
@@ -36,7 +35,6 @@ const NAV = [{ href: "/fleet", label: "Fleet" }, { href: "/fleet/request", label
 export default function FleetHome() {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [email, setEmail] = useState("");
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [jobs, setJobs] = useState<FleetJob[]>([]);
   const [form, setForm] = useState(EMPTY);
@@ -56,7 +54,6 @@ export default function FleetHome() {
       api<{ vehicles: Vehicle[] }>("/api/fleet/vehicles"),
       api<{ jobs: FleetJob[] }>("/api/jobs"),
     ]);
-    setEmail(me.user.email);
     setProfile(p.profile);
     setVehicles(v.vehicles);
     setJobs(j.jobs);
@@ -117,7 +114,6 @@ export default function FleetHome() {
         <button className="btn ghost" onClick={() => void logout()}>Log out</button>
       </header>
       <h1>{profile?.company_name ?? "Fleet"}</h1>
-      <DemoBanner email={email} />
       <p className="muted">
         Fleet desk{profile?.city ? " · " + profile.city : ""}{profile ? " · " + vehicles.length + " vehicle" + (vehicles.length === 1 ? "" : "s") + " on file" : ""}
       </p>

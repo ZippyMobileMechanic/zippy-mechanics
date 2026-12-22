@@ -1395,3 +1395,84 @@ hr,.map {
   overflow: hidden;
 }
 .support-ticket.is-closed { opacity: 0.7; }
+/* Customers' Choice: illustrative reviews marquee on the home page */
+.customers-choice .cc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.customers-choice .cc-head h2 { margin: 0; }
+.cc-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--zip, #d4af37);
+  color: var(--sun, #f5d76e);
+  background: #d4af371a;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.cc-note { font-size: 14px; margin: 0; }
+.cc-marquee {
+  overflow: hidden;
+  margin: 0 -16px;
+  padding: 4px 0 8px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.cc-track {
+  display: flex;
+  gap: 12px;
+  width: max-content;
+  padding: 0 16px;
+  animation: cc-scroll 70s linear infinite;
+  will-change: transform;
+}
+.cc-marquee:hover .cc-track,
+.cc-marquee:active .cc-track,
+.cc-marquee:focus-within .cc-track {
+  animation-play-state: paused;
+}
+@keyframes cc-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(calc(-50% - 6px), 0, 0); }
+}
+.cc-card {
+  margin: 0;
+  flex: 0 0 auto;
+  width: min(300px, 78vw);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cc-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cc-type {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--sun, #f5d76e);
+}
+.cc-type-dealership { color: #f2f2f2; border-color: rgba(242, 242, 242, 0.4); }
+.cc-type-mechanic { color: var(--mint, #4fd1a5); border-color: rgba(79, 209, 165, 0.5); }
+.cc-stars { color: var(--zip, #d4af37); letter-spacing: 2px; font-size: 16px; text-shadow: 0 0 8px #d4af3766; }
+.cc-card blockquote { margin: 0; line-height: 1.45; }
+.cc-card figcaption { font-size: 14px; margin-top: auto; }
+@media (max-width: 480px) {
+  .cc-track { animation-duration: 60s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cc-track { animation: none; }
+  .cc-marquee {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .cc-card[aria-hidden="true"] { display: none; }
+}
