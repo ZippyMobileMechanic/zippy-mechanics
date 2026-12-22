@@ -1,5 +1,7 @@
 "use client";
 
+import { MechanicBonusOffer } from "@/components/MechanicBonusOffer";
+
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
@@ -151,6 +153,7 @@ function SignupForm() {
           <div className="notice">
             Mechanics join as independent 1099 contractors. You set your rate, hours, and service area.
             Zippy Mechanics is a marketplace, not your employer.
+            <MechanicBonusOffer compact />
           </div>
         ) : null}
         {role === "dealership" ? (

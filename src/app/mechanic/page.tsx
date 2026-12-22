@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { Brand } from "@/components/Brand";
 import { DemoBanner } from "@/components/DemoBanner";
 import { JobCard, type JobSummary } from "@/components/JobCard";
+import { MechanicBonuses, SignOnBonusBar } from "@/components/MechanicBonuses";
 import { api, money, when } from "@/lib/client";
 
 type PayoutJob = {
@@ -103,6 +104,7 @@ export default function MechanicHome() {
         <button className="btn ghost" onClick={() => void logout()}>Log out</button>
       </header>
       <h1>Mechanic desk</h1>
+      <SignOnBonusBar />
       <DemoBanner email={email} />
       <p className="muted">Independent contractor dashboard for nearby Zippy jobs.</p>
       {status === "pending" ? (
@@ -133,6 +135,7 @@ export default function MechanicHome() {
           Parts and roadside batteries are 100% yours. Platform fees on completed jobs: {money(earnings.platformFeesCents)}.
         </div>
       </div>
+      <MechanicBonuses />
       {(earnings.payoutJobs ?? []).length > 0 ? (
         <section className="stack" style={{ marginTop: 18 }}>
           <h2>Payouts</h2>

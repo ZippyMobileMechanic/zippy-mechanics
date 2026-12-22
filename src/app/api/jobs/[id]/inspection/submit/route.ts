@@ -1,3 +1,4 @@
+import { syncMechanicBonuses } from "@/lib/bonuses";
 import { isResponse, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { missingSlots, photoList } from "@/lib/inspection";
@@ -30,6 +31,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   );
   await addEvent(id, "completed", "Photo report submitted with " + photos.length + " photos." + (notes ? " Mechanic notes: " + notes : ""), user.id);
   await sql("update mechanic_profiles set jobs_completed = jobs_completed + 1, updated_at = now() where user_id = $1", [user.id]);
+  await syncMechanicBonuses(user.id);
   await notifyUser(job.customer_id, "Zippy Mechanics", "The photo report for claim " + job.claim_number + " is ready.", "/insurer/jobs/" + id);
   return Response.json({ ok: true });
 }

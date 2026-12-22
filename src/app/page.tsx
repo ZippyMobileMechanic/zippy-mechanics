@@ -3,6 +3,7 @@ import { Brand } from "@/components/Brand";
 import { PlanChoices } from "@/components/PlanChoices";
 import { DealershipChoices } from "@/components/DealershipChoices";
 import { Mascot } from "@/components/Mascot";
+import { MechanicBonusOffer } from "@/components/MechanicBonusOffer";
 import { SERVICES } from "@/lib/catalog";
 import { money } from "@/lib/pricing";
 import { roadsidePriceCents } from "@/lib/roadside";
@@ -73,17 +74,20 @@ export default function LandingPage() {
             <h2>Claim photo inspections</h2>
             <p className="muted">Send a nearby mobile mechanic to photograph a claimed vehicle with a required photo checklist, then view and download the photo report. Flat {money(inspectionPriceCents())} per inspection.</p>
           </Link>
-          <Link className="card" href="/signup?role=mechanic">
-
+          <div className="card" id="for-mechanics">
             <span className="pill mint">For mechanics</span>
             <h2>I want to take jobs</h2>
             <p className="muted">Sign up as an independent 1099 contractor. Set your radius, rate, and hours.</p>
-          </Link>
-          <Link className="card" href="/dealership-tech">
+            <MechanicBonusOffer />
+            <Link className="btn primary block" href="/signup?role=mechanic" style={{ marginTop: 10 }}>Become a Zippy mechanic</Link>
+          </div>
+          <div className="card" id="for-dealership-techs">
             <span className="pill mint">Dealership tech – side jobs</span>
             <h2>Already a mechanic at a dealership?</h2>
             <p className="muted">Pick up side jobs as an independent 1099 mechanic on your evenings, weekends, or days off. A short application, and you only get jobs during the windows you choose.</p>
-          </Link>
+            <MechanicBonusOffer />
+            <Link className="btn primary block" href="/dealership-tech" style={{ marginTop: 10 }}>Apply for side jobs</Link>
+          </div>
         </div>
       </section>
 

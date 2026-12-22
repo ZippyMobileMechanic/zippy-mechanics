@@ -4,11 +4,14 @@ import { CONFIRMED_PAYMENT_STATUSES, platformFeePercent } from "@/lib/fees";
 import { confirmedPaidJobs, payoutState } from "@/lib/payouts";
 import { HIRE_SERVICE_FEE_CENTS } from "@/lib/dealership-hire";
 import { ownerLoyaltySummary } from "@/lib/loyalty";
+import { ownerBonusSummary, syncMechanicBonuses } from "@/lib/bonuses";
 
 export async function GET() {
   const user = await requireUser(["admin"]);
   if (isResponse(user)) return user;
+  await syncMechanicBonuses();
   const jobs = await confirmedPaidJobs();
+  const bonuses = await ownerBonusSummary();
   const byMechanic = new Map<string, {
     mechanicId: string;
     mechanicName: string;
@@ -56,9 +59,13 @@ export async function GET() {
       pendingMonthlyOwnerFeeCents: openHires * HIRE_SERVICE_FEE_CENTS,
     },
     loyalty: await ownerLoyaltySummary(),
+    bonuses: bonuses,
     platformFeePercent: platformFeePercent(),
-    totalOwedCents: mechanics.reduce((sum, m) => sum + m.owedCents, 0),
-    totalPaidOutCents: mechanics.reduce((sum, m) => sum + m.paidOutCents, 0),
+    // Totals include mechanic bonuses, which are a Zippy cost.
+    jobOwedCents: mechanics.reduce((sum, m) => sum + m.owedCents, 0),
+    jobPaidOutCents: mechanics.reduce((sum, m) => sum + m.paidOutCents, 0),
+    totalOwedCents: mechanics.reduce((sum, m) => sum + m.owedCents, 0) + bonuses.owedCents,
+    totalPaidOutCents: mechanics.reduce((sum, m) => sum + m.paidOutCents, 0) + bonuses.paidCents,
     mechanics,
   });
 }
@@ -67,7 +74,22 @@ export async function GET() {
 export async function POST(request: Request) {
   const user = await requireUser(["admin"]);
   if (isResponse(user)) return user;
-  const body = (await request.json().catch(() => null)) as { jobId?: string; undo?: boolean } | null;
+  const body = (await request.json().catch(() => null)) as { jobId?: string; bonusId?: string; undo?: boolean } | null;
+  const bonusId = String(body?.bonusId ?? "");
+  if (bonusId) {
+    if (!/^[0-9a-f-]{36}$/i.test(bonusId)) return Response.json({ error: "Bonus not found." }, { status: 404 });
+    const rows = body?.undo
+      ? await sql<{ id: string }>(
+          "update mechanic_bonuses set status = 'owed', paid_at = null, paid_by = null where id = $1 and status = 'paid' returning id",
+          [bonusId],
+        )
+      : await sql<{ id: string }>(
+          "update mechanic_bonuses set status = 'paid', paid_at = now(), paid_by = $2 where id = $1 and status = 'owed' returning id",
+          [bonusId, user.id],
+        );
+    if (!rows[0]) return Response.json({ error: body?.undo ? "That bonus is not marked paid." : "That bonus is not owed." }, { status: 400 });
+    return Response.json({ ok: true });
+  }
   const jobId = String(body?.jobId ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(jobId)) return Response.json({ error: "Job not found." }, { status: 404 });
 

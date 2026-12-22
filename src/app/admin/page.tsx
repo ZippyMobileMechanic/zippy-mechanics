@@ -76,6 +76,25 @@ type Payouts = {
     rewardOwedCents: number;
     byReward: { kind: string; label: string; redeemed: number; completed: number; cancelled: number; costCents: number }[];
   };
+  jobOwedCents?: number;
+  jobPaidOutCents?: number;
+  bonuses?: {
+    launchDate: string;
+    owedCents: number;
+    paidCents: number;
+    signOnOwedCents: number;
+    signOnPaidCents: number;
+    holidayOwedCents: number;
+    holidayPaidCents: number;
+    count: number;
+    mechanics: {
+      mechanicId: string;
+      mechanicName: string;
+      owedCents: number;
+      paidCents: number;
+      bonuses: { id: string; type: "sign_on" | "holiday"; label: string; holidayDate: string | null; amountCents: number; status: "owed" | "paid"; earnedAt: string; paidAt: string | null; lifetimeCompleted: number; recentCompleted: number }[];
+    }[];
+  };
   platformFeePercent: number;
   totalOwedCents: number;
   totalPaidOutCents: number;
@@ -286,6 +305,19 @@ export default function AdminPage() {
     }
   }
 
+  async function markBonus(bonusId: string, undo = false) {
+    setError("");
+    setPayoutBusy(bonusId);
+    try {
+      await api("/api/admin/payouts", { method: "POST", body: JSON.stringify({ bonusId, undo }) });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update the bonus.");
+    } finally {
+      setPayoutBusy("");
+    }
+  }
+
   async function setHireStatus(id: string, status: AdminHire["status"]) {
     setError("");
     setHireBusy(id);
@@ -459,6 +491,54 @@ export default function AdminPage() {
           <div className="card stack">
             <div className="spread"><strong>Total owed to mechanics</strong><strong>{money(payouts.totalOwedCents)}</strong></div>
             <div className="spread"><span>Already paid out</span><span>{money(payouts.totalPaidOutCents)}</span></div>
+            {payouts.bonuses ? (
+              <div className="muted">
+                Includes mechanic bonuses (a Zippy cost): owed {money(payouts.bonuses.owedCents)}, paid {money(payouts.bonuses.paidCents)}.
+                Job payouts only: owed {money(payouts.jobOwedCents ?? 0)}, paid out {money(payouts.jobPaidOutCents ?? 0)}.
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        {payouts?.bonuses ? (
+          <div className="card stack" id="admin-bonuses">
+            <strong>Mechanic bonuses (sign-on and holiday)</strong>
+            <div className="spread"><span>Bonuses owed to mechanics</span><strong>{money(payouts.bonuses.owedCents)}</strong></div>
+            <div className="spread"><span>Bonuses paid</span><strong>{money(payouts.bonuses.paidCents)}</strong></div>
+            <div className="muted">
+              Sign-on ($1,000 after 100 completed work orders): owed {money(payouts.bonuses.signOnOwedCents)}, paid {money(payouts.bonuses.signOnPaidCents)}.
+              Holiday ($100 per federal holiday): owed {money(payouts.bonuses.holidayOwedCents)}, paid {money(payouts.bonuses.holidayPaidCents)}.
+              Bonuses are a Zippy cost and are included in the payout totals above. Program started {payouts.bonuses.launchDate}; earlier holidays are not backfilled.
+            </div>
+            {payouts.bonuses.mechanics.length === 0 ? <div className="muted">No mechanic bonuses earned yet.</div> : null}
+            {payouts.bonuses.mechanics.map((m) => (
+              <div className="stack" key={m.mechanicId} style={{ borderTop: "1px solid rgba(212, 175, 55, 0.3)", paddingTop: 8 }}>
+                <div className="spread">
+                  <strong>{m.mechanicName}</strong>
+                  <span className="pill">Bonus owed {money(m.owedCents)}</span>
+                </div>
+                <div className="muted">Bonuses paid {money(m.paidCents)}</div>
+                {m.bonuses.map((b) => (
+                  <div className="stack" key={b.id}>
+                    <div className="spread">
+                      <span>{b.label}{b.holidayDate ? " · " + b.holidayDate : ""} · {money(b.amountCents)}</span>
+                      <span className="pill">{b.status === "paid" ? "Paid" : "Owed"}</span>
+                    </div>
+                    <div className="muted">
+                      Earned {when(b.earnedAt)} · lifetime completed jobs at award {b.lifetimeCompleted}
+                      {b.type === "holiday" ? ` · completed in the 30 days before: ${b.recentCompleted}` : ""}
+                      {b.paidAt ? ` · Paid ${when(b.paidAt)}` : ""}
+                    </div>
+                    {b.status === "owed" ? (
+                      <button className="btn mint" disabled={payoutBusy === b.id} onClick={() => void markBonus(b.id)}>
+                        {payoutBusy === b.id ? "Saving…" : `Mark bonus paid ${money(b.amountCents)}`}
+                      </button>
+                    ) : (
+                      <button className="btn ghost" disabled={payoutBusy === b.id} onClick={() => void markBonus(b.id, true)}>Undo bonus paid</button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ))}
           </div>
         ) : null}
         {payouts?.dealershipHire ? (

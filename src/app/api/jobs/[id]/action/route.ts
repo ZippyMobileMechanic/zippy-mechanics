@@ -1,3 +1,4 @@
+import { syncMechanicBonuses } from "@/lib/bonuses";
 import { applyJobSplit } from "@/lib/split";
 import { withinAvailability } from "@/lib/sidejobs";
 import type { Availability } from "@/lib/catalog";
@@ -153,6 +154,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       [job.mechanic_id],
     );
   }
+  // Award the sign-on bonus right away if this completion reached 100 completed work orders.
+  if (action === "completed" && job.mechanic_id) await syncMechanicBonuses(job.mechanic_id);
   // Keep the customer's Zippy Rewards ledger current (earn on completion, return points on cancel/decline).
   if (job.requester_kind === "customer") await syncCustomerPoints(job.customer_id).catch(() => undefined);
   return Response.json({ ok: true });

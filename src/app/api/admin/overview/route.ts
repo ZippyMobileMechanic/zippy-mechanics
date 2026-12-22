@@ -1,3 +1,4 @@
+import { syncMechanicBonuses } from "@/lib/bonuses";
 import { isResponse, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { listJobsFor } from "@/lib/jobs";
@@ -39,6 +40,8 @@ export async function GET() {
   );
   // Retry a few VINs that were confirmed while the NHTSA lookup was down.
   await sweepPendingVinDecodes(3);
+  // Award any mechanic sign-on or holiday bonuses that are due.
+  await syncMechanicBonuses();
   const jobs = await listJobsFor(user);
   return Response.json({ mechanics, fleets, insurers, customers, jobs });
 }
