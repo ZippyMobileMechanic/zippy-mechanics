@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
-import { SERVICE_EMAIL, SUPPORT_EMAIL } from "@/lib/support-copy";
+import { SUPPORT_EMAIL } from "@/lib/support-copy";
 import { SupportForm } from "./SupportForm";
 
 export const metadata: Metadata = { title: "Support" };
@@ -20,10 +20,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
       <SupportForm initialSent={sent === "1"} />
       <div className="contact-footer">
         <p className="footer-note">
-          Support tickets: <a href={"mailto:" + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>
-        </p>
-        <p className="footer-note">
-          Customer service: <a href={"mailto:" + SERVICE_EMAIL}>{SERVICE_EMAIL}</a>
+          Zippy Support for mechanics &amp; customers: <a href={"mailto:" + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>
         </p>
       </div>
     </main>

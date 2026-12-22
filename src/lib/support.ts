@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { sql } from "./db";
 import { SUPPORT_EMAIL, SUPPORT_TOPICS, type SupportTopic } from "./support-copy";
 
-export { SERVICE_EMAIL, SUPPORT_CONFIRMATION, SUPPORT_EMAIL, SUPPORT_TOPICS, type SupportTopic } from "./support-copy";
+export { SUPPORT_CONFIRMATION, SUPPORT_EMAIL, SUPPORT_TOPICS, type SupportTopic } from "./support-copy";
 
 export type SupportInput = { name: string; email: string; phone: string; topic: SupportTopic; message: string };
 
