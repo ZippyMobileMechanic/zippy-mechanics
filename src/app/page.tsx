@@ -25,7 +25,7 @@ export default function LandingPage() {
       </header>
 
       <section className="hero stack">
-        <div className="hero-badge">Fast help, right in your driveway</div>
+        <div className="hero-badge">Zippy helps right in your driveway, dealership and much more</div>
         <div className="hero-row sparkles">
           <div className="hero-copy">
             <h1>A mechanic comes to you. Zippy, friendly, and local.</h1>

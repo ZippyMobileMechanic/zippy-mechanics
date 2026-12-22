@@ -1479,3 +1479,14 @@ hr,.map {
 
 /* Zippy Reviews on the sign-in page: keep the marquee inside the narrow shell */
 .shell:not(.wide) .customers-choice { margin-top: 28px !important; }
+
+/* Home hero badge: let the longer line wrap nicely on narrow phones */
+.hero-badge {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  justify-content: center;
+  line-height: 1.35;
+  border-radius: 18px;
+  padding: 6px 14px;
+}
