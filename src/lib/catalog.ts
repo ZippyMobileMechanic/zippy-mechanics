@@ -6,6 +6,7 @@ export type ServiceId =
   | "tire"
   | "check_engine"
   | "cooling"
+  | "multipoint"
   | "other";
 
 export type Service = {
@@ -24,6 +25,7 @@ export const SERVICES: Service[] = [
   { id: "tire", label: "Tire or flat", blurb: "Plug, swap, or get you rolling again.", laborHours: 0.7, partsCents: 3500 },
   { id: "check_engine", label: "Check engine", blurb: "Read the light and explain the next step.", laborHours: 1.1, partsCents: 0 },
   { id: "cooling", label: "Overheating", blurb: "Coolant, leaks, and cooling-system checks.", laborHours: 1.5, partsCents: 6200 },
+  { id: "multipoint", label: "Routine service multi-point inspection", blurb: "A routine check of fluids, brakes, tires, battery, lights, and belts.", laborHours: 0.6, partsCents: 0 },
   { id: "other", label: "Something else", blurb: "Describe it and a nearby mechanic will quote it.", laborHours: 1, partsCents: 0 },
 ];
 

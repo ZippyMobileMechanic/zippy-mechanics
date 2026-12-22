@@ -50,6 +50,8 @@ type PayoutJob = {
   mechanic_payout_cents: number;
   payout_paid_at: string | null;
   payoutState: "owed" | "paid_out" | "upcoming";
+  reward_kind?: string;
+  reward_value_cents?: number;
 };
 
 type PayoutMechanic = {
@@ -64,6 +66,16 @@ type PayoutMechanic = {
 
 type Payouts = {
   dealershipHire?: { serviceFeeCents: number; activeHires: number; openHires: number; monthlyOwnerFeeCents: number; pendingMonthlyOwnerFeeCents: number };
+  loyalty?: {
+    pointsOutstanding: number;
+    pointsEarned: number;
+    pointsRedeemed: number;
+    rewardsRedeemed: number;
+    rewardsCancelled: number;
+    rewardCostCents: number;
+    rewardOwedCents: number;
+    byReward: { kind: string; label: string; redeemed: number; completed: number; cancelled: number; costCents: number }[];
+  };
   platformFeePercent: number;
   totalOwedCents: number;
   totalPaidOutCents: number;
@@ -446,6 +458,22 @@ export default function AdminPage() {
             </div>
           </div>
         ) : null}
+        {payouts?.loyalty ? (
+          <div className="card stack" id="admin-loyalty">
+            <strong>Zippy Rewards (customers only)</strong>
+            <div className="spread"><span>Total points outstanding</span><strong>{payouts.loyalty.pointsOutstanding.toLocaleString("en-US")}</strong></div>
+            <div className="spread"><span>Rewards redeemed</span><strong>{payouts.loyalty.rewardsRedeemed}</strong></div>
+            <div className="muted">
+              {payouts.loyalty.byReward.map((r) => `${r.label}: ${r.redeemed} (${r.completed} completed)`).join(" · ")}
+              {payouts.loyalty.rewardsCancelled ? ` · ${payouts.loyalty.rewardsCancelled} cancelled (points returned)` : ""}
+            </div>
+            <div className="spread"><span>Zippy-funded reward cost (mechanic payouts on reward visits)</span><strong>{money(payouts.loyalty.rewardCostCents)}</strong></div>
+            <div className="muted">
+              Customers pay $0 on reward visits. Each reward visit keeps the mechanic&apos;s normal payout, which Zippy funds; it is included in the amount owed to that mechanic above. Still owed on completed reward visits: {money(payouts.loyalty.rewardOwedCents)}.
+              Points earned so far: {payouts.loyalty.pointsEarned.toLocaleString("en-US")} · points spent on rewards: {payouts.loyalty.pointsRedeemed.toLocaleString("en-US")}.
+            </div>
+          </div>
+        ) : null}
         {payouts && payouts.mechanics.length === 0 ? <EmptyState>No confirmed-paid jobs yet.</EmptyState> : null}
         {payouts?.mechanics.map((mechanic) => (
           <div className="card stack" key={mechanic.mechanicId}>
@@ -465,6 +493,9 @@ export default function AdminPage() {
                 <div className="muted">
                   {STATUS_LABEL[job.status] ?? job.status} · {job.payment_status.replaceAll("_", " ")}
                 </div>
+                {job.reward_kind ? (
+                  <div className="notice">Zippy Rewards visit ({job.reward_kind === "oil_change" ? "free oil change" : "free multi-point inspection"}). Customer paid $0. Normal price {money(job.reward_value_cents ?? 0)}; Zippy funds the mechanic payout below.</div>
+                ) : null}
                 <div className="spread"><span>Job total</span><span>{money(job.quote_total_cents + job.labor_covered_cents)}</span></div>
                 {job.labor_covered_cents ? (
                   <div className="muted">Customer paid {money(job.quote_total_cents)}; membership covered {money(job.labor_covered_cents)} of labor.</div>

@@ -54,6 +54,13 @@ export default function BookPage() {
   const [busy, setBusy] = useState(false);
   const [laborCovered, setLaborCovered] = useState(false);
   const [planRemaining, setPlanRemaining] = useState<number | null>(null);
+  const [reward, setReward] = useState<"" | "oil_change" | "multipoint">("");
+  const [rewardBalance, setRewardBalance] = useState<number | null>(null);
+  const rewardInfo = reward === "oil_change"
+    ? { label: "Free Oil Change", points: 10000, service: "oil" }
+    : reward === "multipoint"
+      ? { label: "Free Routine Service Multi-Point Inspection", points: 25000, service: "multipoint" }
+      : null;
 
   const place = findTown(town) ?? TOWNS.find((item) => item.name === "Libertyville") ?? TOWNS[0];
   const pins = useMemo(
@@ -70,6 +77,16 @@ export default function BookPage() {
       if (!me.user || me.user.role !== "customer") {
         router.replace("/login");
         return;
+      }
+      const wanted = new URLSearchParams(window.location.search).get("reward");
+      if (wanted === "oil_change" || wanted === "multipoint") {
+        setReward(wanted);
+        setService(wanted === "oil_change" ? "oil" : "multipoint");
+        setProblem(wanted === "oil_change"
+          ? "Zippy Rewards: free oil change redeemed with loyalty points."
+          : "Zippy Rewards: free routine service multi-point inspection redeemed with loyalty points.");
+        const rewards = await api<{ balance: number }>("/api/rewards");
+        setRewardBalance(rewards.balance);
       }
       const plan = await api<{ subscription: { ends_at: string } | null; planAllowance?: { remainingCents: number } | null }>("/api/subscription");
       setLaborCovered(Boolean(plan.subscription));
@@ -121,6 +138,25 @@ export default function BookPage() {
     setBusy(true);
     setError("");
     try {
+      if (reward) {
+        const result = await api<{ id: string }>("/api/rewards/redeem", {
+          method: "POST",
+          body: JSON.stringify({
+            reward,
+            mechanicId: picked.id,
+            problem,
+            vehicleYear: Number(year),
+            vehicleMake: make,
+            vehicleModel: model,
+            locationLabel: `${town}, IL`,
+            lat: place.lat,
+            lng: place.lng,
+            scheduledAt: slot,
+          }),
+        });
+        router.push(`/customer/jobs/${result.id}`);
+        return;
+      }
       const result = await api<{ id: string }>("/api/jobs", {
         method: "POST",
         body: JSON.stringify({
@@ -147,8 +183,16 @@ export default function BookPage() {
   return (
     <main className="shell">
       <Brand href="/customer" />
-      <h1 style={{ marginTop: 16 }}>{step === 1 ? "What does the car need?" : step === 2 ? "Nearby mechanics" : "Confirm the visit"}</h1>
-      {laborCovered ? (
+      <h1 style={{ marginTop: 16 }}>{rewardInfo ? "Redeem your reward" : step === 1 ? "What does the car need?" : step === 2 ? "Nearby mechanics" : "Confirm the visit"}</h1>
+      {rewardInfo ? (
+        <div className="notice" id="reward-booking">
+          <strong>Zippy Rewards: {rewardInfo.label}</strong> for {rewardInfo.points.toLocaleString("en-US")} points.
+          {rewardBalance !== null ? ` Your balance: ${rewardBalance.toLocaleString("en-US")} points.` : ""}
+          {" "}You pay $0 for this visit. Pick a mechanic, time, and place like a normal booking. The mechanic is still paid; Zippy covers the cost.
+          {rewardBalance !== null && rewardBalance < rewardInfo.points ? <div className="error">You don&apos;t have enough points for this reward yet.</div> : null}
+        </div>
+      ) : null}
+      {laborCovered && !reward ? (
         <div className="notice">
           {PLAN_DISCLAIMER}
           {planRemaining !== null ? ` Plan labor left this month: ${money(planRemaining)}.` : ""}
@@ -167,6 +211,7 @@ export default function BookPage() {
             <label style={{ flex: 1 }}>Make<input value={make} onChange={(e) => setMake(e.target.value)} /></label>
           </div>
           <label>Model<input value={model} onChange={(e) => setModel(e.target.value)} /></label>
+          {reward ? null : (
           <div className="chips">
             {SERVICES.map((item) => (
               <button type="button" key={item.id} className={`chip ${service === item.id ? "on" : ""}`} onClick={() => setService(item.id)}>
@@ -174,6 +219,7 @@ export default function BookPage() {
               </button>
             ))}
           </div>
+          )}
           <label>Describe the problem
             <textarea value={problem} onChange={(e) => setProblem(e.target.value)} />
           </label>
@@ -222,18 +268,26 @@ export default function BookPage() {
           </div>
           <div className="card split">
             <div className="spread"><span>Labor</span><span>{money(picked.quote.laborCents)}</span></div>
-            {picked.quote.laborCoveredCents ? (
+            {picked.quote.laborCoveredCents && !reward ? (
               <div className="spread"><span>Monthly Plan covers labor (up to $500/month)</span><span>-{money(picked.quote.laborCoveredCents)}</span></div>
             ) : null}
             <div className="spread"><span>Travel</span><span>{money(picked.quote.travelCents)}</span></div>
             <div className="spread"><span>Parts estimate</span><span>{money(picked.quote.partsCents)}</span></div>
-            <div className="spread"><strong>Customer total</strong><strong>{money(picked.quote.totalCents)}</strong></div>
+            {rewardInfo ? (
+              <>
+                <div className="spread"><span>Normal price</span><span>{money(picked.quote.laborCents + picked.quote.travelCents + picked.quote.partsCents)}</span></div>
+                <div className="spread"><span>Zippy Rewards ({rewardInfo.points.toLocaleString("en-US")} points)</span><span>-{money(picked.quote.laborCents + picked.quote.travelCents + picked.quote.partsCents)}</span></div>
+                <div className="spread"><strong>Customer total</strong><strong>{money(0)}</strong></div>
+              </>
+            ) : (
+              <div className="spread"><strong>Customer total</strong><strong>{money(picked.quote.totalCents)}</strong></div>
+            )}
             <div className="spread"><span>Mechanic payout</span><span>{money(picked.quote.mechanicPayoutCents)}</span></div>
             <div className="spread"><span>Zippy platform fee ({picked.quote.platformFeePercent ?? 25}%)</span><span>{money(picked.quote.platformFeeCents)}</span></div>
-            <div className="notice">Next you pay with a card, Zelle, or Cash App. The mechanic sees the request after payment is confirmed.</div>
+            <div className="notice">{rewardInfo ? "No payment is needed. The points are deducted when you book, and the mechanic is notified right away." : "Next you pay with a card, Zelle, or Cash App. The mechanic sees the request after payment is confirmed."}</div>
           </div>
           <button className="btn primary block" disabled={busy || !slot} onClick={() => void book()}>
-            {busy ? "Booking…" : "Continue to payment"}
+            {busy ? "Booking…" : rewardInfo ? `Redeem ${rewardInfo.points.toLocaleString("en-US")} points and book` : "Continue to payment"}
           </button>
           <button className="btn secondary block" onClick={() => setStep(2)}>Back</button>
         </div>

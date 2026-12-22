@@ -107,6 +107,32 @@ async function migrationFiles(): Promise<string[]> {
     .sort();
 }
 
+export type TxQuery = <T extends Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
+
+/** Run fn inside one database transaction. Throwing rolls everything back. */
+export async function withTransaction<R>(fn: (tx: TxQuery) => Promise<R>): Promise<R> {
+  await ready();
+  if (databaseUrl !== "") {
+    pool ??= new pg.Pool({ ...pgClientConfig(databaseUrl), max: 5 });
+    const client = await pool.connect();
+    try {
+      await client.query("begin");
+      const result = await fn(async <T extends Record<string, unknown>>(text: string, params: unknown[] = []) => (await client.query(text, params)).rows as T[]);
+      await client.query("commit");
+      return result;
+    } catch (error) {
+      await client.query("rollback");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+  const db = await localDb();
+  return db.transaction(async (t) =>
+    fn(async <T extends Record<string, unknown>>(text: string, params: unknown[] = []) => (await t.query<T>(text, params)).rows),
+  );
+}
+
 export function isHostedDatabase(): boolean {
   return databaseUrl !== "";
 }

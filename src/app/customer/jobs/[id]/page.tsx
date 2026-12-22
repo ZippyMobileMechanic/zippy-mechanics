@@ -37,7 +37,12 @@ type Job = {
   mechanic_lat: number | null;
   mechanic_lng: number | null;
   review_rating: number | null;
+  reward_kind?: string;
+  reward_points?: number;
+  reward_value_cents?: number;
 };
+
+type Loyalty = { earned: number; reversed: boolean; redeemed: number; refunded: boolean };
 
 export default function CustomerJobPage() {
   const { id } = useParams<{ id: string }>();
@@ -46,10 +51,12 @@ export default function CustomerJobPage() {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [error, setError] = useState("");
+  const [loyalty, setLoyalty] = useState<Loyalty | null>(null);
 
   async function load() {
-    const data = await api<{ job: Job }>(`/api/jobs/${id}`);
+    const data = await api<{ job: Job; loyalty?: Loyalty | null }>(`/api/jobs/${id}`);
     setJob(data.job);
+    setLoyalty(data.loyalty ?? null);
   }
 
   useEffect(() => {
@@ -124,6 +131,23 @@ export default function CustomerJobPage() {
             : []),
         ]}
       />
+      {job.reward_kind ? (
+        <div className="notice" id="reward-job" style={{ marginBottom: 12 }}>
+          <strong>Zippy Rewards visit: {job.reward_kind === "oil_change" ? "Free Oil Change" : "Free Routine Service Multi-Point Inspection"}</strong>
+          <div>{(job.reward_points ?? 0).toLocaleString("en-US")} points{loyalty?.refunded ? " (returned because this visit was cancelled)" : " used"}. You pay $0. Your mechanic is still paid; Zippy covers the cost.</div>
+        </div>
+      ) : loyalty && loyalty.earned > 0 ? (
+        <div className="notice" id="job-points" style={{ marginBottom: 12 }}>
+          {loyalty.reversed
+            ? `${loyalty.earned.toLocaleString("en-US")} Zippy Rewards points from this visit were removed because it was cancelled or refunded.`
+            : <><strong>+{loyalty.earned.toLocaleString("en-US")} points</strong> added to your Zippy Rewards.</>}
+        </div>
+      ) : !job.reward_kind && job.status !== "completed" && !["cancelled", "declined"].includes(job.status) && job.quote_total_cents > 0
+        && !["unpaid", "stripe_requires_payment"].includes(job.payment_status) && !job.payment_status.includes("refund") ? (
+        <div className="notice" id="job-points-pending" style={{ marginBottom: 12 }}>
+          You&apos;ll earn <strong>+{(Math.floor(job.quote_total_cents / 10)).toLocaleString("en-US")} points</strong> in Zippy Rewards when this visit is completed.
+        </div>
+      ) : null}
       <div className="card stack" style={{ marginTop: 12 }}>
         <div><strong>{job.mechanic_name}</strong> · {when(job.scheduled_at)}</div>
         <p>{job.problem}</p>
@@ -134,6 +158,9 @@ export default function CustomerJobPage() {
           ) : null}
           {job.labor_covered_cents > 0 && job.labor_covered_cents < job.quote_labor_cents ? (
             <div className="muted">Your Monthly Plan covered {money(job.labor_covered_cents)} of the {money(job.quote_labor_cents)} labor. The remaining {money(job.quote_labor_cents - job.labor_covered_cents)} of labor is above this month&apos;s $500 plan allowance and is included in the total due.</div>
+          ) : null}
+          {job.reward_kind ? (
+            <div className="spread"><span>Zippy Rewards covers this visit (normal price {money(job.reward_value_cents ?? 0)})</span><span>-{money(job.reward_value_cents ?? 0)}</span></div>
           ) : null}
           <div className="spread"><span>Total due</span><strong>{money(job.quote_total_cents)}</strong></div>
           <div className="spread"><span>Mechanic payout</span><span>{money(job.mechanic_payout_cents)}</span></div>

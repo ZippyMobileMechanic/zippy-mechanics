@@ -56,6 +56,9 @@ export type JobRow = {
   due_date: string | null;
   insurer_company_name: string;
   inspection_submitted_at: string | null;
+  reward_kind: string;
+  reward_points: number;
+  reward_value_cents: number;
 };
 
 const JOB_SELECT = `
@@ -81,7 +84,7 @@ export async function listJobsFor(user: SessionUser): Promise<JobRow[]> {
     const own = await sql<JobRow>(
       `${JOB_SELECT}
        where j.mechanic_id = $1
-         and (j.status <> 'requested' or j.payment_status in ('mock_authorized', 'stripe_authorized', 'mock_paid', 'stripe_paid', 'zelle_authorized', 'zelle_paid', 'cashapp_authorized', 'cashapp_paid'))
+         and (j.status <> 'requested' or j.payment_status in ('mock_authorized', 'stripe_authorized', 'mock_paid', 'stripe_paid', 'zelle_authorized', 'zelle_paid', 'cashapp_authorized', 'cashapp_paid', 'reward_covered'))
        order by j.scheduled_at asc`,
       [user.id],
     );

@@ -43,6 +43,7 @@ export default function LandingPage() {
             <span className="pill">For customers</span>
             <h2>I need a mechanic</h2>
             <p className="muted">Oil, brakes, batteries, diagnostics, and more — at home, work, or the curb.</p>
+            <p className="muted" id="customer-rewards-note"><strong>Zippy Rewards:</strong> earn 1,000 points for every $100 spent. 10,000 points gets a free oil change, and 25,000 points gets a free routine service multi-point inspection.</p>
             <PlanChoices
               monthlyHref="/signup?role=customer&plan=monthly"
               payPerRepairHref="/signup?role=customer&plan=per-repair"

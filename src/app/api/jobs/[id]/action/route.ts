@@ -8,6 +8,7 @@ import { missingSlots, photoList } from "@/lib/inspection";
 import { requesterJobPath } from "@/lib/routes";
 import { capturedStatus, getStripe, isAuthorized, releasedStatus, stripeConfigured } from "@/lib/payments";
 import { notifyUser } from "@/lib/push";
+import { syncCustomerPoints } from "@/lib/loyalty";
 
 const MECHANIC_NEXT: Record<string, string[]> = {
   requested: ["accepted", "declined"],
@@ -27,11 +28,14 @@ async function releaseHold(job: { id: string; payment_status: string; payment_pr
     job.payment_status === "unpaid" ||
     job.payment_status === "zelle_authorized" ||
     job.payment_status === "cashapp_authorized" ||
-    job.payment_status === "stripe_requires_payment"
+    job.payment_status === "stripe_requires_payment" ||
+    job.payment_status === "reward_covered"
   ) {
     await sql("update jobs set payment_status = $2, updated_at = now() where id = $1", [
       job.id,
-      releasedStatus(job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment" ? "mock_authorized" : job.payment_status),
+      job.payment_status === "reward_covered"
+        ? "reward_released"
+        : releasedStatus(job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment" ? "mock_authorized" : job.payment_status),
     ]);
   }
 }
@@ -66,6 +70,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (job.mechanic_id && isAuthorized(job.payment_status)) {
       await notifyUser(job.mechanic_id, "Visit cancelled", "The requester cancelled a requested visit.", `/mechanic`);
     }
+    // A cancelled reward visit returns its points.
+    if (job.requester_kind === "customer") await syncCustomerPoints(job.customer_id).catch(() => undefined);
     return Response.json({ ok: true });
   }
 
@@ -143,5 +149,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       [job.mechanic_id],
     );
   }
+  // Keep the customer's Zippy Rewards ledger current (earn on completion, return points on cancel/decline).
+  if (job.requester_kind === "customer") await syncCustomerPoints(job.customer_id).catch(() => undefined);
   return Response.json({ ok: true });
 }

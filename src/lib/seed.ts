@@ -142,7 +142,7 @@ const MECHANICS: SeedMechanic[] = [
   },
 ];
 
-const ALL_SERVICES = ["oil", "brakes", "battery", "diagnostics", "tire", "check_engine", "cooling", "other"];
+const ALL_SERVICES = ["oil", "brakes", "battery", "diagnostics", "tire", "check_engine", "cooling", "other", "multipoint"];
 
 const ILLINOIS_MECHANICS: SeedMechanic[] = [
   {

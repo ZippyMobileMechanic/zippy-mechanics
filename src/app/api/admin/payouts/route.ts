@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { CONFIRMED_PAYMENT_STATUSES, platformFeePercent } from "@/lib/fees";
 import { confirmedPaidJobs, payoutState } from "@/lib/payouts";
 import { HIRE_SERVICE_FEE_CENTS } from "@/lib/dealership-hire";
+import { ownerLoyaltySummary } from "@/lib/loyalty";
 
 export async function GET() {
   const user = await requireUser(["admin"]);
@@ -31,7 +32,8 @@ export async function GET() {
     if (state === "owed") entry.owedCents += job.mechanic_payout_cents;
     if (state === "paid_out") entry.paidOutCents += job.mechanic_payout_cents;
     if (state === "upcoming") entry.upcomingCents += job.mechanic_payout_cents;
-    if (job.status === "completed") entry.ownerFeeCents += job.platform_fee_cents;
+    // Reward visits bring in no customer payment, so they add no owner fee; their mechanic payout is a Zippy reward cost.
+    if (job.status === "completed" && !job.reward_kind) entry.ownerFeeCents += job.platform_fee_cents;
     entry.jobs.push({ ...job, payoutState: state });
     byMechanic.set(job.mechanic_id, entry);
   }
@@ -53,6 +55,7 @@ export async function GET() {
       monthlyOwnerFeeCents: activeHires * HIRE_SERVICE_FEE_CENTS,
       pendingMonthlyOwnerFeeCents: openHires * HIRE_SERVICE_FEE_CENTS,
     },
+    loyalty: await ownerLoyaltySummary(),
     platformFeePercent: platformFeePercent(),
     totalOwedCents: mechanics.reduce((sum, m) => sum + m.owedCents, 0),
     totalPaidOutCents: mechanics.reduce((sum, m) => sum + m.paidOutCents, 0),

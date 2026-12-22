@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth";
 import { getJob, jobEvents, mechanicCanSeeJob } from "@/lib/jobs";
+import { jobPoints } from "@/lib/loyalty";
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await currentUser();
@@ -8,5 +9,9 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const job = await getJob(id);
   if (!job || !(await mechanicCanSeeJob(user, job))) return Response.json({ error: "Job not found." }, { status: 404 });
   const events = await jobEvents(id);
-  return Response.json({ job, events });
+  // Zippy Rewards: points this visit earned (or spent), shown to the customer who owns it.
+  const loyalty = user.role === "customer" && job.customer_id === user.id && job.requester_kind === "customer"
+    ? await jobPoints(user.id, id).catch(() => null)
+    : null;
+  return Response.json({ job, events, loyalty });
 }

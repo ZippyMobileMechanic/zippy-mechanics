@@ -7,6 +7,7 @@ import { AppNav } from "@/components/AppNav";
 import { EmptyState } from "@/components/EmptyState";
 import { Brand } from "@/components/Brand";
 import { PlanChoices } from "@/components/PlanChoices";
+import { ZippyRewards } from "@/components/ZippyRewards";
 import { DemoBanner } from "@/components/DemoBanner";
 import { JobCard, type JobSummary } from "@/components/JobCard";
 import { api, money, when } from "@/lib/client";
@@ -87,6 +88,7 @@ export default function CustomerHome() {
           monthlyActive={Boolean(planEnds)}
         />
       </section>
+      <ZippyRewards />
       {error ? <div className="error" style={{ marginTop: 12 }}>{error}</div> : null}
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Active visits</h2>

@@ -85,6 +85,8 @@ export function paymentLabel(status: string): string {
       return "Cash App payment recorded";
     case "cashapp_refunded":
       return "Cash App payment released";
+    case "reward_covered":
+      return "Paid with Zippy Rewards points (Zippy covers the mechanic)";
     default:
       return status;
   }
@@ -99,7 +101,8 @@ export function isAuthorized(status: string): boolean {
     status === "zelle_authorized" ||
     status === "zelle_paid" ||
     status === "cashapp_authorized" ||
-    status === "cashapp_paid"
+    status === "cashapp_paid" ||
+    status === "reward_covered"
   );
 }
 
@@ -119,6 +122,7 @@ export function capturedStatus(status: string): string {
   if (status === "zelle_authorized" || status === "zelle_paid") return "zelle_paid";
   if (status === "cashapp_authorized" || status === "cashapp_paid") return "cashapp_paid";
   if (status === "stripe_authorized" || status === "stripe_paid") return "stripe_paid";
+  if (status === "reward_covered") return "reward_covered";
   return "mock_paid";
 }
 

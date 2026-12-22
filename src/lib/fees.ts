@@ -27,4 +27,6 @@ export const CONFIRMED_PAYMENT_STATUSES = [
   "zelle_paid",
   "cashapp_authorized",
   "cashapp_paid",
+  // Zippy Rewards visit: customer paid $0 with points; Zippy funds the mechanic payout.
+  "reward_covered",
 ] as const;

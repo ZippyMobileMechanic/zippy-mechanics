@@ -35,6 +35,7 @@ export function paymentText(status: string, provider?: string, reference?: strin
     stripe_canceled: "Card hold released",
     zelle_authorized: "Zelle confirmed",
     zelle_paid: "Zelle payment recorded",
+    reward_covered: "Paid with Zippy Rewards points",
     zelle_refunded: "Zelle payment released",
     cashapp_authorized: "Cash App confirmed",
     cashapp_paid: "Cash App payment recorded",
