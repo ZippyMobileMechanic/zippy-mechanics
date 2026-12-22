@@ -22,12 +22,13 @@ export type DeskArea =
   | "leads" // full-time hire requests and Join-for-free sign-ups
   | "stats" // page visits and sign-up stats
   | "finance" // payouts, owner earnings, payout overrides, fees
-  | "staff"; // manage staff
+  | "staff" // manage staff
+  | "support"; // support tickets from the /support form
 
 const PERMISSIONS: Record<DeskRole, DeskArea[]> = {
-  owner: ["mechanics", "customers", "customers_edit", "bookings", "bookings_edit", "business", "leads", "stats", "finance", "staff"],
-  admin: ["mechanics", "customers", "customers_edit", "bookings", "bookings_edit", "business", "leads", "stats"],
-  account_manager: ["mechanics", "customers", "customers_edit", "bookings", "bookings_edit"],
+  owner: ["mechanics", "customers", "customers_edit", "bookings", "bookings_edit", "business", "leads", "stats", "finance", "staff", "support"],
+  admin: ["mechanics", "customers", "customers_edit", "bookings", "bookings_edit", "business", "leads", "stats", "support"],
+  account_manager: ["mechanics", "customers", "customers_edit", "bookings", "bookings_edit", "support"],
   sales_manager: ["customers", "business", "leads", "stats"],
 };
 

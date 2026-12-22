@@ -9,6 +9,7 @@ import { STATUS_LABEL } from "@/lib/catalog";
 import { api, money, when } from "@/lib/client";
 import { describeWindows } from "@/lib/sidejobs";
 import { OwnerStaff } from "@/components/OwnerStaff";
+import { SupportTickets } from "@/components/SupportTickets";
 
 type Mechanic = {
   user_id: string;
@@ -407,6 +408,8 @@ export default function AdminPage() {
       {can("staff") ? <OwnerStaff /> : null}
 
       {can("stats") ? <OwnerStats /> : null}
+
+      {can("support") ? <SupportTickets /> : null}
 
       {can("mechanics") ? <>
       <section className="stack" style={{ marginTop: 18 }}>

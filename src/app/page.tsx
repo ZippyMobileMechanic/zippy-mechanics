@@ -3,6 +3,7 @@ import { Brand } from "@/components/Brand";
 import { PlanChoices } from "@/components/PlanChoices";
 import { DealershipChoices } from "@/components/DealershipChoices";
 import { Mascot } from "@/components/Mascot";
+import { ContactFooter } from "@/components/ContactFooter";
 import { CommonServices } from "@/components/CommonServices";
 import { IllinoisMap } from "@/components/IllinoisMap";
 import { MechanicBonusOffer } from "@/components/MechanicBonusOffer";
@@ -112,6 +113,7 @@ export default function LandingPage() {
       <p className="footer-note">Mechanics on Zippy are independent contractors, not employees.</p>
       <p className="footer-note">Pay with a card, Zelle, or Cash App. This preview records the payment and does not move real money.</p>
       <p className="footer-note"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
+      <ContactFooter />
     </main>
   );
 }
