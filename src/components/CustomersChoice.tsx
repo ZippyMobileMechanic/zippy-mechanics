@@ -57,7 +57,7 @@ export function CustomersChoice() {
     <section className="stack customers-choice" id="customers-choice" aria-labelledby="customers-choice-heading" style={{ marginTop: 22 }}>
       <div className="cc-head">
         <h2 id="customers-choice-heading">Customers&apos; Choice</h2>
-        <span className="cc-badge">Illustrative reviews</span>
+        <span className="cc-badge">Example of reviews</span>
       </div>
       <p className="muted cc-note">Illustrative reviews written to show the kinds of experiences Zippy is built for. They are not from real customers, dealerships, or mechanics.</p>
       <div className="cc-marquee" aria-label="Illustrative reviews from customers, dealerships, and mechanics">
