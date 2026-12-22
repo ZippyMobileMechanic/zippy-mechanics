@@ -13,6 +13,7 @@ export type SessionUser = {
   name: string;
   role: Role;
   phone: string;
+  joined_for_future?: boolean;
 };
 
 export async function createSession(userId: string): Promise<string> {
@@ -49,7 +50,7 @@ export async function currentUser(): Promise<SessionUser | null> {
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const rows = await sql<SessionUser>(
-    `select u.id, u.email, u.name, u.role, u.phone
+    `select u.id, u.email, u.name, u.role, u.phone, u.joined_for_future
      from sessions s
      join users u on u.id = s.user_id
      where s.token_hash = $1 and s.expires_at > now()`,

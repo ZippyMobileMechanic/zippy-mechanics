@@ -50,6 +50,12 @@ export default function LandingPage() {
               loggedInPayPerRepairHref="/customer/book"
             />
           </div>
+          <div className="card join-free" id="join-for-free">
+            <span className="pill">For customers</span>
+            <h2 style={{ marginTop: 6 }}>I don&apos;t need service now but will need it in the future</h2>
+            <p className="muted">Join for free today. No booking and no payment needed. Your free account is ready whenever you need a mechanic.</p>
+            <Link className="btn primary block" href="/signup?role=customer&intent=future">Join for free</Link>
+          </div>
           <div className="card" id="for-dealerships">
             <span className="pill ink">For dealerships</span>
             <h2>Mechanics for your lot</h2>

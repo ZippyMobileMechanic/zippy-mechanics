@@ -17,13 +17,14 @@ export default function CustomerHome() {
   const [email, setEmail] = useState("");
   const [jobs, setJobs] = useState<JobSummary[]>([]);
   const [planEnds, setPlanEnds] = useState<string | null>(null);
+  const [joinedForFuture, setJoinedForFuture] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let stop = false;
     async function load() {
       try {
-        const me = await api<{ user: { name: string; email: string; role: string } | null }>("/api/me");
+        const me = await api<{ user: { name: string; email: string; role: string; joined_for_future?: boolean } | null }>("/api/me");
         if (!me.user || me.user.role !== "customer") {
           router.replace("/login");
           return;
@@ -37,6 +38,7 @@ export default function CustomerHome() {
           setEmail(me.user.email);
           setJobs(data.jobs);
           setPlanEnds(plan.subscription?.ends_at ?? null);
+          setJoinedForFuture(Boolean(me.user.joined_for_future));
         }
       } catch (err) {
         if (!stop) setError(err instanceof Error ? err.message : "Could not load jobs.");
@@ -67,9 +69,17 @@ export default function CustomerHome() {
       <h1>Hi {name.split(" ")[0] || "there"}</h1>
       <DemoBanner email={email} />
       <p className="muted">Book a mobile mechanic anywhere in Illinois.</p>
+      {joinedForFuture ? (
+        <div className="card stack" id="future-welcome" style={{ marginTop: 12, border: "1px solid var(--gold, #d4af37)" }}>
+          <strong>Welcome to Zippy Mechanics! Your free account is ready.</strong>
+          <p className="muted" style={{ margin: 0 }}>Thanks for joining for free. No booking or payment is needed now. Whenever you need a mechanic, book a visit right here.</p>
+          <Link className="btn primary block" href="/customer/book">Book a mechanic when you&apos;re ready</Link>
+        </div>
+      ) : null}
       <Link className="btn secondary block" href="/account" style={{ marginTop: 12 }}>Account and deletion</Link>
       <section id="plans" style={{ marginTop: 16 }}>
-        <h2 style={{ marginBottom: 4 }}>Your plan</h2>
+        <h2 style={{ marginBottom: 4 }}>{joinedForFuture ? "Plans (optional)" : "Your plan"}</h2>
+        {joinedForFuture && !planEnds ? <p className="muted" style={{ marginTop: 0 }}>You&apos;re on the free account. Pick a plan only when you book, if you want to.</p> : null}
         {planEnds ? <p className="muted" style={{ marginTop: 0 }}>Monthly Plan active through {when(planEnds)}. It covers up to $500 of labor per month; you pay any labor above $500 that month. Travel and parts are extra on each visit.</p> : null}
         <PlanChoices
           monthlyHref="/customer/membership"

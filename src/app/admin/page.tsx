@@ -81,6 +81,17 @@ type Fleet = {
   jobs: number;
 };
 
+type Customer = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  created_at: string;
+  joined_for_future: boolean;
+  jobs: number;
+  has_subscription: boolean;
+};
+
 type Insurer = {
   user_id: string;
   company_name: string;
@@ -191,6 +202,7 @@ export default function AdminPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [fleets, setFleets] = useState<Fleet[]>([]);
   const [insurers, setInsurers] = useState<Insurer[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
   const [inspectionFee, setInspectionFee] = useState(14900);
   const [payouts, setPayouts] = useState<Payouts | null>(null);
   const [payoutBusy, setPayoutBusy] = useState("");
@@ -205,13 +217,14 @@ export default function AdminPage() {
       return;
     }
     const [data, payoutData] = await Promise.all([
-      api<{ mechanics: Mechanic[]; fleets?: Fleet[]; insurers?: Insurer[]; jobs: Job[] }>("/api/admin/overview"),
+      api<{ mechanics: Mechanic[]; fleets?: Fleet[]; insurers?: Insurer[]; customers?: Customer[]; jobs: Job[] }>("/api/admin/overview"),
       api<Payouts>("/api/admin/payouts"),
     ]);
     setMechanics(data.mechanics);
     setJobs(data.jobs);
     setFleets(data.fleets ?? []);
     setInsurers(data.insurers ?? []);
+    setCustomers(data.customers ?? []);
     void api<{ inspectionPriceCents?: number }>("/api/payments/config").then((c) => { if (c.inspectionPriceCents) setInspectionFee(c.inspectionPriceCents); }).catch(() => undefined);
     setPayouts(payoutData);
     const hireData = await api<{ requests: AdminHire[] }>("/api/admin/hire-requests").catch(() => ({ requests: [] as AdminHire[] }));
@@ -323,6 +336,24 @@ export default function AdminPage() {
             </div>
             <SkillsTestLine mechanic={mechanic} />
             <PayoutOverride mechanic={mechanic} onSaved={load} />
+          </div>
+        ))}
+      </section>
+
+      <section className="stack" style={{ marginTop: 18 }} id="customers">
+        <h2>Customers</h2>
+        <p className="muted">
+          {customers.length} customer account{customers.length === 1 ? "" : "s"} · {customers.filter((c) => c.joined_for_future).length} joined for free for future service
+        </p>
+        {customers.length === 0 ? <EmptyState>No customer accounts yet.</EmptyState> : null}
+        {customers.map((customer) => (
+          <div className="card spread" key={customer.id}>
+            <div>
+              <strong>{customer.name}</strong>
+              <div className="muted">{customer.email} · {customer.phone || "no phone"} · Joined {when(customer.created_at)}</div>
+              <div className="muted">{customer.jobs} job{customer.jobs === 1 ? "" : "s"}{customer.has_subscription ? " · Monthly Plan" : ""}</div>
+            </div>
+            {customer.joined_for_future ? <span className="pill">Joined for free · future service</span> : null}
           </div>
         ))}
       </section>

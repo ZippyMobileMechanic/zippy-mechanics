@@ -5,7 +5,7 @@ import { hashPassword } from "@/lib/password";
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as
-    | { name?: string; email?: string; password?: string; role?: string; phone?: string; dealershipName?: string; city?: string; companyName?: string; fleetSize?: number; insurerCompany?: string }
+    | { name?: string; email?: string; password?: string; role?: string; phone?: string; dealershipName?: string; city?: string; companyName?: string; fleetSize?: number; insurerCompany?: string; intent?: string }
     | null;
   const name = body?.name?.trim() ?? "";
   const email = normalizeEmail(body?.email ?? "");
@@ -52,6 +52,9 @@ export async function POST(request: Request) {
     "insert into users (id, email, password_hash, name, role, phone) values ($1, $2, $3, $4, $5, $6)",
     [id, email, await hashPassword(password), name, role, phone],
   );
+  if (role === "customer" && body?.intent === "future") {
+    await sql("update users set joined_for_future = true where id = $1", [id]);
+  }
   if (role === "mechanic") {
     await sql(
       `insert into mechanic_profiles (user_id, display_name, status)

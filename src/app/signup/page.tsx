@@ -16,6 +16,7 @@ function SignupForm() {
   const requested = params.get("role");
   const requestedPlan = params.get("plan");
   const requestedOption = params.get("option");
+  const futureIntent = params.get("intent") === "future";
   const initial: Role = requested === "mechanic" || requested === "dealership" || requested === "fleet" || requested === "insurer" ? requested : "customer";
   const [role, setRole] = useState<Role>(initial);
   const [name, setName] = useState("");
@@ -37,10 +38,15 @@ function SignupForm() {
     setBusy(true);
     setError("");
     try {
+      const joinForFuture = futureIntent && role === "customer";
       await api("/api/auth/signup", {
         method: "POST",
-        body: JSON.stringify({ name, email, phone, password, role, dealershipName, city, companyName, fleetSize: Number(fleetSize), insurerCompany }),
+        body: JSON.stringify({ name, email, phone, password, role, dealershipName, city, companyName, fleetSize: Number(fleetSize), insurerCompany, intent: joinForFuture ? "future" : undefined }),
       });
+      if (joinForFuture) {
+        router.push("/customer");
+        return;
+      }
       if (role === "customer") {
         router.push(plan === "monthly" ? "/customer/membership" : "/customer/book");
         return;
@@ -63,6 +69,13 @@ function SignupForm() {
       <div className="mascot-center sparkles" style={{ width: 120 }}><Mascot size={120} priority /></div>
       <h1 style={{ marginTop: 22 }}>Join Zippy Mechanics</h1>
       <p className="muted">Choose how you will use the marketplace. You can log in later with the same email.</p>
+      {futureIntent ? null : (
+        <div className="card stack join-free" style={{ marginBottom: 14, border: "1px solid var(--gold, #d4af37)" }}>
+          <strong>I don&apos;t need service now but will need it in the future</strong>
+          <p className="muted" style={{ margin: 0 }}>Create a free customer account now, with no booking and no payment, so you&apos;re ready when you need a mechanic.</p>
+          <Link className="btn primary block" href="/signup?role=customer&intent=future">Join for free</Link>
+        </div>
+      )}
       <div className="chips" style={{ marginBottom: 12 }}>
         <button type="button" className={`chip ${role === "customer" ? "on" : ""}`} onClick={() => setRole("customer")}>Driver</button>
         <button type="button" className={`chip ${role === "dealership" ? "on" : ""}`} onClick={() => setRole("dealership")}>Dealership</button>
@@ -107,7 +120,12 @@ function SignupForm() {
         {role === "insurer" ? (
           <label>Insurance company name<input value={insurerCompany} onChange={(e) => setInsurerCompany(e.target.value)} required /></label>
         ) : null}
-        {role === "customer" ? (
+        {role === "customer" && futureIntent ? (
+          <div className="notice join-free-notice">
+            <strong>Free customer account.</strong> Free to join. No booking or payment needed. Book anytime when you need a mechanic.
+          </div>
+        ) : null}
+        {role === "customer" && !futureIntent ? (
           <fieldset className="plan-picker card" style={{ border: "1px solid var(--line)", margin: "0 0 12px" }}>
             <legend style={{ fontWeight: 800, marginBottom: 6 }}>Choose your plan</legend>
             <label className={"plan-option " + (plan === "per-repair" ? "on" : "")}>
@@ -151,7 +169,7 @@ function SignupForm() {
           </div>
         ) : null}
         {error ? <div className="error">{error}</div> : null}
-        <button className="btn primary block" disabled={busy}>{busy ? "Creating…" : "Create account"}</button>
+        <button className="btn primary block" disabled={busy}>{busy ? "Creating…" : futureIntent && role === "customer" ? "Join for free" : "Create account"}</button>
       </form>
       <p className="footer-note">Already have an account? <Link href="/login"><strong>Log in</strong></Link></p>
       <p className="footer-note"><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></p>

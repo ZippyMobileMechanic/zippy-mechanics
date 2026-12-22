@@ -29,6 +29,13 @@ export async function GET() {
       "(select count(*) from jobs j where j.customer_id = i.user_id)::int as jobs " +
       "from insurer_profiles i join users u on u.id = i.user_id order by i.company_name",
   );
+  const customers = await sql(
+    `select u.id, u.name, u.email, u.phone, u.created_at, u.joined_for_future,
+            (select count(*) from jobs j where j.customer_id = u.id)::int as jobs,
+            exists (select 1 from customer_subscriptions cs where cs.user_id = u.id) as has_subscription
+     from users u where u.role = 'customer'
+     order by u.created_at desc`,
+  );
   const jobs = await listJobsFor(user);
-  return Response.json({ mechanics, fleets, insurers, jobs });
+  return Response.json({ mechanics, fleets, insurers, customers, jobs });
 }
