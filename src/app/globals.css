@@ -1181,3 +1181,104 @@ hr,.map {
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+
+
+/* Home page Illinois map with gold ping dots (decorative illustration). */
+.illinois-section {
+  text-align: center;
+}
+
+.illinois-map-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.illinois-map {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  overflow: visible;
+}
+
+@media (min-width: 720px) {
+  .illinois-map {
+    max-width: 360px;
+  }
+}
+
+.illinois-shape-glow {
+  fill: none;
+  stroke: rgba(212, 175, 55, 0.35);
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+
+.illinois-shape {
+  fill: url(#illinois-fill);
+  stroke: url(#illinois-stroke);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.illinois-ping .ping-core {
+  fill: #f5d76e;
+  stroke: #0a0a0a;
+  stroke-width: 0.8;
+  animation: ping-blink 3s ease-in-out infinite;
+}
+
+.illinois-ping .ping-halo {
+  fill: rgba(245, 215, 110, 0.22);
+  animation: ping-blink 3s ease-in-out infinite;
+}
+
+.illinois-ping .ping-ring {
+  fill: none;
+  stroke: #f5d76e;
+  stroke-width: 1.4;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: ping-radar 3s ease-out infinite;
+}
+
+@keyframes ping-radar {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  70% {
+    opacity: 0.25;
+  }
+  100% {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+
+@keyframes ping-blink {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .illinois-ping .ping-ring,
+  .illinois-ping .ping-core,
+  .illinois-ping .ping-halo {
+    animation: none;
+  }
+  .illinois-ping .ping-ring {
+    opacity: 0.45;
+    transform: scale(1.8);
+  }
+  .illinois-ping .ping-ring-2 {
+    display: none;
+  }
+}

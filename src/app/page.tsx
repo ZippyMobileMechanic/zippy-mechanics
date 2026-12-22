@@ -4,6 +4,7 @@ import { PlanChoices } from "@/components/PlanChoices";
 import { DealershipChoices } from "@/components/DealershipChoices";
 import { Mascot } from "@/components/Mascot";
 import { CommonServices } from "@/components/CommonServices";
+import { IllinoisMap } from "@/components/IllinoisMap";
 import { MechanicBonusOffer } from "@/components/MechanicBonusOffer";
 import { money } from "@/lib/pricing";
 import { roadsidePriceCents } from "@/lib/roadside";
@@ -105,14 +106,7 @@ export default function LandingPage() {
         <CommonServices />
       </section>
 
-      <section className="card stack" style={{ marginTop: 22 }}>
-        <h2>Built for Illinois</h2>
-        <p className="muted">
-          Search a town anywhere in Illinois, from Chicago and Rockford to Peoria, Springfield,
-          Champaign, and Carbondale. Mechanics on Zippy are independent contractors, not employees.
-        </p>
-        <p className="muted">Pay with a card, Zelle, or Cash App. This preview records the payment and does not move real money.</p>
-      </section>
+      <IllinoisMap />
 
       <p className="footer-note">Zippy Mechanics · Mobile repair across Illinois</p>
       <p className="footer-note"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
