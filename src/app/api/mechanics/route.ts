@@ -1,5 +1,5 @@
 import { currentUser } from "@/lib/auth";
-import { SERVICE_BY_ID, type ServiceId } from "@/lib/catalog";
+import { OPEN_SERVICES, SERVICE_BY_ID, type ServiceId } from "@/lib/catalog";
 import { sql } from "@/lib/db";
 import { milesBetween } from "@/lib/geo";
 import { coverLabor, quoteJob } from "@/lib/pricing";
@@ -79,7 +79,7 @@ export async function GET(request: Request) {
       };
     })
     .filter((mechanic) => mechanic.miles <= mechanic.radius)
-    .filter((mechanic) => wanted === "other" || mechanic.skills.includes(wanted) || mechanic.skills.includes("other"))
+    .filter((mechanic) => wanted === "other" || OPEN_SERVICES.includes(wanted) || mechanic.skills.includes(wanted) || mechanic.skills.includes("other"))
     .sort((a, b) => a.miles - b.miles);
 
   return Response.json({

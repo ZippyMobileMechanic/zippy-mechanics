@@ -3,8 +3,8 @@ import { Brand } from "@/components/Brand";
 import { PlanChoices } from "@/components/PlanChoices";
 import { DealershipChoices } from "@/components/DealershipChoices";
 import { Mascot } from "@/components/Mascot";
+import { CommonServices } from "@/components/CommonServices";
 import { MechanicBonusOffer } from "@/components/MechanicBonusOffer";
-import { SERVICES } from "@/lib/catalog";
 import { money } from "@/lib/pricing";
 import { roadsidePriceCents } from "@/lib/roadside";
 import { inspectionPriceCents } from "@/lib/inspection";
@@ -102,11 +102,7 @@ export default function LandingPage() {
 
       <section className="stack" style={{ marginTop: 22 }}>
         <h2>Common services</h2>
-        <div className="chips">
-          {SERVICES.filter((service) => service.id !== "other").map((service) => (
-            <span className="chip" key={service.id}>{service.label}</span>
-          ))}
-        </div>
+        <CommonServices />
       </section>
 
       <section className="card stack" style={{ marginTop: 22 }}>

@@ -7,6 +7,13 @@ export type ServiceId =
   | "check_engine"
   | "cooling"
   | "multipoint"
+  | "oil_leak"
+  | "suspension"
+  | "alternator_starter"
+  | "transmission"
+  | "exhaust"
+  | "engine_rebuild"
+  | "transmission_rebuild"
   | "other";
 
 export type Service = {
@@ -26,6 +33,15 @@ export const SERVICES: Service[] = [
   { id: "check_engine", label: "Check engine", blurb: "Read the light and explain the next step.", laborHours: 1.1, partsCents: 0 },
   { id: "cooling", label: "Overheating", blurb: "Coolant, leaks, and cooling-system checks.", laborHours: 1.5, partsCents: 6200 },
   { id: "multipoint", label: "Routine service multi-point inspection", blurb: "A routine check of fluids, brakes, tires, battery, lights, and belts.", laborHours: 0.6, partsCents: 0 },
+  // Added for the home page Common Services list. Priced exactly like "Something else":
+  // the mechanic's hourly rate for 1 labor hour plus travel, no parts estimate (final price is quoted by the mechanic).
+  { id: "oil_leak", label: "Oil leaks", blurb: "Find and fix an oil leak.", laborHours: 1, partsCents: 0 },
+  { id: "suspension", label: "Suspension", blurb: "Shocks, struts, control arms, and other suspension work.", laborHours: 1, partsCents: 0 },
+  { id: "alternator_starter", label: "Alternators/starters", blurb: "Charging or starting problems, alternator or starter replacement.", laborHours: 1, partsCents: 0 },
+  { id: "transmission", label: "Transmissions", blurb: "Transmission diagnosis, fluid, or repair.", laborHours: 1, partsCents: 0 },
+  { id: "exhaust", label: "Exhaust/emissions systems", blurb: "Exhaust leaks, mufflers, catalytic converters, and emissions problems.", laborHours: 1, partsCents: 0 },
+  { id: "engine_rebuild", label: "Engine rebuild", blurb: "Engine rebuild or major engine repair.", laborHours: 1, partsCents: 0 },
+  { id: "transmission_rebuild", label: "Transmission rebuild", blurb: "Transmission rebuild or major transmission repair.", laborHours: 1, partsCents: 0 },
   { id: "other", label: "Something else", blurb: "Describe it and a nearby mechanic will quote it.", laborHours: 1, partsCents: 0 },
 ];
 
@@ -143,3 +159,21 @@ export const STATUS_LABEL: Record<string, string> = {
 };
 
 export const TRACK_STEPS = ["requested", "accepted", "en_route", "in_progress", "completed"] as const;
+
+/**
+ * Services that no mechanic lists as a skill yet (added with the home page Common Services list).
+ * Any nearby approved mechanic can take them, the same way "Something else" works.
+ */
+export const OPEN_SERVICES: readonly string[] = [
+  "oil_leak",
+  "suspension",
+  "alternator_starter",
+  "transmission",
+  "exhaust",
+  "engine_rebuild",
+  "transmission_rebuild",
+];
+
+export function isServiceId(value: string): value is ServiceId {
+  return Object.prototype.hasOwnProperty.call(SERVICE_BY_ID, value);
+}

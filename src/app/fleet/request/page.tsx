@@ -6,7 +6,7 @@ import { AppNav } from "@/components/AppNav";
 import { Brand } from "@/components/Brand";
 import { MapView } from "@/components/MapView";
 import { TownPicker } from "@/components/TownPicker";
-import { findTown, SERVICES, TOWNS } from "@/lib/catalog";
+import { OPEN_SERVICES, findTown, SERVICES, TOWNS } from "@/lib/catalog";
 import { api, money, when } from "@/lib/client";
 import { formatMiles } from "@/lib/geo";
 import { currentPosition, nearestTown } from "@/lib/native";
@@ -124,7 +124,7 @@ function FleetRequest() {
       const data = await api<{ mechanics: Mechanic[] }>("/api/mechanics?lat=" + place.lat + "&lng=" + place.lng + "&service=other");
       const services = [...new Set(items.map((item) => item.serviceType))];
       setMechanics(data.mechanics.filter((mechanic) =>
-        services.every((service) => service === "other" || mechanic.skills.includes(service) || mechanic.skills.includes("other")),
+        services.every((service) => service === "other" || OPEN_SERVICES.includes(service) || mechanic.skills.includes(service) || mechanic.skills.includes("other")),
       ));
       setStep(2);
     } catch (err) {

@@ -2,10 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { Mascot } from "@/components/Mascot";
 import { Brand } from "@/components/Brand";
 import { api, homeFor } from "@/lib/client";
+
+/** Only allow same-site customer paths such as /customer/book?service=engine_rebuild. */
+function safeNext(value: string | null): string | null {
+  if (!value || !value.startsWith("/customer") || value.startsWith("//") || value.includes("\\")) return null;
+  return value;
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -13,6 +19,11 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [signupHref, setSignupHref] = useState("/signup");
+  useEffect(() => {
+    const next = safeNext(new URLSearchParams(window.location.search).get("next"));
+    if (next) setSignupHref("/signup?role=customer&next=" + encodeURIComponent(next));
+  }, []);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -23,7 +34,8 @@ export default function LoginPage() {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
-      router.push(homeFor(result.role));
+      const next = safeNext(new URLSearchParams(window.location.search).get("next"));
+      router.push(result.role === "customer" && next ? next : homeFor(result.role));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not log in.");
     } finally {
@@ -43,7 +55,7 @@ export default function LoginPage() {
         {error ? <div className="error">{error}</div> : null}
         <button className="btn primary block" disabled={busy}>{busy ? "Signing in…" : "Log in"}</button>
       </form>
-      <p className="footer-note">New here? <Link href="/signup"><strong>Create an account</strong></Link></p>
+      <p className="footer-note">New here? <Link href={signupHref}><strong>Create an account</strong></Link></p>
       <p className="footer-note"><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></p>
       <div className="notice" style={{ marginTop: 16 }}>
         Demo accounts for trying the marketplace. These are not real customers, mechanics, or dealerships.<br />

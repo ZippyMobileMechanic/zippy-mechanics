@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AppNav } from "@/components/AppNav";
 import { Brand } from "@/components/Brand";
 import { MapView } from "@/components/MapView";
-import { findTown, SERVICES, TOWNS } from "@/lib/catalog";
+import { OPEN_SERVICES, findTown, SERVICES, TOWNS } from "@/lib/catalog";
 import { api, money, when } from "@/lib/client";
 import { TownPicker } from "@/components/TownPicker";
 import { formatMiles } from "@/lib/geo";
@@ -139,7 +139,7 @@ export default function DealershipRequestPage() {
       const data = await api<{ mechanics: Mechanic[] }>("/api/mechanics?lat=" + place.lat + "&lng=" + place.lng + "&service=other");
       const services = [...new Set(vehicles.map((v) => v.serviceType))];
       setMechanics(data.mechanics.filter((mechanic) =>
-        services.every((service) => service === "other" || mechanic.skills.includes(service) || mechanic.skills.includes("other")),
+        services.every((service) => service === "other" || OPEN_SERVICES.includes(service) || mechanic.skills.includes(service) || mechanic.skills.includes("other")),
       ));
       setStep(2);
     } catch (err) {

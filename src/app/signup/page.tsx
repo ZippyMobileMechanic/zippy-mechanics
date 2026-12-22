@@ -50,6 +50,11 @@ function SignupForm() {
         return;
       }
       if (role === "customer") {
+        const next = params.get("next") ?? "";
+        if (next.startsWith("/customer") && !next.startsWith("//")) {
+          router.push(next);
+          return;
+        }
         router.push(plan === "monthly" ? "/customer/membership" : "/customer/book");
         return;
       }

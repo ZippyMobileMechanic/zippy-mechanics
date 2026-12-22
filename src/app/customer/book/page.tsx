@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AppNav } from "@/components/AppNav";
 import { Brand } from "@/components/Brand";
 import { MapView } from "@/components/MapView";
-import { findTown, SERVICES, TOWNS } from "@/lib/catalog";
+import { findTown, isServiceId, SERVICE_BY_ID, SERVICES, TOWNS, type ServiceId } from "@/lib/catalog";
 import { PLAN_DISCLAIMER } from "@/lib/plan-copy";
 import { api, money, when } from "@/lib/client";
 import { TownPicker } from "@/components/TownPicker";
@@ -75,8 +75,15 @@ export default function BookPage() {
     void (async () => {
       const me = await api<{ user: { role: string } | null }>("/api/me");
       if (!me.user || me.user.role !== "customer") {
-        router.replace("/login");
+        // Keep the requested service (for example from a home page Common Services tile) through log in.
+        const here = window.location.pathname + window.location.search;
+        router.replace(here.includes("service=") ? "/login?next=" + encodeURIComponent(here) : "/login");
         return;
+      }
+      const wantedService = new URLSearchParams(window.location.search).get("service") ?? "";
+      if (isServiceId(wantedService) && !new URLSearchParams(window.location.search).get("reward")) {
+        setService(wantedService);
+        setProblem(SERVICE_BY_ID[wantedService as ServiceId].blurb);
       }
       const wanted = new URLSearchParams(window.location.search).get("reward");
       if (wanted === "oil_change" || wanted === "multipoint") {
