@@ -50,8 +50,10 @@ export function DealershipChoices({
         <span className="plan-badge">Staffing</span>
         <h3>Hire a Full-Time Mechanic</h3>
         <ul>
+          <li>$1,000 per month Zippy service fee</li>
+          <li>Technician wage of at least $50 per hour for each technician</li>
+          <li>Minimum 2 technicians for hire</li>
           <li>Tell us your schedule, start date, and skills needed</li>
-          <li>We&apos;ll match you with a qualified mechanic and follow up with a quote</li>
         </ul>
         <Link className="btn secondary block" href={hire}>Request a full-time hire</Link>
       </div>

@@ -8,6 +8,7 @@ import { milesBetween } from "@/lib/geo";
 import { coverLabor, quoteJob } from "@/lib/pricing";
 import { applyJobSplit } from "@/lib/split";
 import { activeSubscription } from "@/lib/subscription";
+import { planLaborRemainingCents } from "@/lib/plan-allowance";
 
 export async function GET() {
   const user = await requireUser();
@@ -89,8 +90,8 @@ export async function POST(request: Request) {
     mechanicLng: Number(mechanic.lng),
     payoutPercent: Number(mechanic.payout_percent ?? 75),
   });
-  const laborCovered = user.role === "customer" && Boolean(await activeSubscription(user.id));
-  const quote = laborCovered ? coverLabor(baseQuote) : baseQuote;
+  const subscription = user.role === "customer" ? await activeSubscription(user.id) : null;
+  const quote = subscription ? coverLabor(baseQuote, await planLaborRemainingCents(user.id, subscription)) : baseQuote;
 
   let dealershipName = "";
   if (user.role === "dealership") {

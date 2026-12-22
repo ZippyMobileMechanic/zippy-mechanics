@@ -130,7 +130,10 @@ export default function CustomerJobPage() {
         <div className="split">
           <div className="spread"><span>Labor</span><span>{money(job.quote_labor_cents)}</span></div>
           {job.labor_covered_cents ? (
-            <div className="spread"><span>Membership covers labor</span><span>-{money(job.labor_covered_cents)}</span></div>
+            <div className="spread"><span>Monthly Plan covers labor (up to $500/month)</span><span>-{money(job.labor_covered_cents)}</span></div>
+          ) : null}
+          {job.labor_covered_cents > 0 && job.labor_covered_cents < job.quote_labor_cents ? (
+            <div className="muted">Your Monthly Plan covered {money(job.labor_covered_cents)} of the {money(job.quote_labor_cents)} labor. The remaining {money(job.quote_labor_cents - job.labor_covered_cents)} of labor is above this month&apos;s $500 plan allowance and is included in the total due.</div>
           ) : null}
           <div className="spread"><span>Total due</span><strong>{money(job.quote_total_cents)}</strong></div>
           <div className="spread"><span>Mechanic payout</span><span>{money(job.mechanic_payout_cents)}</span></div>

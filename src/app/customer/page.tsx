@@ -70,7 +70,7 @@ export default function CustomerHome() {
       <Link className="btn secondary block" href="/account" style={{ marginTop: 12 }}>Account and deletion</Link>
       <section id="plans" style={{ marginTop: 16 }}>
         <h2 style={{ marginBottom: 4 }}>Your plan</h2>
-        {planEnds ? <p className="muted" style={{ marginTop: 0 }}>Monthly Plan active: labor is covered through {when(planEnds)}. Travel and parts are still due on each visit.</p> : null}
+        {planEnds ? <p className="muted" style={{ marginTop: 0 }}>Monthly Plan active through {when(planEnds)}. It covers up to $500 of labor per month; you pay any labor above $500 that month. Travel and parts are extra on each visit.</p> : null}
         <PlanChoices
           monthlyHref="/customer/membership"
           payPerRepairHref="/customer/book"

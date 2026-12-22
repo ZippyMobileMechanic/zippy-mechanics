@@ -9,7 +9,7 @@ export async function GET() {
   if (isResponse(user)) return user;
   const requests = await sql(
     "select h.id, h.dealership_id, h.dealership_name, h.location, h.contact_name, h.contact_email, h.contact_phone, h.schedule, h.start_date::text as start_date, " +
-      "h.mechanics_needed, h.skills, h.pay_range, h.notes, h.status, h.created_at, h.updated_at, u.email as account_email " +
+      "h.mechanics_needed, h.skills, h.pay_range, h.hourly_wage::float8 as hourly_wage, h.hours_per_week::float8 as hours_per_week, h.service_fee_cents, h.notes, h.status, h.created_at, h.updated_at, u.email as account_email " +
       "from dealership_hire_requests h join users u on u.id = h.dealership_id " +
       "order by case h.status when 'new' then 0 when 'contacted' then 1 when 'matched' then 2 else 3 end, h.created_at desc",
   );

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import { PLAN_DISCLAIMER } from "@/lib/plan-copy";
 
 /**
  * Two customer plan choices, side by side on wide screens and stacked on phones.
@@ -46,9 +47,11 @@ export function PlanChoices({
         <span className="plan-badge">Best value</span>
         <h3>Monthly Plan – $199/month</h3>
         <ul>
-          <li>Labor covered on every repair</li>
-          <li>Travel and parts are still billed on each visit</li>
+          <li>Covers up to $500 of labor per month</li>
+          <li>You pay any labor above $500 that month</li>
+          <li>Travel and parts are extra</li>
         </ul>
+        <p className="muted plan-disclaimer" style={{ fontSize: 13, margin: "0 0 10px" }}>{PLAN_DISCLAIMER}</p>
         <Link className="btn primary block" href={monthly}>
           {monthlyActive ? "View my Monthly Plan" : "Choose Monthly Plan"}
         </Link>

@@ -4,6 +4,7 @@ import { sql } from "@/lib/db";
 import { milesBetween } from "@/lib/geo";
 import { coverLabor, quoteJob } from "@/lib/pricing";
 import { activeSubscription } from "@/lib/subscription";
+import { PLAN_LABOR_ALLOWANCE_CENTS, planLaborRemainingCents, planLaborUsedCents } from "@/lib/plan-allowance";
 
 type Profile = {
   user_id: string;
@@ -33,7 +34,10 @@ export async function GET(request: Request) {
   }
   const wanted = (SERVICE_BY_ID[service as ServiceId] ? service : "other") as string;
   const user = await currentUser();
-  const laborCovered = user?.role === "customer" ? Boolean(await activeSubscription(user.id)) : false;
+  const subscription = user?.role === "customer" ? await activeSubscription(user.id) : null;
+  const laborCovered = Boolean(subscription);
+  const planRemainingCents = subscription && user ? await planLaborRemainingCents(user.id, subscription) : 0;
+  const planUsedCents = subscription && user ? await planLaborUsedCents(user.id, subscription) : 0;
   const rows = await sql<Profile>(
     `select user_id, display_name, bio, city, lat, lng, service_radius_miles, hourly_rate_cents,
             skills, certifications, rating_avg, rating_count, jobs_completed, vehicle, payout_percent
@@ -54,7 +58,7 @@ export async function GET(request: Request) {
         mechanicLng: Number(row.lng),
         payoutPercent: Number(row.payout_percent ?? 75),
       });
-      const quote = laborCovered ? coverLabor(baseQuote) : baseQuote;
+      const quote = laborCovered ? coverLabor(baseQuote, planRemainingCents) : baseQuote;
       return {
         id: row.user_id,
         name: row.display_name,
@@ -78,5 +82,10 @@ export async function GET(request: Request) {
     .filter((mechanic) => wanted === "other" || mechanic.skills.includes(wanted) || mechanic.skills.includes("other"))
     .sort((a, b) => a.miles - b.miles);
 
-  return Response.json({ mechanics });
+  return Response.json({
+    mechanics,
+    plan: laborCovered
+      ? { active: true, allowanceCents: PLAN_LABOR_ALLOWANCE_CENTS, usedCents: planUsedCents, remainingCents: planRemainingCents }
+      : { active: false },
+  });
 }

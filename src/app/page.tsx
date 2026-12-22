@@ -53,7 +53,7 @@ export default function LandingPage() {
           <div className="card" id="for-dealerships">
             <span className="pill ink">For dealerships</span>
             <h2>Mechanics for your lot</h2>
-            <p className="muted">Book a mobile mechanic for vehicles on the lot, or ask Zippy to find a full-time mechanic for your dealership.</p>
+            <p className="muted">Book a mobile mechanic for vehicles on the lot, or hire full-time technicians: a $1,000 per month Zippy service fee plus at least $50 per hour for each technician, minimum 2 technicians.</p>
             <DealershipChoices />
           </div>
           <Link className="card" href="/signup?role=fleet">

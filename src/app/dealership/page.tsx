@@ -19,6 +19,9 @@ type HireRequest = {
   mechanics_needed: number;
   skills: string;
   pay_range: string;
+  hourly_wage?: number | null;
+  hours_per_week?: number | null;
+  service_fee_cents?: number | null;
   status: "new" | "contacted" | "matched" | "closed";
   created_at: string;
 };
@@ -102,8 +105,9 @@ export default function DealershipHome() {
             <div className="muted">Schedule: {hire.schedule}</div>
             {hire.start_date ? <div className="muted">Start date: {hire.start_date}</div> : null}
             {hire.skills ? <div className="muted">Skills: {hire.skills}</div> : null}
-            {hire.pay_range ? <div className="muted">Pay offered: {hire.pay_range}</div> : null}
-            <div className="muted">Sent {when(hire.created_at)}. We&apos;ll match you with a qualified mechanic and follow up with a quote.</div>
+            <div className="muted">Zippy service fee: ${((hire.service_fee_cents ?? 100000) / 100).toLocaleString("en-US")}/month{hire.hourly_wage ? ` · Wage: $${Number(hire.hourly_wage).toFixed(2)}/hour per technician` : ""}{hire.hours_per_week ? ` · ${Number(hire.hours_per_week)} hrs/week` : ""}</div>
+            {hire.pay_range && !hire.hourly_wage ? <div className="muted">Pay offered: {hire.pay_range}</div> : null}
+            <div className="muted">Sent {when(hire.created_at)}. We&apos;ll match you with qualified technicians and follow up to confirm the details.</div>
           </div>
         ))}
       </section>

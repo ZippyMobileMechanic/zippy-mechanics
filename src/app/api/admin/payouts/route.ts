@@ -2,6 +2,7 @@ import { isResponse, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { CONFIRMED_PAYMENT_STATUSES, platformFeePercent } from "@/lib/fees";
 import { confirmedPaidJobs, payoutState } from "@/lib/payouts";
+import { HIRE_SERVICE_FEE_CENTS } from "@/lib/dealership-hire";
 
 export async function GET() {
   const user = await requireUser(["admin"]);
@@ -37,7 +38,21 @@ export async function GET() {
   const mechanics = [...byMechanic.values()].sort(
     (a, b) => b.owedCents - a.owedCents || a.mechanicName.localeCompare(b.mechanicName),
   );
+  // Dealership full-time hires: the $1,000/month Zippy service fee is the owner's platform fee.
+  // Requests marked "matched" count as active hires; technician wages carry no Zippy percentage.
+  const hireRows = await sql<{ active: number; open: number }>(
+    "select count(*) filter (where status = 'matched')::int as active, count(*) filter (where status in ('new', 'contacted'))::int as open from dealership_hire_requests",
+  );
+  const activeHires = hireRows[0]?.active ?? 0;
+  const openHires = hireRows[0]?.open ?? 0;
   return Response.json({
+    dealershipHire: {
+      serviceFeeCents: HIRE_SERVICE_FEE_CENTS,
+      activeHires,
+      openHires,
+      monthlyOwnerFeeCents: activeHires * HIRE_SERVICE_FEE_CENTS,
+      pendingMonthlyOwnerFeeCents: openHires * HIRE_SERVICE_FEE_CENTS,
+    },
     platformFeePercent: platformFeePercent(),
     totalOwedCents: mechanics.reduce((sum, m) => sum + m.owedCents, 0),
     totalPaidOutCents: mechanics.reduce((sum, m) => sum + m.paidOutCents, 0),

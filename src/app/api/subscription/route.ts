@@ -2,6 +2,7 @@ import { isResponse, requireUser } from "@/lib/auth";
 import { SUBSCRIPTION_PRICE_CENTS } from "@/lib/pricing";
 import { activeSubscription, startSubscription } from "@/lib/subscription";
 import { walletRecipient } from "@/lib/payments";
+import { PLAN_LABOR_ALLOWANCE_CENTS, planLaborRemainingCents, planLaborUsedCents } from "@/lib/plan-allowance";
 
 export async function GET() {
   const user = await requireUser(["customer"]);
@@ -10,6 +11,13 @@ export async function GET() {
   return Response.json({
     priceCents: SUBSCRIPTION_PRICE_CENTS,
     subscription,
+    planAllowance: subscription
+      ? {
+          allowanceCents: PLAN_LABOR_ALLOWANCE_CENTS,
+          usedCents: await planLaborUsedCents(user.id, subscription),
+          remainingCents: await planLaborRemainingCents(user.id, subscription),
+        }
+      : null,
     zelleRecipient: walletRecipient("zelle"),
     cashAppCashtag: walletRecipient("cashapp"),
   });

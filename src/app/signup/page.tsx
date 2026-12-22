@@ -84,7 +84,7 @@ function SignupForm() {
               <input type="radio" name="dealerOption" value="hire" checked={dealerOption === "hire"} onChange={() => setDealerOption("hire")} />
               <span>
                 <strong>Hire a Full-Time Mechanic</strong>
-                <small>We&apos;ll match you with a qualified mechanic and follow up with a quote.</small>
+                <small>$1,000 per month Zippy service fee, plus at least $50 per hour for each technician. Minimum 2 technicians.</small>
               </span>
             </label>
           </fieldset>
@@ -121,7 +121,7 @@ function SignupForm() {
               <input type="radio" name="plan" value="monthly" checked={plan === "monthly"} onChange={() => setPlan("monthly")} />
               <span>
                 <strong>Monthly Plan – $199/month · Best value</strong>
-                <small>Labor covered on every repair. Travel and parts are still billed. Next you&apos;ll go to the membership checkout.</small>
+                <small>Covers up to $500 of labor per month. You pay any labor above $500 that month. Travel and parts are extra. Next you&apos;ll go to the membership checkout.</small>
               </span>
             </label>
           </fieldset>

@@ -52,23 +52,28 @@ export function quoteJob(input: {
   };
 }
 
-/** Customers on the monthly plan pay travel and parts. Labor stays in the mechanic payout. */
-export function coverLabor(quote: Quote): Quote {
+/**
+ * Customers on the monthly plan: the plan covers labor up to the remaining monthly $500 allowance.
+ * The customer pays any labor above the allowance. Travel and parts are always extra.
+ * Labor stays in the mechanic payout either way.
+ */
+export function coverLabor(quote: Quote, allowanceRemainingCents: number = quote.laborCents): Quote {
+  const covered = Math.max(0, Math.min(quote.laborCents, Math.round(allowanceRemainingCents)));
   const fullTotal = quote.laborCents + quote.travelCents + quote.partsCents;
   // Keep the same mechanic share that quoteJob used for this quote.
   const share = 100 - quote.platformFeePercent;
   const split = splitJob({
     laborCents: quote.laborCents,
     travelCents: quote.travelCents,
-    laborCoveredCents: quote.laborCents,
+    laborCoveredCents: covered,
     passThroughPartsCents: quote.partsCents,
     payoutPercent: share,
   });
   return {
     ...quote,
-    laborCoveredCents: quote.laborCents,
-    customerLaborCents: 0,
-    totalCents: quote.travelCents + quote.partsCents,
+    laborCoveredCents: covered,
+    customerLaborCents: quote.laborCents - covered,
+    totalCents: quote.laborCents - covered + quote.travelCents + quote.partsCents,
     platformFeeCents: split.platformFeeCents,
     mechanicPayoutCents: split.mechanicPayoutCents,
   };

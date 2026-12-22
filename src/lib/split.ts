@@ -18,9 +18,9 @@ export function splitJob(input: {
   payoutPercent: number;
 }): Split {
   const labor = Math.max(0, input.laborCents);
-  const covered = Math.max(0, input.laborCoveredCents ?? 0);
-  // When membership covers labor, quote_labor_cents still holds the labor amount and labor_covered_cents equals it.
-  const feeBase = labor + Math.max(0, input.travelCents) + (covered > 0 && covered !== labor ? covered : 0);
+  // quote_labor_cents always holds the full labor amount; labor_covered_cents is the part the plan covers
+  // (all of it, or part of it when the monthly $500 allowance runs out). The job value is labor + travel.
+  const feeBase = labor + Math.max(0, input.travelCents);
   const pct = Number.isFinite(input.payoutPercent) ? Math.min(100, Math.max(0, input.payoutPercent)) : DEFAULT_PAYOUT_PERCENT;
   const mechanicShare = Math.round((feeBase * pct) / 100);
   const parts = Math.max(0, input.passThroughPartsCents);

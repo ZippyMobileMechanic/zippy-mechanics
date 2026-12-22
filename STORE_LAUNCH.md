@@ -94,11 +94,12 @@ WHAT YOU CAN DO WITH ZIPPY
 - Emergency roadside: flat $149 help for a spare tire change, jump start, battery replacement, or gas delivery, with 5 gallons of gas included free. A new battery is charged separately at its price. No account needed.
 - Fleet owners: keep your vehicles on file and request service for several vehicles at once from a fleet desk.
 - Dealerships: request a mechanic for stock vehicles and track each lot visit.
+- Dealerships hiring full-time technicians: $1,000 per month Zippy service fee plus at least $50 per hour for each technician, minimum 2 technicians.
 - Insurance companies: request claim photo inspections. A mechanic photographs the vehicle, and you get the photos and a downloadable report.
 - Mechanics: join as an independent 1099 contractor and set your own rate, hours, and service area.
 - Dealership techs: already a mechanic at a dealership? Apply to pick up side jobs on your evenings, weekends, or days off.
 
-Drivers can add a $199 monthly plan that covers labor. Travel and parts stay on the visit quote.
+Drivers can add a $199 monthly plan that covers up to $500 of labor per month. The customer pays any labor above $500 that month. Travel and parts are extra.
 
 Pay by Zelle or Cash App from the payment screen.
 

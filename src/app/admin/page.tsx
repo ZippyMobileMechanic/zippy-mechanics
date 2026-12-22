@@ -63,6 +63,7 @@ type PayoutMechanic = {
 };
 
 type Payouts = {
+  dealershipHire?: { serviceFeeCents: number; activeHires: number; openHires: number; monthlyOwnerFeeCents: number; pendingMonthlyOwnerFeeCents: number };
   platformFeePercent: number;
   totalOwedCents: number;
   totalPaidOutCents: number;
@@ -125,6 +126,9 @@ type AdminHire = {
   mechanics_needed: number;
   skills: string;
   pay_range: string;
+  hourly_wage?: number | null;
+  hours_per_week?: number | null;
+  service_fee_cents?: number | null;
   notes: string;
   status: "new" | "contacted" | "matched" | "closed";
   created_at: string;
@@ -354,7 +358,7 @@ export default function AdminPage() {
 
       <section className="stack" style={{ marginTop: 18 }} id="hire-requests">
         <h2>Full-time hire requests</h2>
-        <p className="muted">Dealerships asking Zippy to find a full-time mechanic. There is no online price; follow up with a quote.</p>
+        <p className="muted">Dealerships hiring full-time technicians: $1,000/month Zippy service fee (your platform fee) plus at least $50/hour per technician, minimum 2 technicians. Mark a request Matched once the technicians are placed; matched requests count toward your monthly dealership service fees in Payouts.</p>
         {hires.length === 0 ? <EmptyState>No full-time hire requests yet.</EmptyState> : null}
         {hires.map((hire) => (
           <div className="card stack" key={hire.id}>
@@ -365,7 +369,12 @@ export default function AdminPage() {
             <div className="muted">{hire.location}</div>
             <div className="muted">Contact: {hire.contact_name}{[hire.contact_email, hire.contact_phone].filter(Boolean).map((v) => " · " + v).join("")}</div>
             <div className="muted">Account: {hire.account_email}</div>
-            <div className="muted">Mechanics needed: {hire.mechanics_needed}</div>
+            <div className="muted">Technicians needed: {hire.mechanics_needed}</div>
+            <div className="muted">
+              Zippy service fee: ${((hire.service_fee_cents ?? 100000) / 100).toLocaleString("en-US")}/month
+              {hire.hourly_wage ? ` · Wage: $${Number(hire.hourly_wage).toFixed(2)}/hour per technician` : ""}
+              {hire.hours_per_week ? ` · ${Number(hire.hours_per_week)} hrs/week` : ""}
+            </div>
             <div className="muted">Schedule: {hire.schedule}</div>
             {hire.start_date ? <div className="muted">Start date: {hire.start_date}</div> : null}
             {hire.skills ? <div className="muted">Skills and certifications: {hire.skills}</div> : null}
@@ -391,6 +400,19 @@ export default function AdminPage() {
           <div className="card stack">
             <div className="spread"><strong>Total owed to mechanics</strong><strong>{money(payouts.totalOwedCents)}</strong></div>
             <div className="spread"><span>Already paid out</span><span>{money(payouts.totalPaidOutCents)}</span></div>
+          </div>
+        ) : null}
+        {payouts?.dealershipHire ? (
+          <div className="card stack">
+            <div className="spread">
+              <strong>Dealership full-time hire service fees (owner)</strong>
+              <strong>{money(payouts.dealershipHire.monthlyOwnerFeeCents)}/month</strong>
+            </div>
+            <div className="muted">
+              {money(payouts.dealershipHire.serviceFeeCents)}/month per matched hire request · {payouts.dealershipHire.activeHires} matched
+              · {payouts.dealershipHire.openHires} open (new or contacted), {money(payouts.dealershipHire.pendingMonthlyOwnerFeeCents)}/month if matched.
+              Technician wages are paid to the technicians with no Zippy percentage.
+            </div>
           </div>
         ) : null}
         {payouts && payouts.mechanics.length === 0 ? <EmptyState>No confirmed-paid jobs yet.</EmptyState> : null}

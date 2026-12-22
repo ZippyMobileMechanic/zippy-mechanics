@@ -6,6 +6,7 @@ import { AppNav } from "@/components/AppNav";
 import { Brand } from "@/components/Brand";
 import { MapView } from "@/components/MapView";
 import { findTown, SERVICES, TOWNS } from "@/lib/catalog";
+import { PLAN_DISCLAIMER } from "@/lib/plan-copy";
 import { api, money, when } from "@/lib/client";
 import { TownPicker } from "@/components/TownPicker";
 import { formatMiles } from "@/lib/geo";
@@ -52,6 +53,7 @@ export default function BookPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [laborCovered, setLaborCovered] = useState(false);
+  const [planRemaining, setPlanRemaining] = useState<number | null>(null);
 
   const place = findTown(town) ?? TOWNS.find((item) => item.name === "Libertyville") ?? TOWNS[0];
   const pins = useMemo(
@@ -69,8 +71,9 @@ export default function BookPage() {
         router.replace("/login");
         return;
       }
-      const plan = await api<{ subscription: { ends_at: string } | null }>("/api/subscription");
+      const plan = await api<{ subscription: { ends_at: string } | null; planAllowance?: { remainingCents: number } | null }>("/api/subscription");
       setLaborCovered(Boolean(plan.subscription));
+      setPlanRemaining(plan.planAllowance ? plan.planAllowance.remainingCents : null);
     })().catch(() => router.replace("/login"));
   }, [router]);
 
@@ -145,7 +148,12 @@ export default function BookPage() {
     <main className="shell">
       <Brand href="/customer" />
       <h1 style={{ marginTop: 16 }}>{step === 1 ? "What does the car need?" : step === 2 ? "Nearby mechanics" : "Confirm the visit"}</h1>
-      {laborCovered ? <div className="notice">Your membership covers labor. Quotes below are travel and parts only.</div> : null}
+      {laborCovered ? (
+        <div className="notice">
+          {PLAN_DISCLAIMER}
+          {planRemaining !== null ? ` Plan labor left this month: ${money(planRemaining)}.` : ""}
+        </div>
+      ) : null}
       {error ? <div className="error">{error}</div> : null}
 
       {step === 1 ? (
@@ -215,7 +223,7 @@ export default function BookPage() {
           <div className="card split">
             <div className="spread"><span>Labor</span><span>{money(picked.quote.laborCents)}</span></div>
             {picked.quote.laborCoveredCents ? (
-              <div className="spread"><span>Membership covers labor</span><span>-{money(picked.quote.laborCoveredCents)}</span></div>
+              <div className="spread"><span>Monthly Plan covers labor (up to $500/month)</span><span>-{money(picked.quote.laborCoveredCents)}</span></div>
             ) : null}
             <div className="spread"><span>Travel</span><span>{money(picked.quote.travelCents)}</span></div>
             <div className="spread"><span>Parts estimate</span><span>{money(picked.quote.partsCents)}</span></div>

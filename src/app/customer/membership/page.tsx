@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { AppNav } from "@/components/AppNav";
 import { Brand } from "@/components/Brand";
 import { api, money, when } from "@/lib/client";
+import { PLAN_DISCLAIMER } from "@/lib/plan-copy";
 
 type Subscription = {
   status: string;
@@ -21,6 +22,7 @@ export default function MembershipPage() {
   const router = useRouter();
   const [priceCents, setPriceCents] = useState(19900);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [allowance, setAllowance] = useState<{ allowanceCents: number; usedCents: number; remainingCents: number } | null>(null);
   const [method, setMethod] = useState<Method>("card");
   const [cardNumber, setCardNumber] = useState("4242424242424242");
   const [payerHandle, setPayerHandle] = useState("");
@@ -39,11 +41,13 @@ export default function MembershipPage() {
     const data = await api<{
       priceCents: number;
       subscription: Subscription | null;
+      planAllowance?: { allowanceCents: number; usedCents: number; remainingCents: number } | null;
       zelleRecipient: string;
       cashAppCashtag: string;
     }>("/api/subscription");
     setPriceCents(data.priceCents);
     setSubscription(data.subscription);
+    setAllowance(data.planAllowance ?? null);
     setZelleRecipient(data.zelleRecipient);
     setCashAppCashtag(data.cashAppCashtag);
     setLoaded(true);
@@ -81,12 +85,12 @@ export default function MembershipPage() {
       <div className="card stack">
         <div className="spread">
           <strong>{money(priceCents)} / month</strong>
-          <span className="pill mint">Labor covered</span>
+          <span className="pill mint">Up to $500 labor/month</span>
         </div>
-        <p>The monthly plan covers labor expenses for any repair work. You still pay travel and parts on each visit. The mechanic is still paid for the labor.</p>
+        <p>{PLAN_DISCLAIMER} The mechanic is still paid for the labor.</p>
         {subscription ? (
           <div className="notice">
-            Active through {when(subscription.ends_at)}. Labor on new bookings is covered.
+            Active through {when(subscription.ends_at)}.{allowance ? ` Plan labor used this month: ${money(allowance.usedCents)} of ${money(allowance.allowanceCents)}. Remaining: ${money(allowance.remainingCents)}. ` : " The plan covers up to $500 of labor this month."}
             Renewing adds another 30 days after the current end date.
           </div>
         ) : (
