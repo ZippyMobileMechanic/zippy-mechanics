@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Nunito, Outfit } from "next/font/google";
 import { NativeBridge } from "@/components/NativeBridge";
+import { VisitTracker } from "@/components/VisitTracker";
 import "./globals.css";
 import "leaflet/dist/leaflet.css";
 
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body className={`${outfit.variable} ${nunito.variable}`}>
         <NativeBridge />
+        <VisitTracker />
         {children}
       </body>
     </html>

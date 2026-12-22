@@ -6,7 +6,7 @@ import { pgClientConfig } from "./pg-config.mjs";
 import { seedIfNeeded } from "./seed";
 
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
-const dataDir = path.join(process.cwd(), ".data", "pglite");
+const dataDir = process.env.PGLITE_DATA_DIR?.trim() || path.join(process.cwd(), ".data", "pglite");
 
 let pool: pg.Pool | undefined;
 

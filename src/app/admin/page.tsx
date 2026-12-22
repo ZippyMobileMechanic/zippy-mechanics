@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { Brand } from "@/components/Brand";
+import { OwnerStats } from "@/components/OwnerStats";
 import { STATUS_LABEL } from "@/lib/catalog";
 import { api, money, when } from "@/lib/client";
 import { describeWindows } from "@/lib/sidejobs";
@@ -348,7 +349,9 @@ export default function AdminPage() {
       <p className="muted">Michael’s admin view for Zippy Mechanics. Approve contractors, watch jobs, and pay mechanics their share.</p>
       {error ? <div className="error">{error}</div> : null}
 
-      <section className="stack" style={{ marginTop: 16 }}>
+      <OwnerStats />
+
+      <section className="stack" style={{ marginTop: 18 }}>
         <h2>Pending applications</h2>
         {pending.length === 0 ? <EmptyState>No applications waiting.</EmptyState> : null}
         {pending.map((mechanic) => (

@@ -1282,3 +1282,85 @@ hr,.map {
     display: none;
   }
 }
+
+/* Owner desk: site traffic & sign-ups (gold on black). */
+.owner-stats h2 {
+  background: var(--gold-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.stats-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+}
+.stat-card strong {
+  font-size: 1.7rem;
+  line-height: 1.1;
+  color: var(--zip-dark);
+}
+.stat-card .muted {
+  font-size: 0.78rem;
+}
+.stats-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.stats-table th,
+.stats-table td {
+  padding: 7px 6px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.stats-table th:first-child,
+.stats-table td:first-child {
+  text-align: left;
+  white-space: normal;
+}
+.stats-table th {
+  color: var(--zip-dark);
+  font-weight: 800;
+}
+.stats-table tr.stats-total td {
+  font-weight: 800;
+  border-top: 2px solid var(--line);
+  border-bottom: none;
+}
+@media (max-width: 560px) {
+  .stats-cards {
+    grid-template-columns: 1fr;
+  }
+  .stats-table {
+    font-size: 0.8rem;
+    table-layout: fixed;
+  }
+  .stats-table th,
+  .stats-table td {
+    padding: 6px 3px;
+  }
+  .stats-table th:first-child,
+  .stats-table td:first-child {
+    width: 34%;
+  }
+  .stats-table th:not(:first-child) {
+    white-space: normal;
+  }
+}
+@media (max-width: 420px) {
+  .stats-cards {
+    grid-template-columns: 1fr;
+  }
+}
