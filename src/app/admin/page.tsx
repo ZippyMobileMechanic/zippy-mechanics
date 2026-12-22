@@ -8,6 +8,7 @@ import { OwnerStats } from "@/components/OwnerStats";
 import { STATUS_LABEL } from "@/lib/catalog";
 import { api, money, when } from "@/lib/client";
 import { describeWindows } from "@/lib/sidejobs";
+import { OwnerStaff } from "@/components/OwnerStaff";
 
 type Mechanic = {
   user_id: string;
@@ -150,6 +151,7 @@ type Job = {
   vehicle_year?: number;
   vehicle_make?: string;
   vehicle_model?: string;
+  mechanic_id?: string | null;
   id: string;
   status: string;
   customer_name: string;
@@ -172,6 +174,11 @@ type Job = {
   insurer_company_name: string;
   mechanic_payout_percent?: number | null;
 };
+
+type DeskRole = "owner" | "admin" | "account_manager" | "sales_manager";
+const DESK_LABEL: Record<DeskRole, string> = { owner: "Owner", admin: "Admin", account_manager: "Account Manager", sales_manager: "Sales Manager" };
+
+type Dealership = { user_id: string; dealership_name: string; city: string; email: string; phone: string; jobs: number };
 
 type AdminHire = {
   id: string;
@@ -257,17 +264,29 @@ export default function AdminPage() {
   const [error, setError] = useState("");
   const [hires, setHires] = useState<AdminHire[]>([]);
   const [hireBusy, setHireBusy] = useState("");
+  const [deskRole, setDeskRole] = useState<DeskRole>("owner");
+  const [areas, setAreas] = useState<string[] | null>(null);
+  const [dealerships, setDealerships] = useState<Dealership[]>([]);
+  const [assignPick, setAssignPick] = useState<Record<string, string>>({});
+  const [editCustomer, setEditCustomer] = useState<string>("");
+  const [custName, setCustName] = useState("");
+  const [custPhone, setCustPhone] = useState("");
+  const can = (area: string) => areas !== null && areas.includes(area);
 
   async function load() {
     const me = await api<{ user: { role: string } | null }>("/api/me");
-    if (!me.user || me.user.role !== "admin") {
+    if (!me.user || (me.user.role !== "admin" && me.user.role !== "staff")) {
       router.replace("/login");
       return;
     }
+    const desk = await api<{ deskRole: DeskRole; areas: string[] }>("/api/admin/desk");
+    setDeskRole(desk.deskRole);
+    setAreas(desk.areas);
     const [data, payoutData] = await Promise.all([
-      api<{ mechanics: Mechanic[]; fleets?: Fleet[]; insurers?: Insurer[]; customers?: Customer[]; jobs: Job[] }>("/api/admin/overview"),
-      api<Payouts>("/api/admin/payouts"),
+      api<{ mechanics: Mechanic[]; fleets?: Fleet[]; insurers?: Insurer[]; dealerships?: Dealership[]; customers?: Customer[]; jobs: Job[] }>("/api/admin/overview"),
+      desk.areas.includes("finance") ? api<Payouts>("/api/admin/payouts") : Promise.resolve(null),
     ]);
+    setDealerships(data.dealerships ?? []);
     setMechanics(data.mechanics);
     setJobs(data.jobs);
     setFleets(data.fleets ?? []);
@@ -275,7 +294,9 @@ export default function AdminPage() {
     setCustomers(data.customers ?? []);
     void api<{ inspectionPriceCents?: number }>("/api/payments/config").then((c) => { if (c.inspectionPriceCents) setInspectionFee(c.inspectionPriceCents); }).catch(() => undefined);
     setPayouts(payoutData);
-    const hireData = await api<{ requests: AdminHire[] }>("/api/admin/hire-requests").catch(() => ({ requests: [] as AdminHire[] }));
+    const hireData = desk.areas.includes("leads")
+      ? await api<{ requests: AdminHire[] }>("/api/admin/hire-requests").catch(() => ({ requests: [] as AdminHire[] }))
+      : { requests: [] as AdminHire[] };
     setHires(hireData.requests);
   }
 
@@ -337,6 +358,41 @@ export default function AdminPage() {
     router.push("/");
   }
 
+  async function assignBooking(jobId: string) {
+    const mechanicId = assignPick[jobId];
+    if (!mechanicId) return;
+    setError("");
+    try {
+      await api("/api/admin/bookings/" + jobId, { method: "POST", body: JSON.stringify({ action: "assign", mechanicId }) });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not assign the mechanic.");
+    }
+  }
+
+  async function cancelBooking(jobId: string) {
+    if (!window.confirm("Cancel this booking request?")) return;
+    setError("");
+    try {
+      await api("/api/admin/bookings/" + jobId, { method: "POST", body: JSON.stringify({ action: "cancel" }) });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not cancel the booking.");
+    }
+  }
+
+  async function saveCustomer(id: string) {
+    setError("");
+    try {
+      await api("/api/admin/customers/" + id, { method: "POST", body: JSON.stringify({ name: custName, phone: custPhone }) });
+      setEditCustomer("");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save the customer.");
+    }
+  }
+
+  const approvedMechanics = mechanics.filter((mechanic) => mechanic.status === "approved");
   const pending = mechanics.filter((mechanic) => mechanic.status === "pending");
 
   return (
@@ -345,12 +401,14 @@ export default function AdminPage() {
         <Brand href="/admin" />
         <button className="btn ghost" onClick={() => void logout()}>Log out</button>
       </header>
-      <h1>Owner desk</h1>
-      <p className="muted">Michael’s admin view for Zippy Mechanics. Approve contractors, watch jobs, and pay mechanics their share.</p>
+      <h1>{deskRole === "owner" ? "Owner desk" : DESK_LABEL[deskRole] + " desk"}</h1>
+      <p className="muted">{deskRole === "owner" ? "Michael’s admin view for Zippy Mechanics. Approve contractors, watch jobs, and pay mechanics their share." : "Signed in as " + DESK_LABEL[deskRole] + ". You see only the areas your role can use."}</p>
       {error ? <div className="error">{error}</div> : null}
+      {can("staff") ? <OwnerStaff /> : null}
 
-      <OwnerStats />
+      {can("stats") ? <OwnerStats /> : null}
 
+      {can("mechanics") ? <>
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Pending applications</h2>
         {pending.length === 0 ? <EmptyState>No applications waiting.</EmptyState> : null}
@@ -385,7 +443,9 @@ export default function AdminPage() {
           </div>
         ))}
       </section>
+      </> : null}
 
+      {can("mechanics") ? <>
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Mechanics</h2>
         {mechanics.filter((mechanic) => mechanic.status !== "draft").map((mechanic) => (
@@ -398,11 +458,13 @@ export default function AdminPage() {
               <span className="stars">{Number(mechanic.rating_avg).toFixed(1)}</span>
             </div>
             <SkillsTestLine mechanic={mechanic} />
-            <PayoutOverride mechanic={mechanic} onSaved={load} />
+            {can("finance") ? <PayoutOverride mechanic={mechanic} onSaved={load} /> : null}
           </div>
         ))}
       </section>
+      </> : null}
 
+      {can("customers") ? <>
       <section className="stack" style={{ marginTop: 18 }} id="customers">
         <h2>Customers</h2>
         <p className="muted">
@@ -417,6 +479,35 @@ export default function AdminPage() {
               <div className="muted">{customer.jobs} job{customer.jobs === 1 ? "" : "s"}{customer.has_subscription ? " · Monthly Plan" : ""}</div>
             </div>
             {customer.joined_for_future ? <span className="pill">Joined for free · future service</span> : null}
+            {can("customers_edit") && editCustomer !== customer.id ? (
+              <button type="button" className="btn secondary" onClick={() => { setEditCustomer(customer.id); setCustName(customer.name); setCustPhone(customer.phone || ""); }}>Edit</button>
+            ) : null}
+            {editCustomer === customer.id ? (
+              <div className="stack" style={{ width: "100%" }}>
+                <label>Name<input value={custName} onChange={(e) => setCustName(e.target.value)} /></label>
+                <label>Phone<input value={custPhone} onChange={(e) => setCustPhone(e.target.value)} type="tel" /></label>
+                <div className="row" style={{ flexWrap: "wrap" }}>
+                  <button type="button" className="btn mint" onClick={() => void saveCustomer(customer.id)}>Save</button>
+                  <button type="button" className="btn ghost" onClick={() => setEditCustomer("")}>Cancel</button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </section>
+      </> : null}
+
+      {can("business") ? <>
+      <section className="stack" style={{ marginTop: 18 }}>
+        <h2>Dealerships</h2>
+        {dealerships.length === 0 ? <EmptyState>No dealership accounts yet.</EmptyState> : null}
+        {dealerships.map((d) => (
+          <div className="card spread" key={d.user_id}>
+            <div>
+              <strong>{d.dealership_name}</strong>
+              <div className="muted">{d.email} · {d.phone || "no phone"} · {d.city}</div>
+              <div className="muted">{d.jobs} job{d.jobs === 1 ? "" : "s"}</div>
+            </div>
           </div>
         ))}
       </section>
@@ -434,7 +525,9 @@ export default function AdminPage() {
           </div>
         ))}
       </section>
+      </> : null}
 
+      {can("business") ? <>
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Insurance companies</h2>
         <p className="muted">Claim photo inspections are a flat {money(inspectionFee)} each.</p>
@@ -449,7 +542,9 @@ export default function AdminPage() {
           </div>
         ))}
       </section>
+      </> : null}
 
+      {can("leads") ? <>
       <section className="stack" style={{ marginTop: 18 }} id="hire-requests">
         <h2>Full-time hire requests</h2>
         <p className="muted">Dealerships hiring full-time technicians: $1,000/month Zippy service fee (your platform fee) plus at least $50/hour per technician, minimum 2 technicians. Mark a request Matched once the technicians are placed; matched requests count toward your monthly dealership service fees in Payouts.</p>
@@ -483,6 +578,8 @@ export default function AdminPage() {
           </div>
         ))}
       </section>
+      </> : null}
+      {can("finance") ? <>
       <section className="stack" style={{ marginTop: 18 }} id="payouts">
         <h2>Payouts owed to mechanics</h2>
         <p className="muted">
@@ -617,7 +714,9 @@ export default function AdminPage() {
           </div>
         ))}
       </section>
+      </> : null}
 
+      {can("bookings") ? <>
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Jobs</h2>
         {jobs.map((job) => (
@@ -658,11 +757,24 @@ export default function AdminPage() {
             <div className="muted">Payment: {job.payment_status.replaceAll("_", " ")}</div>
             <div className="spread">
               <span>Total {money(job.quote_total_cents)}</span>
-              <span className="muted">Owner fee {money(job.platform_fee_cents)} · Mechanic {money(job.mechanic_payout_cents)}{job.mechanic_payout_percent ? " (" + job.mechanic_payout_percent + "% tier)" : ""}</span>
+              {deskRole === "owner" ? <span className="muted">Owner fee {money(job.platform_fee_cents)} · Mechanic {money(job.mechanic_payout_cents)}{job.mechanic_payout_percent ? " (" + job.mechanic_payout_percent + "% tier)" : ""}</span> : null}
             </div>
+            {can("bookings_edit") && (job.status === "requested" || job.status === "accepted") ? (
+              <div className="row" style={{ flexWrap: "wrap", alignItems: "flex-end" }}>
+                <label style={{ flex: 1 }}>Assign mechanic
+                  <select value={assignPick[job.id] ?? job.mechanic_id ?? ""} onChange={(e) => setAssignPick((p) => ({ ...p, [job.id]: e.target.value }))}>
+                    <option value="">Choose an approved mechanic</option>
+                    {approvedMechanics.map((m) => <option key={m.user_id} value={m.user_id}>{m.display_name}</option>)}
+                  </select>
+                </label>
+                <button type="button" className="btn secondary" onClick={() => void assignBooking(job.id)}>Assign</button>
+                {job.status === "requested" ? <button type="button" className="btn ghost" onClick={() => void cancelBooking(job.id)}>Cancel booking</button> : null}
+              </div>
+            ) : null}
           </div>
         ))}
       </section>
+      </> : null}
     </main>
   );
 }

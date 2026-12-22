@@ -48,7 +48,7 @@ export function paymentText(status: string, provider?: string, reference?: strin
 }
 
 export function homeFor(role: string): string {
-  if (role === "admin") return "/admin";
+  if (role === "admin" || role === "staff") return "/admin";
   if (role === "mechanic") return "/mechanic";
   if (role === "dealership") return "/dealership";
   if (role === "fleet") return "/fleet";

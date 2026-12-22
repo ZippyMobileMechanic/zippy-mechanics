@@ -1,11 +1,13 @@
-import { isResponse, requireUser } from "@/lib/auth";
+import { isDeskResponse, requireDesk } from "@/lib/staff";
 import { sql } from "@/lib/db";
 import { notifyUser } from "@/lib/push";
 import { reapplyMechanicSplits } from "@/lib/split";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const user = await requireUser(["admin"]);
-  if (isResponse(user)) return user;
+  const peek = (await request.clone().json().catch(() => null)) as { action?: string } | null;
+  // Changing a mechanic's payout percent is an owner-only payout setting.
+  const user = await requireDesk(peek?.action === "set_payout" ? "finance" : "mechanics");
+  if (isDeskResponse(user)) return user;
   const { id } = await context.params;
   const body = (await request.json().catch(() => null)) as { action?: string } | null;
   const action = body?.action;

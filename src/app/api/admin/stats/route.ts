@@ -1,4 +1,4 @@
-import { isResponse, requireUser } from "@/lib/auth";
+import { isDeskResponse, requireDesk } from "@/lib/staff";
 import { sql } from "@/lib/db";
 import { AREAS } from "@/lib/visits";
 
@@ -20,8 +20,8 @@ const SIGNUP_TYPES = [
 ] as const;
 
 export async function GET() {
-  const user = await requireUser(["admin"]);
-  if (isResponse(user)) return user;
+  const user = await requireDesk("stats");
+  if (isDeskResponse(user)) return user;
 
   const todayStart = `((now() at time zone '${TZ}')::date)::timestamp at time zone '${TZ}'`;
   const ranges = {

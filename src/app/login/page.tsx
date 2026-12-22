@@ -20,9 +20,12 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [signupHref, setSignupHref] = useState("/signup");
+  const [staffMode, setStaffMode] = useState(false);
+  const [phone, setPhone] = useState("");
   useEffect(() => {
     const next = safeNext(new URLSearchParams(window.location.search).get("next"));
     if (next) setSignupHref("/signup?role=customer&next=" + encodeURIComponent(next));
+    if (new URLSearchParams(window.location.search).get("staff") === "1") setStaffMode(true);
   }, []);
 
   async function onSubmit(event: FormEvent) {
@@ -32,7 +35,7 @@ export default function LoginPage() {
     try {
       const result = await api<{ role: string }>("/api/auth/login", {
         method: "POST",
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify(staffMode ? { phone, password } : { email, password }),
       });
       const next = safeNext(new URLSearchParams(window.location.search).get("next"));
       router.push(result.role === "customer" && next ? next : homeFor(result.role));
@@ -50,11 +53,21 @@ export default function LoginPage() {
       <h1 style={{ marginTop: 22 }}>Welcome back</h1>
       <p className="muted">Log in to book a visit or pick up the next job.</p>
       <form className="card stack" onSubmit={onSubmit}>
-        <label>Email<input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" required /></label>
+        {staffMode ? (
+          <label>Staff phone number<input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel" required /></label>
+        ) : (
+          <label>Email<input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" required /></label>
+        )}
         <label>Password<input value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete="current-password" required /></label>
         {error ? <div className="error">{error}</div> : null}
-        <button className="btn primary block" disabled={busy}>{busy ? "Signing in…" : "Log in"}</button>
+        <button className="btn primary block" disabled={busy}>{busy ? "Signing in…" : staffMode ? "Staff log in" : "Log in"}</button>
       </form>
+      <p className="footer-note">
+        {staffMode ? "Staff sign in with the phone number the owner added. " : "Zippy staff? "}
+        <button type="button" className="btn ghost" onClick={() => { setStaffMode(!staffMode); setError(""); }}>
+          {staffMode ? "Log in with email instead" : "Staff? Sign in with phone"}
+        </button>
+      </p>
       <p className="footer-note">New here? <Link href={signupHref}><strong>Create an account</strong></Link></p>
       <p className="footer-note"><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></p>
       <div className="notice" style={{ marginTop: 16 }}>

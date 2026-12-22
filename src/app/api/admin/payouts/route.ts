@@ -1,4 +1,4 @@
-import { isResponse, requireUser } from "@/lib/auth";
+import { isDeskResponse, requireDesk } from "@/lib/staff";
 import { sql } from "@/lib/db";
 import { CONFIRMED_PAYMENT_STATUSES, platformFeePercent } from "@/lib/fees";
 import { confirmedPaidJobs, payoutState } from "@/lib/payouts";
@@ -7,8 +7,8 @@ import { ownerLoyaltySummary } from "@/lib/loyalty";
 import { ownerBonusSummary, syncMechanicBonuses } from "@/lib/bonuses";
 
 export async function GET() {
-  const user = await requireUser(["admin"]);
-  if (isResponse(user)) return user;
+  const user = await requireDesk("finance");
+  if (isDeskResponse(user)) return user;
   await syncMechanicBonuses();
   const jobs = await confirmedPaidJobs();
   const bonuses = await ownerBonusSummary();
@@ -72,8 +72,8 @@ export async function GET() {
 
 /** Mark one completed, confirmed-paid job as paid out to its mechanic. */
 export async function POST(request: Request) {
-  const user = await requireUser(["admin"]);
-  if (isResponse(user)) return user;
+  const user = await requireDesk("finance");
+  if (isDeskResponse(user)) return user;
   const body = (await request.json().catch(() => null)) as { jobId?: string; bonusId?: string; undo?: boolean } | null;
   const bonusId = String(body?.bonusId ?? "");
   if (bonusId) {
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
         )
       : await sql<{ id: string }>(
           "update mechanic_bonuses set status = 'paid', paid_at = now(), paid_by = $2 where id = $1 and status = 'owed' returning id",
-          [bonusId, user.id],
+          [bonusId, user.user.id],
         );
     if (!rows[0]) return Response.json({ error: body?.undo ? "That bonus is not marked paid." : "That bonus is not owed." }, { status: 400 });
     return Response.json({ ok: true });
@@ -108,7 +108,7 @@ export async function POST(request: Request) {
      where id = $1 and status = 'completed' and payout_paid_at is null
        and payment_status in (${confirmed})
      returning id`,
-    [jobId, user.id],
+    [jobId, user.user.id],
   );
   if (!rows[0]) {
     return Response.json(

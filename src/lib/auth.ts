@@ -5,7 +5,7 @@ import { hashToken, newToken } from "./password";
 export const SESSION_COOKIE = "zippy_session";
 const SESSION_DAYS = 14;
 
-export type Role = "customer" | "mechanic" | "admin" | "dealership" | "fleet" | "insurer";
+export type Role = "customer" | "mechanic" | "admin" | "dealership" | "fleet" | "insurer" | "staff";
 
 export type SessionUser = {
   id: string;
@@ -53,7 +53,8 @@ export async function currentUser(): Promise<SessionUser | null> {
     `select u.id, u.email, u.name, u.role, u.phone, u.joined_for_future
      from sessions s
      join users u on u.id = s.user_id
-     where s.token_hash = $1 and s.expires_at > now()`,
+     where s.token_hash = $1 and s.expires_at > now()
+       and (u.role <> 'staff' or exists (select 1 from staff_members sm where sm.user_id = u.id and sm.status = 'active'))`,
     [hashToken(token)],
   );
   return rows[0] ?? null;
