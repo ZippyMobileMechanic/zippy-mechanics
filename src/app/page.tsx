@@ -6,7 +6,6 @@ import { Mascot } from "@/components/Mascot";
 import { ContactFooter } from "@/components/ContactFooter";
 import { CommonServices } from "@/components/CommonServices";
 import { IllinoisMap } from "@/components/IllinoisMap";
-import { CustomersChoice } from "@/components/CustomersChoice";
 import { MechanicBonusOffer } from "@/components/MechanicBonusOffer";
 import { money } from "@/lib/pricing";
 import { roadsidePriceCents } from "@/lib/roadside";
@@ -107,8 +106,6 @@ export default function LandingPage() {
         <h2>Common services</h2>
         <CommonServices />
       </section>
-
-      <CustomersChoice />
 
       <IllinoisMap />
 

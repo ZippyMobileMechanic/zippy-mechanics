@@ -1476,3 +1476,6 @@ hr,.map {
   }
   .cc-card[aria-hidden="true"] { display: none; }
 }
+
+/* Zippy Reviews on the sign-in page: keep the marquee inside the narrow shell */
+.shell:not(.wide) .customers-choice { margin-top: 28px !important; }
