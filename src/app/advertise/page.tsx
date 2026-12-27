@@ -23,6 +23,9 @@ export default async function AdvertisePage({ searchParams }: { searchParams: Pr
         Zippy<sup className="tm">™</sup> Mechanics is a mobile mechanic app that comes to customers at home, at work, and on the road.
         We reach drivers, fleet owners, dealerships and mechanics in the Chicago area and across Illinois.
       </p>
+      <p className="advertise-invite" id="advertise-invite">
+        Advertise your dealership, fleet company, insurance company, or tow company here.
+      </p>
 
       <section className="stack" style={{ marginTop: 18 }} id="ad-options">
         <h2>Advertising options</h2>

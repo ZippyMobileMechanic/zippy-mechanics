@@ -1763,3 +1763,41 @@ hr,.map {
   color: transparent;
 }
 .sponsor-cta { display: inline-block; }
+
+/* "Where we source parts" note: plain and separate from the gold Sponsors block below it. */
+.parts-source-section {
+  margin-top: 22px;
+  padding: 12px 14px;
+  border-top: 1px solid #3a3a3a;
+  border-bottom: 1px solid #3a3a3a;
+  text-align: center;
+}
+.parts-source-title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #cfcfcf;
+}
+.parts-source-line {
+  margin: 0 auto;
+  max-width: 560px;
+  color: #a8a8a8;
+  font-size: 13px;
+}
+.sponsors-invite {
+  margin: 0 auto 14px;
+  max-width: 560px;
+  color: #f5d76e;
+  font-weight: 700;
+  font-size: 15px;
+}
+.advertise-invite {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #d4af3766;
+  border-radius: 12px;
+  color: #f5d76e;
+  font-weight: 700;
+  text-align: center;
+}
