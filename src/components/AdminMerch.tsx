@@ -22,6 +22,8 @@ type Order = {
   created_at: string;
   self_fulfillment: string;
   self_shipped_at: string | null;
+  order_number: string;
+  payment_method: string;
   items: { product_name: string; size: string; quantity: number; fulfillment: string }[];
 };
 type Data = {
@@ -34,10 +36,12 @@ type Data = {
 
 const STATUS: Record<string, string> = {
   pending_payment: "Checkout started (not paid)",
+  awaiting_payment: "Awaiting payment",
+  cancelled: "Cancelled",
   paid: "Paid – not yet sent to Printful",
 
   sent_to_printful: "Paid – sent to Printful",
-  failed: "Paid – Printful failed",
+  failed: "Printful failed – add billing card / retry",
   expired: "Checkout expired",
 };
 
@@ -94,6 +98,21 @@ export function AdminMerch() {
     }
   }
 
+  async function orderAction(id: string, action: "mark_paid" | "cancel") {
+    if (action === "cancel" && !window.confirm("Cancel this unpaid order?")) return;
+    setError("");
+    setMsg("");
+    try {
+      const r = await api<{ status: string; error: string }>("/api/admin/merch/orders/" + id, { method: "POST", body: JSON.stringify({ action }) });
+      if (action === "cancel") setMsg("Order cancelled.");
+      else if (r.status === "failed") setMsg("Marked paid. Printful failed – add billing card / retry. " + r.error);
+      else setMsg("Marked paid.");
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   async function retry(id: string) {
     setError("");
     setMsg("");
@@ -114,7 +133,7 @@ export function AdminMerch() {
       {msg ? <div className="notice">{msg}</div> : null}
       {r ? (
         <div className="card stack">
-          <p><strong>Store status:</strong> {r.open ? "Open for orders" : "Opening soon (checkout disabled)"}</p>
+          <p><strong>Store status:</strong> {r.open ? "Open for orders (Scan to pay QR or Cash App; you mark orders paid)" : "Opening soon (checkout disabled)"}</p>
           <p className="muted">Stripe card payments: {r.stripe ? "connected" : "not set up (STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET)"}</p>
           <p className="muted">Printful: {r.printful ? "connected" : "not set up (PRINTFUL_API_KEY)"}</p>
           {r.missingVariants.length > 0 ? <p className="muted">Missing Printful sync variant IDs: {r.missingVariants.join(", ")}</p> : null}
@@ -154,8 +173,15 @@ export function AdminMerch() {
           {data.orders.map((o) => (
             <div key={o.id} className="merch-admin-order">
               <p><strong>{o.status === "paid" && o.items.length > 0 && o.items.every((i) => i.fulfillment === "self") ? "Paid – ship by hand (not Printful)" : STATUS[o.status] ?? o.status}</strong> · {money(o.amount_cents)} · {when(o.created_at)}</p>
+              {o.order_number ? <p>Order number: <strong>{o.order_number}</strong>{o.status === "awaiting_payment" ? " · check the payment note for this number" : ""}</p> : null}
               <p className="muted">{o.items.map((i) => `${i.product_name}${i.size ? " " + i.size : ""} × ${i.quantity}${i.fulfillment === "self" ? " (ship by hand)" : ""}`).join(", ")}</p>
-              {o.self_fulfillment === "to_ship" ? (
+              {o.status === "awaiting_payment" ? (
+                <div className="row">
+                  <button type="button" className="btn primary" onClick={() => void orderAction(o.id, "mark_paid")}>Mark paid</button>
+                  <button type="button" className="btn ghost" onClick={() => void orderAction(o.id, "cancel")}>Cancel order</button>
+                </div>
+              ) : null}
+              {o.status !== "awaiting_payment" && o.self_fulfillment === "to_ship" ? (
                 <p><strong>Ship by hand:</strong> {o.items.filter((i) => i.fulfillment === "self").map((i) => `${i.product_name}${i.size ? " " + i.size : ""} × ${i.quantity}`).join(", ")}</p>
               ) : null}
               {o.self_fulfillment === "shipped" ? <p className="muted">Shipped by hand{o.self_shipped_at ? " · " + when(o.self_shipped_at) : ""}</p> : null}
@@ -164,7 +190,7 @@ export function AdminMerch() {
               {o.printful_order_id ? <p className="muted">Printful order #{o.printful_order_id}{o.printful_status ? " (" + o.printful_status + ")" : ""}</p> : null}
               {o.error ? <p className="error">{o.error}</p> : null}
               {(o.status === "failed" || o.status === "paid") && o.items.some((i) => i.fulfillment !== "self") ? <button type="button" className="btn secondary" onClick={() => void retry(o.id)}>Send to Printful again</button> : null}
-              {o.self_fulfillment === "to_ship" && o.status !== "pending_payment" && o.status !== "expired" ? <button type="button" className="btn secondary" onClick={() => void markShipped(o.id)}>Mark shipped by hand</button> : null}
+              {o.self_fulfillment === "to_ship" && !["pending_payment", "expired", "awaiting_payment", "cancelled"].includes(o.status) ? <button type="button" className="btn secondary" onClick={() => void markShipped(o.id)}>Mark shipped by hand</button> : null}
             </div>
           ))}
         </div>

@@ -65,7 +65,9 @@ export async function storeReadiness(): Promise<StoreReadiness> {
      where not p.coming_soon and p.fulfillment <> 'self' and btrim(v.printful_sync_variant_id) = '' order by p.sort_order, v.size`,
   );
   const missingVariants = rows.map((r) => (r.size ? `${r.name} (${r.size})` : r.name));
-  return { open: stripe && printful && missingVariants.length === 0, stripe, printful, missingVariants };
+  // The store is open: customers pay by Scan to pay QR or Cash App, and the owner confirms payment on /admin.
+  // Card checkout stays "coming soon" until Stripe is live.
+  return { open: true, stripe, printful, missingVariants };
 }
 
 export type CartLine = { productId: string; size: string; quantity: number };
@@ -431,4 +433,142 @@ export async function sendOrderToPrintful(orderId: string, fetcher: PrintfulFetc
   } catch (error) {
     return fail("Printful request failed: " + (error instanceof Error ? error.message : String(error)));
   }
+}
+
+export type MerchOrderInput = {
+  items?: unknown;
+  name?: unknown;
+  email?: unknown;
+  phone?: unknown;
+  line1?: unknown;
+  line2?: unknown;
+  city?: unknown;
+  state?: unknown;
+  postal?: unknown;
+};
+
+export type PlacedMerchOrder = {
+  id: string;
+  orderNumber: string;
+  status: string;
+  amountCents: number;
+  shippingCents: number;
+  items: { name: string; size: string; quantity: number; unitPriceCents: number }[];
+};
+
+const ORDER_NUMBER_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function newOrderNumber(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  let out = "";
+  for (const b of bytes) out += ORDER_NUMBER_ALPHABET[b % ORDER_NUMBER_ALPHABET.length];
+  return "ZM-" + out;
+}
+
+function text(value: unknown, max: number): string {
+  return typeof value === "string" ? value.trim().replace(/\s+/g, " ").slice(0, max) : "";
+}
+
+/**
+ * Place a merch order paid by hand (Scan to pay QR or Cash App). Creates the order as
+ * 'awaiting_payment'. Nothing is sent to Printful until the owner taps "Mark paid".
+ */
+export async function placeMerchOrder(input: MerchOrderInput): Promise<{ order: PlacedMerchOrder } | { error: string; status: number }> {
+  const parsed = parseCart(input.items);
+  if (!parsed.ok) return { error: parsed.error, status: 400 };
+  const priced = await priceCart(parsed.lines);
+  if (!priced.ok) return { error: priced.error, status: 400 };
+
+  const name = text(input.name, 120);
+  const email = text(input.email, 160).toLowerCase();
+  const phone = text(input.phone, 40);
+  const line1 = text(input.line1, 160);
+  const line2 = text(input.line2, 160);
+  const city = text(input.city, 80);
+  const state = text(input.state, 40).toUpperCase();
+  const postal = text(input.postal, 12);
+  if (name.length < 2) return { error: "Enter your full name.", status: 400 };
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Enter a valid email address.", status: 400 };
+  if (!line1 || !city || !state || !/^\d{5}(-\d{4})?$/.test(postal)) {
+    return { error: "Enter your shipping address: street, city, state and 5-digit ZIP code.", status: 400 };
+  }
+
+  const subtotal = priced.lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0);
+  const shipping = merchShippingCents();
+  const orderId = crypto.randomUUID();
+  let orderNumber = "";
+  for (let attempt = 0; attempt < 5 && !orderNumber; attempt++) {
+    const candidate = newOrderNumber();
+    const taken = await sql<{ id: string }>("select id from merch_orders where order_number = $1", [candidate]);
+    if (taken.length === 0) orderNumber = candidate;
+  }
+  if (!orderNumber) return { error: "Could not place the order. Please try again.", status: 500 };
+
+  await withTransaction(async (tx) => {
+    await tx(
+      `insert into merch_orders (id, status, amount_cents, shipping_cents, order_number, payment_method,
+         customer_email, customer_name, customer_phone, ship_line1, ship_line2, ship_city, ship_state, ship_postal, ship_country)
+       values ($1, 'awaiting_payment', $2, $3, $4, 'manual', $5, $6, $7, $8, $9, $10, $11, $12, 'US')`,
+      [orderId, subtotal + shipping, shipping, orderNumber, email, name, phone, line1, line2, city, state, postal],
+    );
+    for (const l of priced.lines) {
+      await tx(
+        `insert into merch_order_items (id, order_id, product_id, product_name, size, quantity, unit_price_cents, printful_sync_variant_id, fulfillment)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [crypto.randomUUID(), orderId, l.productId, l.name, l.size, l.quantity, l.unitPriceCents, l.syncVariantId, l.fulfillment],
+      );
+    }
+  });
+  return { order: (await getMerchOrderForCustomer(orderId))! };
+}
+
+/** Order summary for the customer's payment instructions page. No address or contact details. */
+export async function getMerchOrderForCustomer(orderId: string): Promise<PlacedMerchOrder | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(orderId)) return null;
+  const rows = await sql<{ id: string; order_number: string; status: string; amount_cents: number; shipping_cents: number }>(
+    "select id, order_number, status, amount_cents, shipping_cents from merch_orders where id = $1",
+    [orderId],
+  );
+  const o = rows[0];
+  if (!o) return null;
+  const items = await sql<{ product_name: string; size: string; quantity: number; unit_price_cents: number }>(
+    "select product_name, size, quantity, unit_price_cents from merch_order_items where order_id = $1 order by product_name, size",
+    [orderId],
+  );
+  return {
+    id: o.id,
+    orderNumber: o.order_number,
+    status: o.status,
+    amountCents: o.amount_cents,
+    shippingCents: o.shipping_cents,
+    items: items.map((i) => ({ name: i.product_name, size: i.size, quantity: i.quantity, unitPriceCents: i.unit_price_cents })),
+  };
+}
+
+/**
+ * Owner tapped "Mark paid" on /admin. Only an 'awaiting_payment' order can be marked paid.
+ * Then, and only then, Printful items are submitted to Printful and self-fulfilled items become "ship by hand".
+ */
+export async function markMerchOrderPaid(orderId: string): Promise<{ status: string } | { error: string; status: number }> {
+  const updated = await sql<{ id: string }>(
+    "update merch_orders set status = 'paid', paid_at = now(), updated_at = now() where id = $1 and status = 'awaiting_payment' returning id",
+    [orderId],
+  );
+  if (updated.length === 0) {
+    const rows = await sql<{ status: string }>("select status from merch_orders where id = $1", [orderId]);
+    if (!rows[0]) return { error: "Unknown order.", status: 404 };
+    return { error: "Only orders awaiting payment can be marked paid.", status: 400 };
+  }
+  const status = await sendOrderToPrintful(orderId);
+  return { status };
+}
+
+/** Owner cancels an unpaid order. */
+export async function cancelMerchOrder(orderId: string): Promise<{ status: string } | { error: string; status: number }> {
+  const updated = await sql<{ id: string }>(
+    "update merch_orders set status = 'cancelled', updated_at = now() where id = $1 and status = 'awaiting_payment' returning id",
+    [orderId],
+  );
+  if (updated.length === 0) return { error: "Only orders awaiting payment can be cancelled.", status: 400 };
+  return { status: "cancelled" };
 }

@@ -1677,3 +1677,14 @@ hr,.map {
 .scan-to-pay { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .scan-to-pay figcaption { font-weight: 800; font-size: 16px; color: #fff4c2; letter-spacing: 0.02em; }
 .scan-to-pay img { width: min(260px, 100%); height: auto; background: #fff; border-radius: 10px; image-rendering: pixelated; }
+
+/* Merch order payment instructions */
+.merch-order-number { font-size: 18px; margin: 0; }
+.merch-pay-items { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.merch-pay-items li { display: flex; justify-content: space-between; gap: 12px; }
+.merch-pay-methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: start; }
+.merch-pay-method { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.merch-pay-label { font-weight: 800; font-size: 16px; color: #fff4c2; margin: 0; }
+.merch-cashapp { font-size: 26px; font-weight: 800; margin: 0; }
+.merch-checkout-form { display: grid; gap: 10px; }
+.merch-checkout-form .merch-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

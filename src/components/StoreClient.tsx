@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Brand } from "@/components/Brand";
 import { ContactFooter } from "@/components/ContactFooter";
 import { api, money } from "@/lib/client";
@@ -46,15 +47,15 @@ const MOCKUPS: Record<string, string> = {
 
 export function StoreClient() {
   const [products, setProducts] = useState<Product[] | null>(null);
-  const [open, setOpen] = useState(false);
   const [shipping, setShipping] = useState(0);
   const [sizes, setSizes] = useState<Record<string, string>>({});
   const [cart, setCart] = useState<CartItem[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [email, setEmail] = useState("");
-  const [notified, setNotified] = useState(false);
   const [banner, setBanner] = useState("");
+  const [form, setForm] = useState({ name: "", email: "", phone: "", line1: "", line2: "", city: "", state: "", postal: "" });
+  const router = useRouter();
+  const field = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("order");
@@ -63,7 +64,6 @@ export function StoreClient() {
     api<{ open: boolean; shippingCents: number; products: Product[] }>("/api/store")
       .then((d) => {
         setProducts(d.products);
-        setOpen(d.open);
         setShipping(d.shippingCents);
       })
       .catch((e: Error) => setError(e.message));
@@ -86,26 +86,16 @@ export function StoreClient() {
     });
   }
 
-  async function checkout() {
+  async function placeOrder(e: React.FormEvent) {
+    e.preventDefault();
     setBusy(true);
     setError("");
     try {
-      const d = await api<{ url: string }>("/api/store/checkout", { method: "POST", body: JSON.stringify({ items: cart }) });
-      window.location.href = d.url;
-    } catch (e) {
-      setError((e as Error).message);
-      setBusy(false);
-    }
-  }
-
-  async function notify(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    try {
-      await api("/api/store/notify", { method: "POST", body: JSON.stringify({ email }) });
-      setNotified(true);
+      const d = await api<{ order: { id: string } }>("/api/store/order", { method: "POST", body: JSON.stringify({ items: cart, ...form }) });
+      router.push("/store/order/" + d.order.id);
     } catch (err) {
       setError((err as Error).message);
+      setBusy(false);
     }
   }
 
@@ -140,21 +130,6 @@ export function StoreClient() {
 
       {banner ? <div className="notice" style={{ marginTop: 14 }}>{banner}</div> : null}
       {error ? <div className="error" style={{ marginTop: 14 }}>{error}</div> : null}
-
-      {!open && products ? (
-        <section className="card merch-soon-note" id="opening-soon">
-          <h2>Opening soon</h2>
-          <p className="muted">Online ordering isn&apos;t open yet. Leave your email and we&apos;ll let you know when the store opens.</p>
-          {notified ? (
-            <p className="merch-ok">Thanks! We&apos;ll email you when the store opens.</p>
-          ) : (
-            <form className="merch-notify" onSubmit={(e) => void notify(e)}>
-              <input type="email" required placeholder="Your email" aria-label="Email for store opening notice" value={email} onChange={(e) => setEmail(e.target.value)} />
-              <button className="btn secondary" type="submit">Notify me</button>
-            </form>
-          )}
-        </section>
-      ) : null}
 
       <section className="stack" style={{ marginTop: 20 }}>
         <h2>Zippy gear</h2>
@@ -198,11 +173,7 @@ export function StoreClient() {
               ) : p.id === "uv-flashlight" || p.id === "tool-set" ? null : (
                 <p className="muted merch-onesize">One size</p>
               )}
-              {open ? (
-                <button type="button" className="btn primary block" onClick={() => add(p)}>Add to cart</button>
-              ) : (
-                <button type="button" className="btn primary block" disabled>Opening soon</button>
-              )}
+              <button type="button" className="btn primary block" onClick={() => add(p)}>Add to cart</button>
             </article>
           ))}
         </div>
@@ -226,8 +197,7 @@ export function StoreClient() {
         </section>
       ) : null}
 
-      {open ? (
-        <section className="card stack merch-cart" id="cart" style={{ marginTop: 22 }}>
+      <section className="card stack merch-cart" id="cart" style={{ marginTop: 22 }}>
           <h2>Your cart</h2>
           {cart.length === 0 ? <p className="muted">Your cart is empty.</p> : null}
           {cart.map((i) => (
@@ -240,13 +210,29 @@ export function StoreClient() {
           {cart.length > 0 ? (
             <>
               <p className="muted">Subtotal {money(subtotal)} · {shipping > 0 ? "Shipping " + money(shipping) : "Free shipping"} · Total {money(subtotal + shipping)}</p>
-              <button type="button" className="btn primary block" disabled={busy} onClick={() => void checkout()}>
-                {busy ? "Starting checkout…" : "Checkout securely with card"}
-              </button>
+              <form className="merch-checkout-form" onSubmit={(e) => void placeOrder(e)}>
+                <h3 style={{ margin: 0 }}>Shipping details</h3>
+                <label>Full name<input required autoComplete="name" value={form.name} onChange={field("name")} /></label>
+                <div className="merch-two">
+                  <label>Email<input required type="email" autoComplete="email" value={form.email} onChange={field("email")} /></label>
+                  <label>Phone (optional)<input type="tel" autoComplete="tel" value={form.phone} onChange={field("phone")} /></label>
+                </div>
+                <label>Street address<input required autoComplete="address-line1" value={form.line1} onChange={field("line1")} /></label>
+                <label>Apt, suite (optional)<input autoComplete="address-line2" value={form.line2} onChange={field("line2")} /></label>
+                <div className="merch-two">
+                  <label>City<input required autoComplete="address-level2" value={form.city} onChange={field("city")} /></label>
+                  <label>State<input required autoComplete="address-level1" maxLength={2} placeholder="IL" value={form.state} onChange={field("state")} /></label>
+                </div>
+                <label>ZIP code<input required autoComplete="postal-code" inputMode="numeric" value={form.postal} onChange={field("postal")} /></label>
+                <p className="muted">Pay by Scan to pay QR or Cash App $ZippyMechanics on the next page. Card payments coming soon.</p>
+                <p className="muted">Orders ship after payment is confirmed.</p>
+                <button type="submit" className="btn primary block" disabled={busy}>
+                  {busy ? "Placing order…" : "Place order · " + money(subtotal + shipping)}
+                </button>
+              </form>
             </>
           ) : null}
-        </section>
-      ) : null}
+      </section>
 
       <p className="footer-note" style={{ marginTop: 22 }}>Merch orders are sold and shipped by Zippy Mechanics. Questions? <Link href="/support">Contact Zippy support</Link>.</p>
       <ContactFooter />
