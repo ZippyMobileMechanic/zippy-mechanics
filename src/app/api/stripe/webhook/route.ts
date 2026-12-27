@@ -1,6 +1,9 @@
 import { getStripe, stripeConfigured } from "@/lib/payments";
 import { markCheckoutSessionPaid } from "@/lib/payment-flow";
 import { handleMerchCheckoutExpired, handleMerchCheckoutPaid, isMerchSession } from "@/lib/merch";
+import { markPartsQuotePaid } from "@/lib/service-mode";
+import { addEvent, getJob } from "@/lib/jobs";
+import { notifyUser } from "@/lib/push";
 
 /**
  * Stripe webhook for the owner's Stripe account.
@@ -26,6 +29,18 @@ export async function POST(request: Request) {
     if (isMerchSession(session)) {
       const merch = await handleMerchCheckoutPaid(session);
       return Response.json({ received: true, merchHandled: merch.handled, merchStatus: merch.status });
+    }
+    if (session.metadata?.kind === "parts_quote" && session.metadata.jobId) {
+      let paid = false;
+      if (!session.payment_status || session.payment_status === "paid") {
+        paid = await markPartsQuotePaid(session.metadata.jobId, "stripe", null);
+        if (paid) {
+          const job = await getJob(session.metadata.jobId);
+          await addEvent(session.metadata.jobId, "parts_payment_confirmed", "Card parts payment received by Zippy through Stripe. Paid – OK to buy parts.", job?.customer_id ?? session.metadata.jobId);
+          if (job?.mechanic_id) await notifyUser(job.mechanic_id, "Parts paid – OK to buy parts", "Zippy received the customer's card payment for the parts. You can buy the parts.", "/mechanic/jobs/" + job.id + "/service").catch(() => undefined);
+        }
+      }
+      return Response.json({ received: true, partsQuotePaid: paid });
     }
     const changed = await markCheckoutSessionPaid(session);
     return Response.json({ received: true, jobsMarkedPaid: changed });

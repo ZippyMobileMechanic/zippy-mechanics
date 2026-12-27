@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { Brand } from "@/components/Brand";
 import { JobCard, type JobSummary } from "@/components/JobCard";
 import { MechanicBonuses, SignOnBonusBar } from "@/components/MechanicBonuses";
+import { PartsBreakdown, type PartsBreakdownView } from "@/components/PartsBreakdown";
 import { api, money, when } from "@/lib/client";
 
 type PayoutJob = {
@@ -23,6 +24,7 @@ type PayoutJob = {
   payoutPaidAt: string | null;
   payoutMethod?: string;
   payoutNote?: string;
+  partsBreakdown?: PartsBreakdownView | null;
 };
 
 type Earnings = {
@@ -131,7 +133,8 @@ export default function MechanicHome() {
         <div className="muted">
           Customers pay Zippy. Your payout tier from the ASE-style skills test gives you
           {" "}{test?.payoutPercent ?? 100 - (earnings.platformFeePercent ?? 25)}% of each job&apos;s labor, travel, and flat fees, and Zippy keeps the rest.
-          Parts and roadside batteries are 100% yours. Platform fees on completed jobs: {money(earnings.platformFeesCents)}.
+          Booking parts and roadside batteries are 100% yours. For Service mode parts you are reimbursed the full part cost,
+          and the parts markup is split by your tier, the same as labor. Platform fees on completed jobs: {money(earnings.platformFeesCents)}.
         </div>
       </div>
       <MechanicBonuses />
@@ -147,6 +150,7 @@ export default function MechanicHome() {
               <div className="muted">{when(job.scheduledAt)}{job.payoutPaidAt ? " · Paid " + when(job.payoutPaidAt) : ""}{job.payoutPaidAt && job.payoutMethod ? " · by " + ({ zelle: "Zelle", cashapp: "Cash App", other: "other method" } as Record<string, string>)[job.payoutMethod] : ""}{job.payoutPaidAt && job.payoutNote ? " · " + job.payoutNote : ""}</div>
               <div className="spread"><span>Job total</span><span>{money(job.totalCents + job.laborCoveredCents)}</span></div>
               <div className="spread"><span>Zippy fee</span><span>{money(job.platformFeeCents)}</span></div>
+              <PartsBreakdown parts={job.partsBreakdown} who="mechanic" />
               <div className="spread"><span>Your share</span><strong>{money(job.mechanicPayoutCents)}</strong></div>
             </div>
           ))}

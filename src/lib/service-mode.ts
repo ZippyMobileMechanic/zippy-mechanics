@@ -23,6 +23,19 @@ export type ServiceModeRow = {
   battery_tested_at: string | null;
   codes_saved_at: string | null;
   parts_finalized_at: string | null;
+  quote_status: string;
+  quote_sent_at: string | null;
+  quote_decided_at: string | null;
+  quote_decline_note: string;
+  quote_revision: number;
+  parts_payment_status: string;
+  parts_payment_provider: string;
+  parts_payment_reference: string;
+  parts_payment_reported_at: string | null;
+  parts_paid_at: string | null;
+  parts_stripe_session_id: string;
+  quote_customer_cents: number;
+  quote_cost_cents: number;
 };
 
 export type ServicePartRow = {
@@ -147,12 +160,15 @@ export type DiagnosisSummary = {
   partsFinalizedAt: string | null;
   addedToJobTotal: boolean;
   steps: StepState;
+  quote: PartsQuoteView | null;
 };
 
 /** Diagnosis summary for a job. includeCosts is only for the assigned mechanic and the owner desk. */
-export async function diagnosisSummary(job: JobRow, includeCosts: boolean): Promise<DiagnosisSummary | null> {
+export async function diagnosisSummary(job: JobRow, includeCosts: boolean, audience: "customer" | "mechanic" = includeCosts ? "mechanic" : "customer"): Promise<DiagnosisSummary | null> {
   const sm = await getServiceMode(job.id);
   if (!sm) return null;
+  // Customers see parts only once the mechanic has sent the parts quote.
+  if (audience === "customer" && !["sent", "approved", "declined", "paid"].includes(partsQuoteStatus(sm))) return null;
   const vehicle = serviceVehicle(job, sm);
   const codes = await serviceCodes(job.id);
   const parts = await serviceParts(job.id);
@@ -198,6 +214,7 @@ export async function diagnosisSummary(job: JobRow, includeCosts: boolean): Prom
     partsFinalizedAt: sm.parts_finalized_at,
     addedToJobTotal: Number((job as JobRow & { service_parts_cents?: number }).service_parts_cents ?? 0) > 0,
     steps: stepState(job, sm),
+    quote: await partsQuoteView(job.id, audience),
   };
   return summary;
 }
@@ -211,7 +228,7 @@ export async function diagnosisSummariesForJobs(jobs: JobRow[], includeCosts: bo
   const set = new Set(started.map((r) => r.job_id));
   for (const job of jobs) {
     if (!set.has(job.id)) continue;
-    const s = await diagnosisSummary(job, includeCosts);
+    const s = await diagnosisSummary(job, includeCosts, "mechanic");
     if (s) out.set(job.id, s);
   }
   return out;
@@ -235,4 +252,159 @@ export async function applyServicePartsToJob(jobId: string, partsCustomerCents: 
   );
   const { applyJobSplit } = await import("./split");
   await applyJobSplit(jobId);
+}
+
+export type PartsQuoteStatus = "none" | "draft" | "sent" | "approved" | "declined" | "paid";
+
+export type PartsQuoteView = {
+  status: PartsQuoteStatus;
+  /** Mechanic-facing status text. */
+  mechanicLabel: string;
+  /** Customer-facing status text. */
+  customerLabel: string;
+  sentAt: string | null;
+  decidedAt: string | null;
+  declineNote: string;
+  revision: number;
+  paymentStatus: string;
+  paymentProvider: string;
+  paymentPendingConfirmation: boolean;
+  paidAt: string | null;
+  paid: boolean;
+  totalCents: number;
+  parts: { id: string; code: string; name: string; customerPriceCents: number }[];
+};
+
+export function partsQuoteStatus(sm: ServiceModeRow | null): PartsQuoteStatus {
+  if (!sm) return "none";
+  const s = sm.quote_status || "";
+  if (["draft", "sent", "approved", "declined", "paid"].includes(s)) return s as PartsQuoteStatus;
+  return sm.parts_finalized_at ? "draft" : "none";
+}
+
+export function partsQuotePaid(sm: ServiceModeRow | null): boolean {
+  return partsQuoteStatus(sm) === "paid";
+}
+
+export function mechanicQuoteLabel(sm: ServiceModeRow | null): string {
+  const status = partsQuoteStatus(sm);
+  const pending = sm ? ["zelle_pending", "cashapp_pending"].includes(sm.parts_payment_status) : false;
+  switch (status) {
+    case "draft":
+      return "Parts estimate saved – send it to the customer";
+    case "sent":
+      return "Waiting for customer approval";
+    case "approved":
+      return pending ? "Approved – payment pending Zippy confirmation" : "Approved – awaiting payment";
+    case "declined":
+      return "Declined by customer – revise and resend";
+    case "paid":
+      return "Paid – OK to buy parts";
+    default:
+      return "No parts quote yet";
+  }
+}
+
+function customerQuoteLabel(sm: ServiceModeRow): string {
+  const status = partsQuoteStatus(sm);
+  const pending = ["zelle_pending", "cashapp_pending"].includes(sm.parts_payment_status);
+  switch (status) {
+    case "sent":
+      return "Please review and approve the parts quote";
+    case "approved":
+      return pending ? "Payment pending owner confirmation" : "Approved – please pay Zippy for the parts";
+    case "declined":
+      return "You declined this parts quote. Your mechanic can revise it and send it again.";
+    case "paid":
+      return "Parts paid to Zippy";
+    default:
+      return "";
+  }
+}
+
+/** Customer-safe parts quote (final prices only). Hidden until the mechanic sends it. */
+export async function partsQuoteView(jobId: string, audience: "customer" | "mechanic"): Promise<PartsQuoteView | null> {
+  const sm = await getServiceMode(jobId);
+  if (!sm) return null;
+  const status = partsQuoteStatus(sm);
+  if (audience === "customer" && !["sent", "approved", "declined", "paid"].includes(status)) return null;
+  if (status === "none") return null;
+  const parts = await serviceParts(jobId);
+  return {
+    status,
+    mechanicLabel: mechanicQuoteLabel(sm),
+    customerLabel: customerQuoteLabel(sm),
+    sentAt: sm.quote_sent_at,
+    decidedAt: sm.quote_decided_at,
+    declineNote: sm.quote_decline_note,
+    revision: Number(sm.quote_revision ?? 0),
+    paymentStatus: sm.parts_payment_status,
+    paymentProvider: sm.parts_payment_provider,
+    paymentPendingConfirmation: ["zelle_pending", "cashapp_pending"].includes(sm.parts_payment_status),
+    paidAt: sm.parts_paid_at,
+    paid: status === "paid",
+    totalCents: parts.reduce((sum, p) => sum + Number(p.customer_price_cents), 0),
+    parts: parts.map((p) => ({ id: p.id, code: p.dtc_code, name: p.part_name, customerPriceCents: Number(p.customer_price_cents) })),
+  };
+}
+
+/** Mark the parts quote paid to Zippy and add the parts to the job total and split. Safe to call more than once. */
+export async function markPartsQuotePaid(jobId: string, provider: string, confirmedBy: string | null): Promise<boolean> {
+  const rows = await sql<{ job_id: string }>(
+    `update job_service_mode set quote_status = 'paid', parts_payment_status = $2, parts_payment_provider = $3,
+       parts_paid_at = coalesce(parts_paid_at, now()), parts_paid_confirmed_by = coalesce($4, parts_paid_confirmed_by), updated_at = now()
+     where job_id = $1 and quote_status = 'approved' and parts_payment_status <> 'stripe_paid'
+     returning job_id`,
+    [
+      jobId,
+      provider === "stripe" ? "stripe_paid" : provider === "cashapp" ? "cashapp_paid" : "zelle_paid",
+      provider,
+      confirmedBy,
+    ],
+  );
+  if (!rows[0]) return false;
+  const parts = await serviceParts(jobId);
+  const customer = parts.reduce((s, p) => s + Number(p.customer_price_cents), 0);
+  const cost = parts.reduce((s, p) => s + Number(p.cost_cents), 0);
+  await sql(
+    `update jobs set
+       service_base_total_cents = coalesce(service_base_total_cents, quote_total_cents),
+       service_parts_cents = $2,
+       service_parts_cost_cents = $3,
+       quote_total_cents = coalesce(service_base_total_cents, quote_total_cents) + $2,
+       updated_at = now()
+     where id = $1`,
+    [jobId, customer, Math.min(customer, cost)],
+  );
+  const { applyJobSplit } = await import("./split");
+  await applyJobSplit(jobId);
+  return true;
+}
+
+export type PartsBreakdown = {
+  partsCustomerCents: number;
+  partsCostCents: number;
+  partsMarkupCents: number;
+  markupMechanicCents: number;
+  markupZippyCents: number;
+  payoutPercent: number;
+};
+
+/** Parts split for one job: cost reimbursed in full, markup split by the tier used on the job. */
+export function partsBreakdown(job: { service_parts_cents?: number | null; service_parts_cost_cents?: number | null; mechanic_payout_percent?: number | null }): PartsBreakdown | null {
+  const customer = Math.max(Number(job.service_parts_cents ?? 0), 0);
+  if (customer <= 0) return null;
+  const cost = Math.min(customer, Math.max(Number(job.service_parts_cost_cents ?? 0), 0));
+  const markup = customer - cost;
+  const pctRaw = Number(job.mechanic_payout_percent);
+  const pct = Number.isFinite(pctRaw) && job.mechanic_payout_percent !== null && job.mechanic_payout_percent !== undefined ? pctRaw : 75;
+  const markupMechanic = Math.round((markup * pct) / 100);
+  return {
+    partsCustomerCents: customer,
+    partsCostCents: cost,
+    partsMarkupCents: markup,
+    markupMechanicCents: markupMechanic,
+    markupZippyCents: markup - markupMechanic,
+    payoutPercent: pct,
+  };
 }

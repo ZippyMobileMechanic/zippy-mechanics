@@ -24,6 +24,6 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     const desk = await currentDesk().catch(() => null);
     includeCosts = desk?.deskRole === "owner";
   }
-  const service = await diagnosisSummary(job, includeCosts).catch(() => null);
+  const service = await diagnosisSummary(job, includeCosts, user.role === "mechanic" || user.role === "admin" || user.role === "staff" ? "mechanic" : "customer").catch(() => null);
   return Response.json({ job, events, loyalty, service });
 }

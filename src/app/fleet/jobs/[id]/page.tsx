@@ -8,6 +8,7 @@ import { Brand } from "@/components/Brand";
 import { MapView } from "@/components/MapView";
 import { STATUS_LABEL, TRACK_STEPS } from "@/lib/catalog";
 import { api, money, paymentText, when } from "@/lib/client";
+import { PartsQuote } from "@/components/PartsQuote";
 import { DiagnosisSummary, type DiagnosisSummaryView } from "@/components/DiagnosisSummary";
 
 type Job = {
@@ -117,6 +118,7 @@ export default function FleetJobPage() {
         ]}
       />
       <DiagnosisSummary summary={service} audience="customer" />
+      {id ? <PartsQuote jobId={id} /> : null}
       <div className="card stack" style={{ marginTop: 12 }}>
         <div><strong>{job.mechanic_name}</strong> · {when(job.scheduled_at)}</div>
         <p>{job.problem}</p>

@@ -2,6 +2,7 @@ import { isResponse, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { addEvent, getJob } from "@/lib/jobs";
 import { dtcInfo, normalizeDtc } from "@/lib/dtc-codes";
+import { mechanicPayoutPercent } from "@/lib/split";
 import {
   DEFAULT_MARKUP_PERCENT,
   MAX_MARKUP_PERCENT,
@@ -15,6 +16,7 @@ import {
   stepState,
   unlockedStep,
   diagnosisSummary,
+  partsQuoteView,
 } from "@/lib/service-mode";
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -88,6 +90,8 @@ async function payload(jobId: string) {
       customerPriceCents: Number(p.customer_price_cents),
     })),
     partsFinalizedAt: sm.parts_finalized_at,
+    partsQuote: await partsQuoteView(jobId, "mechanic"),
+    payoutPercent: Number(job.mechanic_payout_percent ?? 0) || (await mechanicPayoutPercent(job.mechanic_id ?? "")),
     defaultMarkupPercent: DEFAULT_MARKUP_PERCENT,
     summary,
   };
@@ -239,6 +243,13 @@ export async function POST(request: Request, context: Ctx) {
       const m = Math.round(markup * 100) / 100;
       clean.push({ code, name, store, url, cost, markup: m, price: customerPriceCents(cost, m) });
     }
+    const quoteStatus = sm.quote_status || (sm.parts_finalized_at ? "draft" : "");
+    if (["sent", "approved", "paid"].includes(quoteStatus)) {
+      return Response.json(
+        { error: quoteStatus === "paid" ? "The customer already paid for these parts, so they can't be changed." : "The parts quote is with the customer. You can change parts after they decline it." },
+        { status: 400 },
+      );
+    }
     const finalize = body.finalize === true;
     await sql("delete from job_service_parts where job_id = $1", [id]);
     for (let i = 0; i < clean.length; i++) {
@@ -251,10 +262,40 @@ export async function POST(request: Request, context: Ctx) {
     }
     const total = clean.reduce((s, p) => s + p.price, 0);
     if (finalize || sm.parts_finalized_at) {
-      await applyServicePartsToJob(id, total);
-      await sql("update job_service_mode set parts_finalized_at = coalesce(parts_finalized_at, now()), updated_at = now() where job_id = $1", [id]);
-      await addEvent(id, "service_parts", `Service mode: parts estimate saved, ${clean.length} part${clean.length === 1 ? "" : "s"} · customer parts total ${money(total)} added to the job total.`, user.id);
+      // Saving does not change the job total. Parts are added only after the customer approves and pays Zippy.
+      await sql(
+        "update job_service_mode set parts_finalized_at = coalesce(parts_finalized_at, now()), quote_status = 'draft', updated_at = now() where job_id = $1",
+        [id],
+      );
+      await addEvent(id, "service_parts", `Service mode: parts estimate saved, ${clean.length} part${clean.length === 1 ? "" : "s"} · customer parts total ${money(total)}. Not sent to the customer yet.`, user.id);
     }
+    return Response.json(await payload(id));
+  }
+
+  if (action === "send_quote") {
+    if (!(steps.vin && steps.scanner && steps.battery && steps.codes)) {
+      return Response.json({ error: "Finish the earlier Service mode steps before sending a parts quote." }, { status: 409 });
+    }
+    const quoteStatus = sm.quote_status || (sm.parts_finalized_at ? "draft" : "");
+    if (!["draft", "declined"].includes(quoteStatus)) {
+      return Response.json({ error: quoteStatus === "" ? "Save the parts estimate first." : "This parts quote was already sent." }, { status: 400 });
+    }
+    const parts = await serviceParts(id);
+    if (parts.length === 0) return Response.json({ error: "Add at least one part before sending the quote." }, { status: 400 });
+    const total = parts.reduce((sum, p) => sum + Number(p.customer_price_cents), 0);
+    const cost = parts.reduce((sum, p) => sum + Number(p.cost_cents), 0);
+    if (total <= 0) return Response.json({ error: "The parts quote total must be more than $0." }, { status: 400 });
+    await sql(
+      `update job_service_mode set quote_status = 'sent', quote_sent_at = now(), quote_decided_at = null, quote_decline_note = '',
+         quote_revision = quote_revision + 1, parts_payment_status = 'unpaid', parts_payment_provider = '', parts_payment_reference = '',
+         quote_customer_cents = $2, quote_cost_cents = $3, parts_finalized_at = coalesce(parts_finalized_at, now()), updated_at = now()
+       where job_id = $1`,
+      [id, total, cost],
+    );
+    await addEvent(id, "parts_quote_sent", `Mechanic sent a parts quote to the customer: ${parts.length} part${parts.length === 1 ? "" : "s"}, ${money(total)}. Waiting for customer approval.`, user.id);
+    const { notifyUser } = await import("@/lib/push");
+    const { requesterJobPath } = await import("@/lib/routes");
+    await notifyUser(job.customer_id, "Parts quote ready", `Your mechanic sent a parts quote for ${money(total)}. Review and approve it on your visit page.`, requesterJobPath(job.requester_kind, id)).catch(() => undefined);
     return Response.json(await payload(id));
   }
 

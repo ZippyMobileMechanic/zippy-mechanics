@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppNav } from "@/components/AppNav";
 import { Brand } from "@/components/Brand";
+import { PartsQuote } from "@/components/PartsQuote";
 import { PhotoGallery, slotLabel } from "@/components/PhotoChecklist";
 import { STATUS_LABEL } from "@/lib/catalog";
 import { api, apiBaseUrl, money, paymentText, when } from "@/lib/client";
@@ -93,6 +94,7 @@ export default function InsurerJobPage() {
       {error ? <div className="error">{error}</div> : null}
       {unpaid && job.status === "requested" ? <Link className="btn primary block no-print" href={"/pay/" + id}>Pay for this inspection</Link> : null}
 
+      {id ? <PartsQuote jobId={id} /> : null}
       <div className="card stack" style={{ marginTop: 12 }}>
         <div className="spread"><span>Vehicle</span><strong>{job.vehicle_year} {job.vehicle_make} {job.vehicle_model}</strong></div>
         <div className="spread"><span>VIN</span><span>{job.vin || "Not provided"}</span></div>

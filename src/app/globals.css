@@ -1652,3 +1652,6 @@ hr,.map {
 .service-mode input, .service-mode select { max-width: 100%; }
 .service-entry { margin-top: 12px; border: 1px solid var(--zip); }
 @media (max-width: 380px) { .service-grid { grid-template-columns: 1fr; } }
+.parts-quote { border: 1px solid var(--zip); }
+.parts-quote-status { border: 1px solid var(--zip); }
+.parts-quote-status.paid { border-color: var(--mint); }

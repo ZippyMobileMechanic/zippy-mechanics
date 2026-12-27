@@ -9,6 +9,7 @@ import { MapView } from "@/components/MapView";
 import { STATUS_LABEL, TRACK_STEPS } from "@/lib/catalog";
 import { api, money, paymentText, when } from "@/lib/client";
 import { VinSummary, type VinJob } from "@/components/VinScanner";
+import { PartsQuote } from "@/components/PartsQuote";
 import { DiagnosisSummary, type DiagnosisSummaryView } from "@/components/DiagnosisSummary";
 
 type Job = VinJob & {
@@ -169,12 +170,9 @@ export default function CustomerJobPage() {
             <div className="spread"><span>Zippy Rewards covers this visit (normal price {money(job.reward_value_cents ?? 0)})</span><span>-{money(job.reward_value_cents ?? 0)}</span></div>
           ) : null}
           {job.service_parts_cents ? (
-            <div className="spread"><span>Parts from diagnosis</span><span>{money(job.service_parts_cents)}</span></div>
+            <div className="spread"><span>Approved parts (paid to Zippy)</span><span>{money(job.service_parts_cents)}</span></div>
           ) : null}
           <div className="spread"><span>Total due</span><strong>{money(job.quote_total_cents)}</strong></div>
-          {job.service_parts_cents && !["unpaid", "stripe_requires_payment"].includes(job.payment_status) ? (
-            <div className="muted">Parts added after diagnosis ({money(job.service_parts_cents)}) were added after your original payment and are due separately.</div>
-          ) : null}
           <div className="spread"><span>Mechanic payout</span><span>{money(job.mechanic_payout_cents)}</span></div>
           <div className="spread"><span>Platform fee</span><span>{money(job.platform_fee_cents)}</span></div>
           {(job.payment_status === "zelle_pending" || job.payment_status === "cashapp_pending") ? <div className="notice" data-payment-pending>Payment pending owner confirmation. Zippy will confirm receipt of your payment.</div> : null}
@@ -182,6 +180,7 @@ export default function CustomerJobPage() {
         </div>
       </div>
       <DiagnosisSummary summary={service} audience="customer" />
+      {id ? <PartsQuote jobId={id} /> : null}
       {job.status === "requested" ? (
         <button className="btn danger block" style={{ marginTop: 12 }} onClick={() => void act("cancel")}>Cancel request</button>
       ) : null}

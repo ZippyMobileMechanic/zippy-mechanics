@@ -21,6 +21,9 @@ export type PayoutJob = {
   payout_note: string;
   reward_kind: string;
   reward_value_cents: number;
+  service_parts_cents: number;
+  service_parts_cost_cents: number;
+  mechanic_payout_percent: number | null;
 };
 
 const CONFIRMED_SQL = CONFIRMED_PAYMENT_STATUSES.map((status) => `'${status}'`).join(", ");
@@ -36,7 +39,8 @@ export async function confirmedPaidJobs(mechanicId?: string): Promise<PayoutJob[
             j.service_type, j.location_label, j.scheduled_at, j.status, j.payment_status, j.payment_provider,
             j.quote_total_cents, j.labor_covered_cents, j.platform_fee_cents, j.mechanic_payout_cents,
             j.payout_paid_at, j.payout_method, j.payout_note,
-            j.reward_kind, j.reward_value_cents
+            j.reward_kind, j.reward_value_cents,
+            j.service_parts_cents, j.service_parts_cost_cents, j.mechanic_payout_percent
      from jobs j
      join users c on c.id = j.customer_id
      join mechanic_profiles m on m.user_id = j.mechanic_id

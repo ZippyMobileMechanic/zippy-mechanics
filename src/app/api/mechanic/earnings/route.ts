@@ -3,6 +3,7 @@ import { isResponse, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { platformFeePercent } from "@/lib/fees";
 import { confirmedPaidJobs, payoutState } from "@/lib/payouts";
+import { partsBreakdown } from "@/lib/service-mode";
 
 export async function GET() {
   const user = await requireUser(["mechanic"]);
@@ -52,6 +53,7 @@ export async function GET() {
       payoutPaidAt: job.payout_paid_at,
       payoutMethod: job.payout_method,
       payoutNote: job.payout_note,
+      partsBreakdown: partsBreakdown(job),
     })),
   });
 }

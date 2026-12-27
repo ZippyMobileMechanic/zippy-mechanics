@@ -24,6 +24,7 @@ type PendingPayment = {
   customer_email: string;
   mechanic_name: string | null;
   business_name: string;
+  kind?: string;
 };
 
 type RecentPayment = {
@@ -65,12 +66,12 @@ export function OwnerPayments({ onChange }: { onChange?: () => void }) {
     return () => clearInterval(timer);
   }, [load]);
 
-  async function act(jobId: string, action: "confirm" | "not_received") {
+  async function act(jobId: string, action: "confirm" | "not_received", kind = "job") {
     if (action === "not_received" && !window.confirm("Mark this payment as not received? The visit goes back to waiting for payment.")) return;
     setBusy(jobId);
     setError("");
     try {
-      await api("/api/admin/payments", { method: "POST", body: JSON.stringify({ jobId, action }) });
+      await api("/api/admin/payments", { method: "POST", body: JSON.stringify({ jobId, action, kind }) });
       await load();
       onChange?.();
     } catch (err) {
@@ -91,13 +92,13 @@ export function OwnerPayments({ onChange }: { onChange?: () => void }) {
       {error ? <div className="error">{error}</div> : null}
       {data && data.pending.length === 0 ? <EmptyState>No payments waiting for confirmation.</EmptyState> : null}
       {data?.pending.map((p) => (
-        <div className="card stack" key={p.id} data-pending-payment={p.id}>
+        <div className="card stack" key={p.id + (p.kind ?? "")} data-pending-payment={p.id}>
           <div className="spread">
             <strong>{p.business_name || p.customer_name}</strong>
             <span className="pill">Payment pending owner confirmation</span>
           </div>
           <div className="muted">
-            {kindLabel(p)} · {p.vehicle_year} {p.vehicle_make} {p.vehicle_model} · {p.mechanic_name ?? "Unassigned"}
+            {p.kind === "parts" ? "Parts quote · " : ""}{kindLabel(p)} · {p.vehicle_year} {p.vehicle_make} {p.vehicle_model} · {p.mechanic_name ?? "Unassigned"}
             {p.status !== "requested" ? ` · ${p.status}` : ""}
           </div>
           <div className="spread">
@@ -106,10 +107,10 @@ export function OwnerPayments({ onChange }: { onChange?: () => void }) {
           </div>
           {p.payment_reported_at ? <div className="muted">Reported {when(p.payment_reported_at)}</div> : null}
           <div className="row" style={{ flexWrap: "wrap" }}>
-            <button className="btn mint" disabled={busy === p.id} onClick={() => void act(p.id, "confirm")}>
+            <button className="btn mint" disabled={busy === p.id} onClick={() => void act(p.id, "confirm", p.kind ?? "job")}>
               {busy === p.id ? "Saving…" : "Confirm payment received"}
             </button>
-            <button className="btn ghost" disabled={busy === p.id} onClick={() => void act(p.id, "not_received")}>Not received</button>
+            <button className="btn ghost" disabled={busy === p.id} onClick={() => void act(p.id, "not_received", p.kind ?? "job")}>Not received</button>
           </div>
         </div>
       ))}

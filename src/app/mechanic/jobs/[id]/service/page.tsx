@@ -27,6 +27,15 @@ type Data = {
   parts: { id: string; code: string; name: string; store: string; productUrl: string; costCents: number; markupPercent: number; customerPriceCents: number }[];
   partsFinalizedAt: string | null;
   defaultMarkupPercent: number;
+  payoutPercent: number;
+  partsQuote: {
+    status: "none" | "draft" | "sent" | "approved" | "declined" | "paid";
+    mechanicLabel: string;
+    declineNote: string;
+    revision: number;
+    paymentPendingConfirmation: boolean;
+    paid: boolean;
+  } | null;
 };
 
 const SCANNERS = ["Autel", "Launch", "Snap-on", "Innova", "BlueDriver", "Foxwell", "Bosch", "TOPDON", "OBDLink"];
@@ -131,6 +140,11 @@ export default function ServiceModePage() {
 
   const { steps, unlockedStep, job } = data;
   const editable = job.editable;
+  const quote = data?.partsQuote ?? null;
+  const quoteStatus = quote?.status ?? "none";
+  const quoteLocked = ["sent", "approved", "paid"].includes(quoteStatus);
+  const partsEditable = editable && !quoteLocked;
+  const payoutPercent = data?.payoutPercent && data.payoutPercent > 0 ? data.payoutPercent : 75;
   const done = [steps.vin, steps.scanner, steps.battery, steps.codes, Boolean(data.partsFinalizedAt)];
   const current = open ?? Math.min(unlockedStep, 5);
   const vehicleLabel = [data.vehicle.year, data.vehicle.make, data.vehicle.model].filter(Boolean).join(" ");
@@ -357,7 +371,7 @@ export default function ServiceModePage() {
                   <div className="service-suggest" key={part}>
                     <div className="spread">
                       <span>{part}</span>
-                      {editable && !/^diagnose further/i.test(part) ? <button type="button" className="btn secondary" onClick={() => addPart(c.code, part)}>Add part</button> : null}
+                      {partsEditable && !/^diagnose further/i.test(part) ? <button type="button" className="btn secondary" onClick={() => addPart(c.code, part)}>Add part</button> : null}
                     </div>
                     <div className="service-stores">
                       {storeLinks(query(part)).map((l) => (
@@ -366,10 +380,10 @@ export default function ServiceModePage() {
                     </div>
                   </div>
                 ))}
-                {editable ? <button type="button" className="linklike" onClick={() => addPart(c.code, "")}>Add a different part for {c.code}</button> : null}
+                {partsEditable ? <button type="button" className="linklike" onClick={() => addPart(c.code, "")}>Add a different part for {c.code}</button> : null}
               </div>
             ))}
-            {editable && codeInfos.length === 0 ? <button type="button" className="btn secondary" onClick={() => addPart("", "")}>Add a part</button> : null}
+            {partsEditable && codeInfos.length === 0 ? <button type="button" className="btn secondary" onClick={() => addPart("", "")}>Add a part</button> : null}
 
             {parts.length ? (
               <div className="stack" data-parts-list>
@@ -380,21 +394,21 @@ export default function ServiceModePage() {
                   return (
                     <div className="service-part" key={p.key} data-part-row>
                       <div className="service-grid">
-                        <label>Part<input value={p.name} disabled={!editable} onChange={(e) => updatePart(p.key, { name: e.target.value })} /></label>
+                        <label>Part<input value={p.name} disabled={!partsEditable} onChange={(e) => updatePart(p.key, { name: e.target.value })} /></label>
                         <label>Code
-                          <select value={p.code} disabled={!editable} onChange={(e) => updatePart(p.key, { code: e.target.value })}>
+                          <select value={p.code} disabled={!partsEditable} onChange={(e) => updatePart(p.key, { code: e.target.value })}>
                             <option value="">No code</option>
                             {codeInfos.map((ci) => <option key={ci.code} value={ci.code}>{ci.code}</option>)}
                           </select>
                         </label>
                         <label>Store
-                          <select value={STORES.includes(p.store) || p.store === "" ? p.store : "Other"} disabled={!editable} onChange={(e) => updatePart(p.key, { store: e.target.value })}>
+                          <select value={STORES.includes(p.store) || p.store === "" ? p.store : "Other"} disabled={!partsEditable} onChange={(e) => updatePart(p.key, { store: e.target.value })}>
                             <option value="">Pick a store</option>
                             {STORES.map((s) => <option key={s} value={s}>{s}</option>)}
                           </select>
                         </label>
-                        <label>Part cost ($)<input inputMode="decimal" value={p.cost} disabled={!editable} onChange={(e) => updatePart(p.key, { cost: e.target.value })} placeholder="0.00" /></label>
-                        <label>Product link (optional)<input value={p.productUrl} disabled={!editable} onChange={(e) => updatePart(p.key, { productUrl: e.target.value })} placeholder="https://" /></label>
+                        <label>Part cost ($)<input inputMode="decimal" value={p.cost} disabled={!partsEditable} onChange={(e) => updatePart(p.key, { cost: e.target.value })} placeholder="0.00" /></label>
+                        <label>Product link (optional)<input value={p.productUrl} disabled={!partsEditable} onChange={(e) => updatePart(p.key, { productUrl: e.target.value })} placeholder="https://" /></label>
                       </div>
                       {p.name.trim().length >= 2 ? (
                         <div className="service-stores">
@@ -404,8 +418,8 @@ export default function ServiceModePage() {
                       <div>
                         <div className="muted">Markup %</div>
                         <div className="chips">
-                          {QUICK_MARKUPS.map((m) => <button type="button" key={m} className={`chip ${Number(p.markupPercent) === m ? "on" : ""}`} disabled={!editable} onClick={() => updatePart(p.key, { markupPercent: m })}>{m}%</button>)}
-                          <input className="service-markup-input" inputMode="decimal" aria-label="Markup percent" value={String(p.markupPercent)} disabled={!editable}
+                          {QUICK_MARKUPS.map((m) => <button type="button" key={m} className={`chip ${Number(p.markupPercent) === m ? "on" : ""}`} disabled={!partsEditable} onClick={() => updatePart(p.key, { markupPercent: m })}>{m}%</button>)}
+                          <input className="service-markup-input" inputMode="decimal" aria-label="Markup percent" value={String(p.markupPercent)} disabled={!partsEditable}
                             onChange={(e) => updatePart(p.key, { markupPercent: e.target.value === "" ? 0 : Number(e.target.value) })} />
                         </div>
                       </div>
@@ -414,7 +428,7 @@ export default function ServiceModePage() {
                         <div className="spread"><span>Markup {p.markupPercent}%</span><span>{money(cp - c)}</span></div>
                         <div className="spread"><span>Customer price</span><strong>{money(cp)}</strong></div>
                       </div>
-                      {editable ? <button type="button" className="btn ghost" onClick={() => removePart(p.key)}>Remove part</button> : null}
+                      {partsEditable ? <button type="button" className="btn ghost" onClick={() => removePart(p.key)}>Remove part</button> : null}
                     </div>
                   );
                 })}
@@ -430,17 +444,44 @@ export default function ServiceModePage() {
               <div className="spread"><span>Job total before Service mode parts</span><span>{money(baseTotal)}</span></div>
               <div className="spread"><span>Service mode parts (customer price)</span><span>{money(priceTotal)}</span></div>
               <div className="spread"><span>New job total</span><strong>{money(baseTotal + priceTotal)}</strong></div>
-              <div className="muted">Parts, including your markup, go to you in full. The owner fee stays on labor and travel only.</div>
-              {data.partsFinalizedAt ? <div className="muted">Saved to the job {when(data.partsFinalizedAt)}{partsDirty ? " · unsaved changes" : ""}</div> : null}
+              <div className="split" data-parts-split-preview>
+                <div className="spread"><span>Your part cost, reimbursed in full</span><span>{money(costTotal)}</span></div>
+                <div className="spread"><span>Your share of the markup ({payoutPercent}%)</span><span>{money(Math.round(((priceTotal - costTotal) * payoutPercent) / 100))}</span></div>
+                <div className="spread"><span>Zippy share of the markup</span><span>{money(priceTotal - costTotal - Math.round(((priceTotal - costTotal) * payoutPercent) / 100))}</span></div>
+                <div className="spread"><span>Your parts earnings</span><strong>{money(costTotal + Math.round(((priceTotal - costTotal) * payoutPercent) / 100))}</strong></div>
+              </div>
+              <div className="muted">You are reimbursed the full part cost. The parts markup is split by your tier, the same as labor. Parts count toward your earnings once the customer approves the quote and pays Zippy.</div>
+              {data.partsFinalizedAt ? <div className="muted">Estimate saved {when(data.partsFinalizedAt)}{partsDirty ? " · unsaved changes" : ""}</div> : null}
             </div>
-            {editable ? (
+            <div className={"card stack parts-quote-status" + (quoteStatus === "paid" ? " paid" : "")} data-parts-quote-status={quoteStatus}>
+              <div className="spread">
+                <strong>Parts quote</strong>
+                <span className={"pill " + (quoteStatus === "paid" ? "mint" : "gold-badge")} data-mechanic-quote-label>{quote?.mechanicLabel ?? "No parts quote yet"}</span>
+              </div>
+              {quote?.declineNote ? <div className="muted">Customer note: {quote.declineNote}</div> : null}
+              {quoteStatus === "paid" ? (
+                <div className="notice">Zippy received the customer&apos;s parts payment. You can buy the parts.</div>
+              ) : (
+                <div className="notice" data-parts-warning><strong>Do not buy parts yet.</strong> Wait until this says &quot;Paid – OK to buy parts&quot;. The customer must approve the quote and pay Zippy first.</div>
+              )}
+              <div className="notice" data-no-collect>Do not collect payment. Customers pay Zippy directly.</div>
+              {editable && ["draft", "declined"].includes(quoteStatus) && data.partsFinalizedAt ? (
+                <button className="btn primary block" disabled={busy || partsDirty || parts.length === 0}
+                  onClick={() => void send({ action: "send_quote" }, "Parts quote sent to the customer.")}>
+                  {quoteStatus === "declined" || (quote?.revision ?? 0) > 0 ? "Resend parts quote to customer" : "Send parts quote to customer"}
+                </button>
+              ) : null}
+              {partsDirty && ["draft", "declined"].includes(quoteStatus) ? <div className="muted">Save your changes before sending the quote.</div> : null}
+              {quoteLocked ? <div className="muted">{quoteStatus === "paid" ? "The customer paid, so these parts are locked." : "Parts are locked while the quote is with the customer. If they decline, you can revise and resend."}</div> : null}
+            </div>
+            {partsEditable ? (
               <div className="stack">
                 <button className="btn primary block" disabled={busy || parts.some((p) => p.name.trim().length < 2 || p.cost.trim() === "")}
-                  onClick={() => void send({ action: "parts", parts: partsPayload(), finalize: true }, "Parts estimate saved and added to the job total.")}>
-                  Save parts estimate to job
+                  onClick={() => void send({ action: "parts", parts: partsPayload(), finalize: true }, "Parts estimate saved. Send it to the customer for approval.")}>
+                  Save parts estimate
                 </button>
                 {!data.partsFinalizedAt ? (
-                  <button className="btn secondary block" disabled={busy} onClick={() => void send({ action: "parts", parts: partsPayload(), finalize: false }, "Parts draft saved (not added to the job total yet).")}>Save draft</button>
+                  <button className="btn secondary block" disabled={busy} onClick={() => void send({ action: "parts", parts: partsPayload(), finalize: false }, "Parts draft saved.")}>Save draft</button>
                 ) : null}
               </div>
             ) : null}

@@ -14,6 +14,7 @@ import { SupportTickets } from "@/components/SupportTickets";
 import { OwnerPayments, PayoutFields, type PayoutDraft } from "@/components/OwnerPayments";
 import { AdminMerch } from "@/components/AdminMerch";
 import { DiagnosisSummary, type DiagnosisSummaryView } from "@/components/DiagnosisSummary";
+import { PartsBreakdown, type PartsBreakdownView } from "@/components/PartsBreakdown";
 
 type Mechanic = {
   user_id: string;
@@ -61,6 +62,7 @@ type PayoutJob = {
   payoutState: "owed" | "paid_out" | "upcoming";
   reward_kind?: string;
   reward_value_cents?: number;
+  partsBreakdown?: PartsBreakdownView | null;
 };
 
 type PayoutMechanic = {
@@ -189,6 +191,7 @@ type Job = {
   claim_number: string;
   insurer_company_name: string;
   mechanic_payout_percent?: number | null;
+  partsBreakdown?: PartsBreakdownView | null;
 };
 
 type DeskRole = "owner" | "admin" | "account_manager" | "sales_manager";
@@ -610,7 +613,8 @@ export default function AdminPage() {
           Every payment from customers, dealerships, fleets and insurance companies goes to Zippy (Zelle{" "}
           zippymobilemechanicowner@gmail.com, Cash App $ZippyMechanics, or card). Mechanics never collect payment.
           You pay each mechanic their share: 75% of labor, travel and flat fees at a 100% skills test score, 70% at 90–99%,
-          and 65% at 80–89%, plus parts. Completed jobs with a confirmed payment are listed here until you mark them paid,
+          and 65% at 80–89%, plus booking parts and roadside batteries in full. For Service mode parts the mechanic is
+          reimbursed the full part cost, and the parts markup is split by the mechanic&apos;s tier, the same as labor. Completed jobs with a confirmed payment are listed here until you mark them paid,
           with the method, date and a note.
         </p>
         {payouts ? (
@@ -725,6 +729,7 @@ export default function AdminPage() {
                 {job.labor_covered_cents ? (
                   <div className="muted">Customer paid {money(job.quote_total_cents)}; {money(job.labor_covered_cents)} of labor was covered by the former monthly plan.</div>
                 ) : null}
+                <PartsBreakdown parts={job.partsBreakdown} who="owner" />
                 <div className="spread"><span>Owner fee</span><span>{money(job.platform_fee_cents)}</span></div>
                 <div className="spread"><span>Owed to mechanic</span><strong>{money(job.mechanic_payout_cents)}</strong></div>
                 {job.payoutState === "owed" ? (
@@ -796,6 +801,7 @@ export default function AdminPage() {
               </div>
             ) : null}
             {job.service ? <DiagnosisSummary summary={job.service} audience="owner" /> : null}
+            {deskRole === "owner" ? <PartsBreakdown parts={job.partsBreakdown} who="owner" /> : null}
             <div className="muted">Payment: {job.payment_status.replaceAll("_", " ")}</div>
             <div className="spread">
               <span>Total {money(job.quote_total_cents)}</span>

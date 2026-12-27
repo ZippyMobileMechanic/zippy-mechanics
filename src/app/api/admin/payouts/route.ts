@@ -2,6 +2,7 @@ import { isDeskResponse, requireDesk } from "@/lib/staff";
 import { sql } from "@/lib/db";
 import { CONFIRMED_PAYMENT_STATUSES, platformFeePercent } from "@/lib/fees";
 import { confirmedPaidJobs, payoutState } from "@/lib/payouts";
+import { partsBreakdown } from "@/lib/service-mode";
 import { HIRE_SERVICE_FEE_CENTS } from "@/lib/dealership-hire";
 import { ownerLoyaltySummary } from "@/lib/loyalty";
 import { ownerBonusSummary, syncMechanicBonuses } from "@/lib/bonuses";
@@ -19,7 +20,7 @@ export async function GET() {
     paidOutCents: number;
     upcomingCents: number;
     ownerFeeCents: number;
-    jobs: (typeof jobs[number] & { payoutState: string })[];
+    jobs: (typeof jobs[number] & { payoutState: string; partsBreakdown: ReturnType<typeof partsBreakdown> })[];
   }>();
   for (const job of jobs) {
     const entry = byMechanic.get(job.mechanic_id) ?? {
@@ -37,7 +38,7 @@ export async function GET() {
     if (state === "upcoming") entry.upcomingCents += job.mechanic_payout_cents;
     // Reward visits bring in no customer payment, so they add no owner fee; their mechanic payout is a Zippy reward cost.
     if (job.status === "completed" && !job.reward_kind) entry.ownerFeeCents += job.platform_fee_cents;
-    entry.jobs.push({ ...job, payoutState: state });
+    entry.jobs.push({ ...job, payoutState: state, partsBreakdown: partsBreakdown(job) });
     byMechanic.set(job.mechanic_id, entry);
   }
   const mechanics = [...byMechanic.values()].sort(
