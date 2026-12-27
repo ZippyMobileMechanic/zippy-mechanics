@@ -227,7 +227,7 @@ export function StoreClient() {
           ))}
           {cart.length > 0 ? (
             <>
-              <p className="muted">Subtotal {money(subtotal)} · Shipping {money(shipping)} · Total {money(subtotal + shipping)}</p>
+              <p className="muted">Subtotal {money(subtotal)} · {shipping > 0 ? "Shipping " + money(shipping) : "Free shipping"} · Total {money(subtotal + shipping)}</p>
               <button type="button" className="btn primary block" disabled={busy} onClick={() => void checkout()}>
                 {busy ? "Starting checkout…" : "Checkout securely with card"}
               </button>

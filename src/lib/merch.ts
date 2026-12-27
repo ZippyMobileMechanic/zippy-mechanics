@@ -10,11 +10,11 @@ import { appOrigin, getStripe, stripeConfigured } from "./payments";
 
 export const MERCH_SIZES = ["S", "M", "L", "XL", "2XL", "3XL"] as const;
 
-/** Flat shipping charged at checkout, in cents. Override with MERCH_SHIPPING_CENTS. */
+/** Flat shipping charged at checkout, in cents. Free by default; override with MERCH_SHIPPING_CENTS. */
 export function merchShippingCents(): number {
   const raw = process.env.MERCH_SHIPPING_CENTS?.trim();
   const n = raw ? Number(raw) : NaN;
-  return Number.isFinite(n) && n >= 0 ? Math.round(n) : 599;
+  return Number.isFinite(n) && n >= 0 ? Math.round(n) : 0;
 }
 
 export function printfulConfigured(): boolean {
@@ -153,15 +153,20 @@ export async function startMerchCheckout(
         },
       })),
       shipping_address_collection: { allowed_countries: ["US"] },
-      shipping_options: [
-        {
-          shipping_rate_data: {
-            type: "fixed_amount",
-            display_name: "Standard shipping",
-            fixed_amount: { amount: shipping, currency: "usd" },
-          },
-        },
-      ],
+      // Free shipping: no shipping line on the Stripe Checkout page.
+      ...(shipping > 0
+        ? {
+            shipping_options: [
+              {
+                shipping_rate_data: {
+                  type: "fixed_amount" as const,
+                  display_name: "Standard shipping",
+                  fixed_amount: { amount: shipping, currency: "usd" },
+                },
+              },
+            ],
+          }
+        : {}),
       phone_number_collection: { enabled: true },
       metadata,
       payment_intent_data: { metadata },
