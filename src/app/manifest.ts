@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Zippy Mechanics",
-    short_name: "Zippy",
+    name: "Zippy Mechanics™",
+    short_name: "Zippy™",
     description: "Mobile mechanics who come to you anywhere in Illinois.",
     start_url: "/",
     display: "standalone",

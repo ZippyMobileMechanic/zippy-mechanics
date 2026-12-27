@@ -7,7 +7,7 @@ export function Brand({ href = "/" }: { href?: string }) {
         <img src="/mascot/zippy-128.webp" width={38} height={38} alt="" />
       </span>
       <span>
-        Zippy Mechanics
+        Zippy Mechanics<sup className="tm">™</sup>
         <small>Illinois, on the way</small>
       </span>
     </Link>

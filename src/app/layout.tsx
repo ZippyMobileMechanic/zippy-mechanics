@@ -17,8 +17,12 @@ const nunito = Nunito({
 
 export const metadata: Metadata = {
   title: {
-    default: "Zippy Mechanics",
-    template: "%s · Zippy Mechanics",
+    default: "Zippy Mechanics™",
+    template: "%s · Zippy Mechanics™",
+  },
+  openGraph: {
+    title: "Zippy Mechanics™",
+    siteName: "Zippy Mechanics™",
   },
   description: "Mobile mechanics who come to you anywhere in Illinois.",
 };

@@ -126,7 +126,7 @@ export function StoreClient() {
           alt="Zippy Mobile Mechanics full team kit: coveralls, polo, t-shirt, hoodie, work jacket, gloves, UV flashlight, cap and sticker"
         />
         <div className="merch-hero-copy">
-          <span className="pill">Zippy Merch Store</span>
+          <span className="pill">Zippy<sup className="tm">™</sup> Merch Store</span>
           <h1>Wear the Zippy team kit</h1>
           <p>Black and gold Zippy Mobile Mechanics gear. We come to you.</p>
         </div>

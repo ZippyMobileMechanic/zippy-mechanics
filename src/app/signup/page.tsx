@@ -72,7 +72,7 @@ function SignupForm() {
     <main className="shell">
       <Brand />
       <div className="mascot-center sparkles" style={{ width: 120 }}><Mascot size={120} priority /></div>
-      <h1 style={{ marginTop: 22 }}>Join Zippy Mechanics</h1>
+      <h1 style={{ marginTop: 22 }}>Join Zippy Mechanics<sup className="tm">™</sup></h1>
       <p className="muted">Choose how you will use the marketplace. You can log in later with the same email.</p>
       {futureIntent ? null : (
         <div className="card stack join-free" style={{ marginBottom: 14, border: "1px solid var(--gold, #d4af37)" }}>

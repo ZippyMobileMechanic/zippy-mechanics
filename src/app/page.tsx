@@ -28,7 +28,7 @@ export default function LandingPage() {
       </header>
 
       <section className="hero stack">
-        <div className="hero-badge">Zippy helps right in your driveway, dealership and much more</div>
+        <div className="hero-badge">Zippy<sup className="tm">™</sup> helps right in your driveway, dealership and much more</div>
         <div className="hero-row sparkles">
           <div className="hero-copy">
             <h1>A mechanic comes to you. Zippy, friendly, and local.</h1>
@@ -110,7 +110,7 @@ export default function LandingPage() {
 
       <IllinoisMap />
 
-      <p className="footer-note">Zippy Mechanics · Mobile repair across Illinois</p>
+      <p className="footer-note">Zippy Mechanics<sup className="tm">™</sup> · Mobile repair across Illinois</p>
       <p className="footer-note">Mechanics on Zippy are independent contractors, not employees.</p>
       <p className="footer-note">Pay Zippy directly by Zelle (zippymobilemechanicowner@gmail.com) or Cash App ($ZippyMechanics). Mechanics never collect payment.</p>
       <p className="footer-note"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
