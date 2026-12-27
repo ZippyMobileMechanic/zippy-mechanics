@@ -225,11 +225,12 @@ export function CommonServices() {
             </span>
             {tile.note ? <span className="service-note">{tile.note}</span> : null}
           </Link>
-          {tile.label === "Key Programming" ? <KeyProgrammingBoxes /> : null}
-          {tile.label === "Towing" ? <TowingBoxes /> : null}
           </Fragment>
         );
       })}
+      {/* Specialty boxes come after every tile so the Towing tile sits beside Key Programming in the grid. */}
+      <KeyProgrammingBoxes />
+      <TowingBoxes />
     </div>
   );
 }
