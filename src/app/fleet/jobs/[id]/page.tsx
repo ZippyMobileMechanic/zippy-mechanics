@@ -8,6 +8,7 @@ import { Brand } from "@/components/Brand";
 import { MapView } from "@/components/MapView";
 import { STATUS_LABEL, TRACK_STEPS } from "@/lib/catalog";
 import { api, money, paymentText, when } from "@/lib/client";
+import { DiagnosisSummary, type DiagnosisSummaryView } from "@/components/DiagnosisSummary";
 
 type Job = {
   status: string;
@@ -39,12 +40,14 @@ export default function FleetJobPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [job, setJob] = useState<Job | null>(null);
+  const [service, setService] = useState<DiagnosisSummaryView | null>(null);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [error, setError] = useState("");
 
   async function load() {
-    const data = await api<{ job: Job }>(`/api/jobs/${id}`);
+    const data = await api<{ job: Job; service?: DiagnosisSummaryView | null }>(`/api/jobs/${id}`);
+    setService(data.service ?? null);
     setJob(data.job);
   }
 
@@ -113,6 +116,7 @@ export default function FleetJobPage() {
             : []),
         ]}
       />
+      <DiagnosisSummary summary={service} audience="customer" />
       <div className="card stack" style={{ marginTop: 12 }}>
         <div><strong>{job.mechanic_name}</strong> · {when(job.scheduled_at)}</div>
         <p>{job.problem}</p>

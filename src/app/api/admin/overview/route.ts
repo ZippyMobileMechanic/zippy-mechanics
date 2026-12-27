@@ -1,6 +1,7 @@
 import { syncMechanicBonuses } from "@/lib/bonuses";
 import { sql } from "@/lib/db";
-import { listJobsFor } from "@/lib/jobs";
+import { listJobsFor, type JobRow } from "@/lib/jobs";
+import { diagnosisSummariesForJobs } from "@/lib/service-mode";
 import { sweepPendingVinDecodes } from "@/lib/vin-retry";
 import { currentUser } from "@/lib/auth";
 import { can, currentDesk, isDeskResponse } from "@/lib/staff";
@@ -70,6 +71,8 @@ export async function GET() {
     // Award any mechanic sign-on or holiday bonuses that are due.
     await syncMechanicBonuses();
     jobs = (await listJobsFor({ ...desk.user, role: "admin" })) as unknown as Record<string, unknown>[];
+    const summaries = await diagnosisSummariesForJobs(jobs as unknown as JobRow[], isOwner).catch(() => new Map());
+    jobs = jobs.map((job) => ({ ...job, service: summaries.get(String(job.id)) ?? null }));
     if (!isOwner) {
       jobs = jobs.map((job) => {
         const copy = { ...job };

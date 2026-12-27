@@ -13,6 +13,7 @@ import { OwnerStaff } from "@/components/OwnerStaff";
 import { SupportTickets } from "@/components/SupportTickets";
 import { OwnerPayments, PayoutFields, type PayoutDraft } from "@/components/OwnerPayments";
 import { AdminMerch } from "@/components/AdminMerch";
+import { DiagnosisSummary, type DiagnosisSummaryView } from "@/components/DiagnosisSummary";
 
 type Mechanic = {
   user_id: string;
@@ -140,6 +141,8 @@ type Insurer = {
 };
 
 type Job = {
+  service?: DiagnosisSummaryView | null;
+  service_parts_cents?: number;
   is_key_programming?: boolean;
   is_towing?: boolean;
   key_need?: string;
@@ -792,6 +795,7 @@ export default function AdminPage() {
                 {job.key_vin ? " · VIN " + job.key_vin : ""}
               </div>
             ) : null}
+            {job.service ? <DiagnosisSummary summary={job.service} audience="owner" /> : null}
             <div className="muted">Payment: {job.payment_status.replaceAll("_", " ")}</div>
             <div className="spread">
               <span>Total {money(job.quote_total_cents)}</span>

@@ -2,6 +2,8 @@ import { currentUser } from "@/lib/auth";
 import { getJob, jobEvents, mechanicCanSeeJob } from "@/lib/jobs";
 import { jobPoints } from "@/lib/loyalty";
 import { retryPendingVinDecode } from "@/lib/vin-retry";
+import { diagnosisSummary } from "@/lib/service-mode";
+import { currentDesk } from "@/lib/staff";
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await currentUser();
@@ -16,5 +18,12 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const loyalty = user.role === "customer" && job.customer_id === user.id && job.requester_kind === "customer"
     ? await jobPoints(user.id, id).catch(() => null)
     : null;
-  return Response.json({ job, events, loyalty });
+  // Service mode diagnosis summary. Costs and markup go only to the assigned mechanic and the owner.
+  let includeCosts = user.role === "mechanic" && job.mechanic_id === user.id;
+  if (user.role === "admin" || user.role === "staff") {
+    const desk = await currentDesk().catch(() => null);
+    includeCosts = desk?.deskRole === "owner";
+  }
+  const service = await diagnosisSummary(job, includeCosts).catch(() => null);
+  return Response.json({ job, events, loyalty, service });
 }

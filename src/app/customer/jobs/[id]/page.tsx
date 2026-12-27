@@ -9,6 +9,7 @@ import { MapView } from "@/components/MapView";
 import { STATUS_LABEL, TRACK_STEPS } from "@/lib/catalog";
 import { api, money, paymentText, when } from "@/lib/client";
 import { VinSummary, type VinJob } from "@/components/VinScanner";
+import { DiagnosisSummary, type DiagnosisSummaryView } from "@/components/DiagnosisSummary";
 
 type Job = VinJob & {
   id: string;
@@ -25,6 +26,7 @@ type Job = VinJob & {
   labor_covered_cents: number;
   quote_travel_cents: number;
   quote_parts_cents: number;
+  service_parts_cents?: number;
   quote_total_cents: number;
   platform_fee_cents: number;
   mechanic_payout_cents: number;
@@ -53,10 +55,12 @@ export default function CustomerJobPage() {
   const [comment, setComment] = useState("");
   const [error, setError] = useState("");
   const [loyalty, setLoyalty] = useState<Loyalty | null>(null);
+  const [service, setService] = useState<DiagnosisSummaryView | null>(null);
 
   async function load() {
-    const data = await api<{ job: Job; loyalty?: Loyalty | null }>(`/api/jobs/${id}`);
+    const data = await api<{ job: Job; loyalty?: Loyalty | null; service?: DiagnosisSummaryView | null }>(`/api/jobs/${id}`);
     setJob(data.job);
+    setService(data.service ?? null);
     setLoyalty(data.loyalty ?? null);
   }
 
@@ -164,13 +168,20 @@ export default function CustomerJobPage() {
           {job.reward_kind ? (
             <div className="spread"><span>Zippy Rewards covers this visit (normal price {money(job.reward_value_cents ?? 0)})</span><span>-{money(job.reward_value_cents ?? 0)}</span></div>
           ) : null}
+          {job.service_parts_cents ? (
+            <div className="spread"><span>Parts from diagnosis</span><span>{money(job.service_parts_cents)}</span></div>
+          ) : null}
           <div className="spread"><span>Total due</span><strong>{money(job.quote_total_cents)}</strong></div>
+          {job.service_parts_cents && !["unpaid", "stripe_requires_payment"].includes(job.payment_status) ? (
+            <div className="muted">Parts added after diagnosis ({money(job.service_parts_cents)}) were added after your original payment and are due separately.</div>
+          ) : null}
           <div className="spread"><span>Mechanic payout</span><span>{money(job.mechanic_payout_cents)}</span></div>
           <div className="spread"><span>Platform fee</span><span>{money(job.platform_fee_cents)}</span></div>
           {(job.payment_status === "zelle_pending" || job.payment_status === "cashapp_pending") ? <div className="notice" data-payment-pending>Payment pending owner confirmation. Zippy will confirm receipt of your payment.</div> : null}
           <div className="muted">Payment: {paymentText(job.payment_status, job.payment_provider, job.payment_reference)}</div>
         </div>
       </div>
+      <DiagnosisSummary summary={service} audience="customer" />
       {job.status === "requested" ? (
         <button className="btn danger block" style={{ marginTop: 12 }} onClick={() => void act("cancel")}>Cancel request</button>
       ) : null}

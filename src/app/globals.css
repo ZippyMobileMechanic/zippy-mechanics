@@ -1624,3 +1624,31 @@ hr,.map {
 .merch-admin-variants { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 6px; }
 .merch-admin-order { border-top: 1px solid rgba(212, 175, 55, 0.25); padding-top: 8px; }
 .merch-admin-order p { margin: 2px 0; }
+/* Mechanic Service mode (gold on black) */
+.service-mode .service-progress { list-style: none; display: flex; gap: 8px; padding: 0; margin: 12px 0; }
+.service-mode .service-progress li { flex: 1; text-align: center; padding: 8px 0; border-radius: 12px; border: 1px solid var(--line); color: var(--muted); font-weight: 700; }
+.service-mode .service-progress li.open { border-color: var(--zip); color: var(--zip-dark); }
+.service-mode .service-progress li.done { background: var(--gold-gradient); color: #111; border-color: transparent; }
+.service-step { margin-top: 10px; }
+.service-step-head { width: 100%; display: flex; align-items: center; gap: 10px; background: none; border: 0; color: var(--ink); font: inherit; text-align: left; padding: 2px 0; cursor: pointer; }
+.service-step-head:disabled { cursor: not-allowed; opacity: 0.7; }
+.service-step-num { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); font-weight: 700; flex: none; }
+.service-step-head.done .service-step-num { background: var(--gold-gradient); color: #111; border-color: transparent; }
+.service-step-head.current .service-step-num { border-color: var(--zip); color: var(--zip-dark); }
+.service-step-title { flex: 1; font-weight: 700; }
+.service-step-state { font-size: 0.85rem; }
+.service-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.service-grid label, .service-mode label { display: flex; flex-direction: column; gap: 4px; font-size: 0.92rem; }
+.service-check { flex-direction: row !important; align-items: center; gap: 10px !important; }
+.service-check input { width: 22px; height: 22px; accent-color: var(--zip); }
+.service-codes { margin: 4px 0 0; padding-left: 18px; }
+.service-codes li { margin: 4px 0; }
+.service-code { margin-top: 6px; padding: 12px; }
+.service-suggest { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
+.service-stores { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.service-stores a.chip { text-decoration: none; color: var(--zip-dark); border-color: var(--line); }
+.service-part { border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.service-markup-input { width: 84px; }
+.service-mode input, .service-mode select { max-width: 100%; }
+.service-entry { margin-top: 12px; border: 1px solid var(--zip); }
+@media (max-width: 380px) { .service-grid { grid-template-columns: 1fr; } }

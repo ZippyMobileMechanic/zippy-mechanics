@@ -3,6 +3,7 @@ import { openEmergenciesFor } from "./roadside";
 import type { SessionUser } from "./auth";
 
 export type JobRow = {
+  payout_paid_at?: string | null;
   id: string;
   customer_id: string;
   mechanic_id: string | null;

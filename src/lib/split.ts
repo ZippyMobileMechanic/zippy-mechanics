@@ -46,20 +46,23 @@ type JobSplitRow = {
   labor_covered_cents: number;
   is_emergency: boolean;
   roadside_parts_cents: number;
+  service_parts_cents: number;
   payout_paid_at: string | null;
 };
 
 /** Recompute and store one job's split from its assigned mechanic's payout_percent. Skips jobs already paid out. */
 export async function applyJobSplit(jobId: string, mechanicId?: string | null): Promise<Split | null> {
   const rows = await sql<JobSplitRow>(
-    "select id, mechanic_id, quote_labor_cents, quote_travel_cents, quote_parts_cents, labor_covered_cents, is_emergency, roadside_parts_cents, payout_paid_at from jobs where id = $1",
+    "select id, mechanic_id, quote_labor_cents, quote_travel_cents, quote_parts_cents, labor_covered_cents, is_emergency, roadside_parts_cents, service_parts_cents, payout_paid_at from jobs where id = $1",
     [jobId],
   );
   const job = rows[0];
   if (!job || job.payout_paid_at) return null;
   const mechanic = mechanicId ?? job.mechanic_id;
   const pct = mechanic ? await mechanicPayoutPercent(mechanic) : DEFAULT_PAYOUT_PERCENT;
-  const parts = job.is_emergency ? Math.max(job.roadside_parts_cents, 0) : Math.max(job.quote_parts_cents, 0);
+  // Service mode parts (customer price = mechanic's cost + markup) pass through 100% to the mechanic, like other parts.
+  const serviceParts = Math.max(Number(job.service_parts_cents ?? 0), 0);
+  const parts = (job.is_emergency ? Math.max(job.roadside_parts_cents, 0) : Math.max(job.quote_parts_cents, 0)) + serviceParts;
   const split = splitJob({
     laborCents: job.quote_labor_cents,
     travelCents: job.quote_travel_cents,

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -6,6 +7,8 @@ import { Brand } from "@/components/Brand";
 import { PhotoChecklist } from "@/components/PhotoChecklist";
 import { MapView } from "@/components/MapView";
 import { VinScanPanel } from "@/components/VinScanner";
+
+
 import { STATUS_LABEL } from "@/lib/catalog";
 import { api, money, paymentText, when } from "@/lib/client";
 
@@ -165,6 +168,15 @@ export default function MechanicJobPage() {
       ) : null}
       {["accepted", "en_route", "in_progress", "completed"].includes(job.status) ? (
         <VinScanPanel jobId={id} job={job} onSaved={() => load()} />
+      ) : null}
+      {job.mechanic_name && ["accepted", "en_route", "in_progress", "completed"].includes(job.status) ? (
+        <div className="card stack service-entry" data-service-mode-entry>
+          <strong style={{ color: "var(--zip-dark)" }}>Service mode</strong>
+          <div className="muted">Step by step on site: scan the VIN, connect the scanner and diagnose, test the battery, enter diagnostic codes, then look up parts and set your markup.</div>
+          <Link className="btn primary block" href={"/mechanic/jobs/" + id + "/service"}>
+            {job.status === "completed" ? "View Service mode" : "Open Service mode"}
+          </Link>
+        </div>
       ) : null}
       <div className="stack" style={{ marginTop: 12 }}>
         {(NEXT[job.status] ?? []).filter((item) => !(job.is_inspection && item.action === "completed")).map((item) => {
