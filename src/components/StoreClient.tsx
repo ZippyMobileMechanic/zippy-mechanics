@@ -29,6 +29,15 @@ const ART: Record<string, string> = {
   "uv-flashlight": "UV light",
 };
 
+const MOCKUPS: Record<string, string> = {
+  tee: "/merch/mockups/tee.webp",
+  polo: "/merch/mockups/polo.webp",
+  hoodie: "/merch/mockups/hoodie.webp",
+  jacket: "/merch/mockups/jacket.webp",
+  hat: "/merch/mockups/hat.webp",
+  sticker: "/merch/mockups/sticker.webp",
+};
+
 export function StoreClient() {
   const [products, setProducts] = useState<Product[] | null>(null);
   const [open, setOpen] = useState(false);
@@ -147,10 +156,16 @@ export function StoreClient() {
         <div className="merch-grid">
           {sellable.map((p) => (
             <article className="card merch-card" key={p.id} id={"merch-" + p.id}>
-              <div className={"merch-art merch-art-" + p.id} aria-hidden="true">
-                <img src="/mascot/zippy-256.webp" width={96} height={96} alt="" loading="lazy" />
-                <span>{ART[p.id] ?? p.name}</span>
-              </div>
+              {MOCKUPS[p.id] ? (
+                <div className={"merch-art merch-art-photo merch-art-" + p.id}>
+                  <img src={MOCKUPS[p.id]} width={800} height={800} alt={p.name + " mockup"} loading="lazy" />
+                </div>
+              ) : (
+                <div className={"merch-art merch-art-" + p.id} aria-hidden="true">
+                  <img src="/mascot/zippy-256.webp" width={96} height={96} alt="" loading="lazy" />
+                  <span>{ART[p.id] ?? p.name}</span>
+                </div>
+              )}
               <h3>{p.name}</h3>
               <p className="muted merch-desc">{p.description}</p>
               <p className="merch-price">{money(p.priceCents)}</p>
