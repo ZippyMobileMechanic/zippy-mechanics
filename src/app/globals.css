@@ -1801,3 +1801,23 @@ hr,.map {
   font-weight: 700;
   text-align: center;
 }
+
+/* Paid ads in the home page advertising slots. */
+.sponsor-slot-ad { border-style: solid; background: #fff; padding: 8px; }
+.sponsor-slot-ad img { max-width: 100%; max-height: 68px; object-fit: contain; display: block; }
+
+/* Advertising plans on /advertise and the ad order pages. */
+.ad-billing-toggle { display: inline-flex; align-self: flex-start; border: 1px solid #d4af3788; border-radius: 999px; padding: 3px; gap: 3px; background: #0f0d06; }
+.ad-billing-option { border: 0; background: transparent; color: #d4af37; font-weight: 700; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
+.ad-billing-option.active { background: var(--gold-gradient); color: #111; }
+.ad-save { font-size: 12px; margin-left: 4px; }
+.ad-save-note { margin: 0; color: #f5d76e; font-weight: 700; }
+.ad-plan-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 640px) { .ad-plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ad-plan-price { font-size: 24px; font-weight: 800; color: #f5d76e; }
+.ad-plan-price .muted { font-size: 14px; font-weight: 600; }
+.ad-plan-was { font-size: 13px; }
+.ad-total { border-top: 1px solid #d4af3755; padding-top: 10px; font-size: 18px; }
+.ad-pay-qr { display: flex; justify-content: center; }
+.ad-logo-current { display: flex; align-items: center; gap: 10px; }
+.ad-logo-current img { max-width: 160px; max-height: 80px; object-fit: contain; background: #fff; border-radius: 8px; padding: 4px; }

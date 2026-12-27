@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Brand } from "@/components/Brand";
 import { SUPPORT_EMAIL } from "@/lib/support-copy";
 import { AdvertiseForm } from "./AdvertiseForm";
+import { AdPlans } from "./AdPlans";
 
 export const metadata: Metadata = {
   title: "Advertise with Zippy",
@@ -26,6 +27,8 @@ export default async function AdvertisePage({ searchParams }: { searchParams: Pr
       <p className="advertise-invite" id="advertise-invite">
         Dealerships, fleet companies, insurance companies, and tow companies
       </p>
+
+      <AdPlans />
 
       <section className="stack" style={{ marginTop: 18 }} id="ad-options">
         <h2>Advertising options</h2>
