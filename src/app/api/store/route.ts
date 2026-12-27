@@ -15,6 +15,8 @@ export async function GET() {
       priceCents: p.price_cents,
       sizes: p.sizes,
       comingSoon: p.coming_soon,
+      fulfillment: p.fulfillment,
+      warranty: p.warranty,
     })),
   });
 }

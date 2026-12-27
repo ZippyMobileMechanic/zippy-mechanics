@@ -29,13 +29,17 @@ export type MerchProduct = {
   sizes: string[];
   coming_soon: boolean;
   sort_order: number;
+  /** 'printful' = Printful prints and ships it; 'self' = Zippy ships it by hand. */
+  fulfillment: string;
+  /** Lifetime warranty terms shown on the listing; '' when the product has none. */
+  warranty: string;
 };
 
 export type MerchVariant = { product_id: string; size: string; printful_sync_variant_id: string };
 
 export async function listMerchProducts(): Promise<MerchProduct[]> {
   return sql<MerchProduct>(
-    "select id, name, description, price_cents, sizes, coming_soon, sort_order from merch_products order by sort_order, id",
+    "select id, name, description, price_cents, sizes, coming_soon, sort_order, fulfillment, warranty from merch_products order by sort_order, id",
   );
 }
 
@@ -58,7 +62,7 @@ export async function storeReadiness(): Promise<StoreReadiness> {
   const printful = printfulConfigured();
   const rows = await sql<{ product_id: string; size: string; name: string }>(
     `select v.product_id, v.size, p.name from merch_variants v join merch_products p on p.id = v.product_id
-     where not p.coming_soon and btrim(v.printful_sync_variant_id) = '' order by p.sort_order, v.size`,
+     where not p.coming_soon and p.fulfillment <> 'self' and btrim(v.printful_sync_variant_id) = '' order by p.sort_order, v.size`,
   );
   const missingVariants = rows.map((r) => (r.size ? `${r.name} (${r.size})` : r.name));
   return { open: stripe && printful && missingVariants.length === 0, stripe, printful, missingVariants };
@@ -86,7 +90,12 @@ export function parseCart(input: unknown): { ok: true; lines: CartLine[] } | { o
   return { ok: true, lines: [...merged.values()] };
 }
 
-type PricedLine = CartLine & { name: string; unitPriceCents: number; syncVariantId: string };
+/** Stripe line name: product names that already start with "Zippy" are not prefixed again. */
+function stripeItemName(name: string): string {
+  return /^zippy/i.test(name.trim()) ? name : `Zippy ${name}`;
+}
+
+type PricedLine = CartLine & { name: string; unitPriceCents: number; syncVariantId: string; fulfillment: string };
 
 async function priceCart(lines: CartLine[]): Promise<{ ok: true; lines: PricedLine[] } | { ok: false; error: string }> {
   const products = await listMerchProducts();
@@ -98,12 +107,15 @@ async function priceCart(lines: CartLine[]): Promise<{ ok: true; lines: PricedLi
     const size = product.sizes.length > 0 ? line.size : "";
     if (product.sizes.length > 0 && !product.sizes.includes(size)) return { ok: false, error: `Choose a size for ${product.name}.` };
     const variant = variants.find((v) => v.product_id === product.id && v.size === size);
+    const selfFulfilled = product.fulfillment === "self";
     priced.push({
       ...line,
       size,
       name: product.name,
       unitPriceCents: product.price_cents,
-      syncVariantId: variant?.printful_sync_variant_id.trim() ?? "",
+      // Self-fulfilled items never carry a Printful ID.
+      syncVariantId: selfFulfilled ? "" : variant?.printful_sync_variant_id.trim() ?? "",
+      fulfillment: selfFulfilled ? "self" : "printful",
     });
   }
   return { ok: true, lines: priced };
@@ -120,7 +132,7 @@ export async function startMerchCheckout(
   if (!parsed.ok) return { error: parsed.error, status: 400 };
   const priced = await priceCart(parsed.lines);
   if (!priced.ok) return { error: priced.error, status: 400 };
-  if (priced.lines.some((l) => !l.syncVariantId)) return { error: "The Zippy Merch Store is opening soon.", status: 409 };
+  if (priced.lines.some((l) => l.fulfillment !== "self" && !l.syncVariantId)) return { error: "The Zippy Merch Store is opening soon.", status: 409 };
 
   const subtotal = priced.lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0);
   const shipping = merchShippingCents();
@@ -132,9 +144,9 @@ export async function startMerchCheckout(
     );
     for (const l of priced.lines) {
       await tx(
-        `insert into merch_order_items (id, order_id, product_id, product_name, size, quantity, unit_price_cents, printful_sync_variant_id)
-         values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-        [crypto.randomUUID(), orderId, l.productId, l.name, l.size, l.quantity, l.unitPriceCents, l.syncVariantId],
+        `insert into merch_order_items (id, order_id, product_id, product_name, size, quantity, unit_price_cents, printful_sync_variant_id, fulfillment)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [crypto.randomUUID(), orderId, l.productId, l.name, l.size, l.quantity, l.unitPriceCents, l.syncVariantId, l.fulfillment],
       );
     }
   });
@@ -149,7 +161,7 @@ export async function startMerchCheckout(
         price_data: {
           currency: "usd",
           unit_amount: l.unitPriceCents,
-          product_data: { name: l.size ? `Zippy ${l.name} – ${l.size}` : `Zippy ${l.name}` },
+          product_data: { name: l.size ? `${stripeItemName(l.name)} – ${l.size}` : stripeItemName(l.name) },
         },
       })),
       shipping_address_collection: { allowed_countries: ["US"] },
@@ -332,14 +344,27 @@ export async function sendOrderToPrintful(orderId: string, fetcher: PrintfulFetc
     await sql("update merch_orders set status = 'failed', error = $2, updated_at = now() where id = $1", [orderId, message.slice(0, 500)]);
     return "failed";
   };
-  if (!printfulConfigured()) return fail("Printful is not configured (PRINTFUL_API_KEY is missing).");
-  if (!order.ship_line1 || !order.ship_country) return fail("No shipping address was collected for this order.");
-
-  const items = await sql<{ quantity: number; printful_sync_variant_id: string; product_name: string; size: string }>(
-    "select quantity, printful_sync_variant_id, product_name, size from merch_order_items where order_id = $1",
+  const allItems = await sql<{ quantity: number; printful_sync_variant_id: string; product_name: string; size: string; fulfillment: string }>(
+    "select quantity, printful_sync_variant_id, product_name, size, fulfillment from merch_order_items where order_id = $1",
     [orderId],
   );
-  if (items.length === 0) return fail("The order has no items.");
+  if (allItems.length === 0) return fail("The order has no items.");
+  // Items Zippy ships by hand are never sent to Printful; they show on /admin as "ship by hand".
+  const selfItems = allItems.filter((i) => i.fulfillment === "self");
+  const items = allItems.filter((i) => i.fulfillment !== "self");
+  if (selfItems.length > 0) {
+    await sql(
+      "update merch_orders set self_fulfillment = case when self_fulfillment = 'shipped' then 'shipped' else 'to_ship' end, updated_at = now() where id = $1",
+      [orderId],
+    );
+  }
+  if (!order.ship_line1 || !order.ship_country) return fail("No shipping address was collected for this order.");
+  if (items.length === 0) {
+    // Only self-fulfilled items: nothing goes to Printful. Status stays 'paid'.
+    await sql("update merch_orders set error = '', updated_at = now() where id = $1", [orderId]);
+    return "to_ship";
+  }
+  if (!printfulConfigured()) return fail("Printful is not configured (PRINTFUL_API_KEY is missing).");
   const missing = items.filter((i) => !/^\d+$/.test(i.printful_sync_variant_id.trim()));
   if (missing.length > 0) {
     return fail("Missing Printful sync variant ID for " + missing.map((i) => i.product_name + (i.size ? " " + i.size : "")).join(", ") + ".");

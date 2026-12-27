@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, money, when } from "@/lib/client";
 
-type Product = { id: string; name: string; price_cents: number; sizes: string[]; coming_soon: boolean };
+type Product = { id: string; name: string; price_cents: number; sizes: string[]; coming_soon: boolean; fulfillment: string };
 type Variant = { product_id: string; size: string; printful_sync_variant_id: string };
 type Order = {
   id: string;
@@ -20,7 +20,9 @@ type Order = {
   printful_status: string;
   error: string;
   created_at: string;
-  items: { product_name: string; size: string; quantity: number }[];
+  self_fulfillment: string;
+  self_shipped_at: string | null;
+  items: { product_name: string; size: string; quantity: number; fulfillment: string }[];
 };
 type Data = {
   products: Product[];
@@ -33,6 +35,7 @@ type Data = {
 const STATUS: Record<string, string> = {
   pending_payment: "Checkout started (not paid)",
   paid: "Paid – not yet sent to Printful",
+
   sent_to_printful: "Paid – sent to Printful",
   failed: "Paid – Printful failed",
   expired: "Checkout expired",
@@ -79,6 +82,18 @@ export function AdminMerch() {
     }
   }
 
+  async function markShipped(id: string) {
+    setError("");
+    setMsg("");
+    try {
+      await api("/api/admin/merch/orders/" + id, { method: "POST", body: JSON.stringify({ action: "mark_shipped" }) });
+      setMsg("Marked as shipped by hand.");
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   async function retry(id: string) {
     setError("");
     setMsg("");
@@ -115,6 +130,9 @@ export function AdminMerch() {
               <label>{p.name} price ($)
                 <input inputMode="decimal" value={prices[p.id] ?? ""} onChange={(e) => setPrices((m) => ({ ...m, [p.id]: e.target.value }))} />
               </label>
+              {p.fulfillment === "self" ? (
+                <p className="muted">Shipped by Zippy (not Printful){p.sizes.length > 0 ? " · sizes " + p.sizes.join(", ") : ""}</p>
+              ) : (
               <div className="merch-admin-variants">
                 {data.variants.filter((v) => v.product_id === p.id).map((v) => (
                   <label key={v.size || "one"}>{v.size ? "Size " + v.size : "One size"} · Printful sync variant ID
@@ -122,6 +140,7 @@ export function AdminMerch() {
                   </label>
                 ))}
               </div>
+              )}
             </div>
           ))}
           <button type="button" className="btn primary" onClick={() => void save()}>Save merch settings</button>
@@ -134,13 +153,18 @@ export function AdminMerch() {
           {data.orders.length === 0 ? <p className="muted">No merch orders yet.</p> : null}
           {data.orders.map((o) => (
             <div key={o.id} className="merch-admin-order">
-              <p><strong>{STATUS[o.status] ?? o.status}</strong> · {money(o.amount_cents)} · {when(o.created_at)}</p>
-              <p className="muted">{o.items.map((i) => `${i.product_name}${i.size ? " " + i.size : ""} × ${i.quantity}`).join(", ")}</p>
+              <p><strong>{o.status === "paid" && o.items.length > 0 && o.items.every((i) => i.fulfillment === "self") ? "Paid – ship by hand (not Printful)" : STATUS[o.status] ?? o.status}</strong> · {money(o.amount_cents)} · {when(o.created_at)}</p>
+              <p className="muted">{o.items.map((i) => `${i.product_name}${i.size ? " " + i.size : ""} × ${i.quantity}${i.fulfillment === "self" ? " (ship by hand)" : ""}`).join(", ")}</p>
+              {o.self_fulfillment === "to_ship" ? (
+                <p><strong>Ship by hand:</strong> {o.items.filter((i) => i.fulfillment === "self").map((i) => `${i.product_name}${i.size ? " " + i.size : ""} × ${i.quantity}`).join(", ")}</p>
+              ) : null}
+              {o.self_fulfillment === "shipped" ? <p className="muted">Shipped by hand{o.self_shipped_at ? " · " + when(o.self_shipped_at) : ""}</p> : null}
               <p className="muted">{o.customer_name} {o.customer_email}</p>
               {o.ship_line1 ? <p className="muted">{o.ship_line1}{o.ship_line2 ? ", " + o.ship_line2 : ""}, {o.ship_city}, {o.ship_state} {o.ship_postal}</p> : null}
               {o.printful_order_id ? <p className="muted">Printful order #{o.printful_order_id}{o.printful_status ? " (" + o.printful_status + ")" : ""}</p> : null}
               {o.error ? <p className="error">{o.error}</p> : null}
-              {o.status === "failed" || o.status === "paid" ? <button type="button" className="btn secondary" onClick={() => void retry(o.id)}>Send to Printful again</button> : null}
+              {(o.status === "failed" || o.status === "paid") && o.items.some((i) => i.fulfillment !== "self") ? <button type="button" className="btn secondary" onClick={() => void retry(o.id)}>Send to Printful again</button> : null}
+              {o.self_fulfillment === "to_ship" && o.status !== "pending_payment" && o.status !== "expired" ? <button type="button" className="btn secondary" onClick={() => void markShipped(o.id)}>Mark shipped by hand</button> : null}
             </div>
           ))}
         </div>

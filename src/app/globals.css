@@ -1600,6 +1600,10 @@ hr,.map {
 .merch-desc { font-size: 13px; margin: 0; }
 .merch-price { margin: 0; font-weight: 800; font-size: 18px; color: #fff4c2; }
 .merch-onesize { margin: 0; font-size: 13px; }
+.merch-warranty { margin: 0; }
+.merch-warranty summary { cursor: pointer; list-style: none; display: inline-flex; }
+.merch-warranty summary::-webkit-details-marker { display: none; }
+.merch-warranty p { font-size: 12px; margin: 6px 0 0; line-height: 1.4; }
 .merch-sizes { display: flex; flex-wrap: wrap; gap: 4px; }
 .merch-size {
   min-width: 34px;

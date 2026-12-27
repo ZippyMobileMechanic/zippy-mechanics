@@ -13,6 +13,8 @@ type Product = {
   priceCents: number;
   sizes: string[];
   comingSoon: boolean;
+  fulfillment?: string;
+  warranty?: string;
 };
 
 type CartItem = { productId: string; size: string; quantity: number };
@@ -36,6 +38,8 @@ const MOCKUPS: Record<string, string> = {
   jacket: "/merch/mockups/jacket.webp",
   hat: "/merch/mockups/hat.webp",
   sticker: "/merch/mockups/sticker.webp",
+  gloves: "/merch/mockups/gloves.webp",
+  "uv-flashlight": "/merch/mockups/uv-flashlight.webp",
 };
 
 export function StoreClient() {
@@ -52,7 +56,7 @@ export function StoreClient() {
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("order");
-    if (q === "success") setBanner("Thank you! Your Zippy merch order is paid. Printful will print and ship it to you.");
+    if (q === "success") setBanner("Thank you! Your Zippy merch order is paid. We'll ship it to you.");
     if (q === "cancelled") setBanner("Checkout was cancelled. Your card was not charged.");
     api<{ open: boolean; shippingCents: number; products: Product[] }>("/api/store")
       .then((d) => {
@@ -169,6 +173,12 @@ export function StoreClient() {
               <h3>{p.name}</h3>
               <p className="muted merch-desc">{p.description}</p>
               <p className="merch-price">{money(p.priceCents)}</p>
+              {p.warranty ? (
+                <div className="merch-warranty">
+                  <span className="pill gold-badge">Lifetime Warranty</span>
+                  <p className="muted">{p.warranty}</p>
+                </div>
+              ) : null}
               {p.sizes.length > 0 ? (
                 <div className="merch-sizes" role="group" aria-label={p.name + " size"}>
                   {p.sizes.map((s) => (
@@ -183,7 +193,7 @@ export function StoreClient() {
                     </button>
                   ))}
                 </div>
-              ) : (
+              ) : p.id === "uv-flashlight" ? null : (
                 <p className="muted merch-onesize">One size</p>
               )}
               {open ? (
