@@ -1821,3 +1821,12 @@ hr,.map {
 .ad-pay-qr { display: flex; justify-content: center; }
 .ad-logo-current { display: flex; align-items: center; gap: 10px; }
 .ad-logo-current img { max-width: 160px; max-height: 80px; object-fit: contain; background: #fff; border-radius: 8px; padding: 4px; }
+
+/* Independent Contractor Agreement pages and signing. */
+.agreement-section h2 { font-size: 1.05rem; margin: 10px 0 4px; }
+.agreement-section p { margin: 4px 0; }
+.agreement-section ul { margin: 4px 0 4px 18px; padding: 0; }
+.agreement-text { margin-top: 12px; }
+.agreement-agree { flex-direction: row !important; align-items: center; gap: 10px !important; }
+.agreement-agree input { width: 22px; height: 22px; accent-color: #d4af37; }
+.agreement-template-note { margin-top: 22px; font-style: italic; }

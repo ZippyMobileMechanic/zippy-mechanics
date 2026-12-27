@@ -19,7 +19,11 @@ export async function GET() {
             (select count(*) from mechanic_test_attempts a where a.mechanic_id = p.user_id and a.submitted_at is not null)::int as test_attempts,
             (select max(a.score_percent) from mechanic_test_attempts a where a.mechanic_id = p.user_id and a.submitted_at is not null)::int as test_best_score,
             (select bool_or(a.passed) from mechanic_test_attempts a where a.mechanic_id = p.user_id and a.submitted_at is not null) as test_passed,
-            (select a.score_percent from mechanic_test_attempts a where a.mechanic_id = p.user_id and a.submitted_at is not null order by a.submitted_at desc limit 1)::int as test_last_score
+            (select a.score_percent from mechanic_test_attempts a where a.mechanic_id = p.user_id and a.submitted_at is not null order by a.submitted_at desc limit 1)::int as test_last_score,
+            (select s.signed_at from contractor_agreement_signatures s where s.mechanic_id = p.user_id and s.agreement_version = '1.0' order by s.signed_at desc limit 1) as agreement_signed_at,
+            (select s.signed_name from contractor_agreement_signatures s where s.mechanic_id = p.user_id and s.agreement_version = '1.0' order by s.signed_at desc limit 1) as agreement_signed_name,
+            (select e.status from contractor_agreement_emails e where e.mechanic_id = p.user_id order by e.created_at desc limit 1) as agreement_email_status,
+            (select e.created_at from contractor_agreement_emails e where e.mechanic_id = p.user_id order by e.created_at desc limit 1) as agreement_email_at
      from mechanic_profiles p
      join users u on u.id = p.user_id
      order by case p.status when 'pending' then 0 when 'draft' then 1 else 2 end, p.display_name`,

@@ -10,6 +10,7 @@ import { requesterJobPath } from "@/lib/routes";
 import { capturedStatus, getStripe, isAuthorized, releasedStatus, stripeConfigured } from "@/lib/payments";
 import { notifyUser } from "@/lib/push";
 import { syncCustomerPoints } from "@/lib/loyalty";
+import { AGREEMENT_REQUIRED_MESSAGE, hasSignedAgreement } from "@/lib/agreement";
 
 const MECHANIC_NEXT: Record<string, string[]> = {
   requested: ["accepted", "declined"],
@@ -55,6 +56,13 @@ async function captureHold(job: { id: string; payment_status: string; stripe_pay
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await requireUser(["customer", "dealership", "fleet", "insurer", "mechanic"]);
   if (isResponse(user)) return user;
+  // Contractors must sign the current Independent Contractor Agreement before accepting jobs.
+  if (user.role === "mechanic") {
+    const peek = (await request.clone().json().catch(() => null)) as { action?: string } | null;
+    if (peek?.action === "accepted" && !(await hasSignedAgreement(user.id))) {
+      return Response.json({ error: AGREEMENT_REQUIRED_MESSAGE, agreementRequired: true }, { status: 403 });
+    }
+  }
   const { id } = await context.params;
   const job = await getJob(id);
   if (!job || !(await mechanicCanSeeJob(user, job))) return Response.json({ error: "Job not found." }, { status: 404 });

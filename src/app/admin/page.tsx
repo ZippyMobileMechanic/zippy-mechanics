@@ -44,6 +44,10 @@ type Mechanic = {
   test_best_score?: number | null;
   test_passed?: boolean | null;
   test_last_score?: number | null;
+  agreement_signed_at?: string | null;
+  agreement_signed_name?: string | null;
+  agreement_email_status?: string | null;
+  agreement_email_at?: string | null;
 };
 
 type PayoutJob = {
@@ -272,6 +276,48 @@ function PayoutOverride({ mechanic, onSaved }: { mechanic: Mechanic; onSaved: ()
   );
 }
 
+function agreementEmailNote(m: Mechanic): string {
+  if (!m.agreement_email_status) return "";
+  const at = m.agreement_email_at ? " " + when(m.agreement_email_at) : "";
+  if (m.agreement_email_status === "sent") return "Agreement email sent" + at + ".";
+  if (m.agreement_email_status === "not_configured") return "Agreement email not sent" + at + " (email sending is not set up yet).";
+  return "Agreement email failed" + at + ".";
+}
+
+/** Signed status of the Independent Contractor Agreement, with a Resend agreement button. */
+function AgreementStatusLine({ mechanic, onChanged }: { mechanic: Mechanic; onChanged: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  async function resend() {
+    setBusy(true);
+    setMsg("");
+    try {
+      const r = await api<{ email: { status: string } }>("/api/admin/mechanics/" + mechanic.user_id + "/agreement", { method: "POST", body: "{}" });
+      setMsg(r.email.status === "sent" ? "Agreement email sent." : r.email.status === "not_configured" ? "Email sending is not set up yet, so no email went out. The contractor still sees the sign banner on their dashboard." : "The agreement email could not be sent.");
+      await onChanged();
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Could not resend the agreement.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="stack agreement-admin" data-agreement-status={mechanic.agreement_signed_at ? "signed" : "unsigned"}>
+      <div className="row" style={{ flexWrap: "wrap", alignItems: "center" }}>
+        <span className={"pill " + (mechanic.agreement_signed_at ? "mint" : "")}>
+          {mechanic.agreement_signed_at ? "Agreement signed " + when(mechanic.agreement_signed_at) : "Agreement not signed"}
+        </span>
+        {mechanic.agreement_signed_name ? <span className="muted">Signed as {mechanic.agreement_signed_name}</span> : null}
+        {!mechanic.agreement_signed_at ? (
+          <button type="button" className="btn secondary" disabled={busy} onClick={() => void resend()}>{busy ? "Sending…" : "Resend agreement"}</button>
+        ) : null}
+      </div>
+      {agreementEmailNote(mechanic) ? <div className="muted">{agreementEmailNote(mechanic)}</div> : null}
+      {msg ? <div className="muted" role="status">{msg}</div> : null}
+    </div>
+  );
+}
+
 export default function AdminPage() {
   const router = useRouter();
   const [mechanics, setMechanics] = useState<Mechanic[]>([]);
@@ -490,6 +536,7 @@ export default function AdminPage() {
             </div>
             <SkillsTestLine mechanic={mechanic} />
             {can("finance") ? <PayoutOverride mechanic={mechanic} onSaved={load} /> : null}
+            {mechanic.status === "approved" ? <AgreementStatusLine mechanic={mechanic} onChanged={load} /> : null}
           </div>
         ))}
       </section>

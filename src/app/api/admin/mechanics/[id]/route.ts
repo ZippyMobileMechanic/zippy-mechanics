@@ -2,6 +2,8 @@ import { isDeskResponse, requireDesk } from "@/lib/staff";
 import { sql } from "@/lib/db";
 import { notifyUser } from "@/lib/push";
 import { reapplyMechanicSplits } from "@/lib/split";
+import { sendAgreementEmail, siteOrigin } from "@/lib/agreement";
+import { AGREEMENT_SIGN_PATH } from "@/lib/agreement-copy";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const peek = (await request.clone().json().catch(() => null)) as { action?: string } | null;
@@ -62,8 +64,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       return Response.json({ error: "Approve only after the background check is clear." }, { status: 400 });
     }
     await sql("update mechanic_profiles set status = 'approved', updated_at = now() where user_id = $1", [id]);
-    await notifyUser(id, "You're approved", "Zippy Mechanics approved your contractor application.", "/mechanic");
-    return Response.json({ ok: true });
+    await notifyUser(id, "You're approved", "Zippy Mechanics approved your contractor application. Please sign your Independent Contractor Agreement to start accepting jobs.", AGREEMENT_SIGN_PATH);
+    const email = await sendAgreementEmail(id, siteOrigin(request), "approved");
+    return Response.json({ ok: true, agreementEmail: email });
   }
   if (action === "reject") {
     await sql(

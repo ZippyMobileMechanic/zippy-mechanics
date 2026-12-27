@@ -2,6 +2,7 @@ import { isDeskResponse, requireDesk } from "@/lib/staff";
 import { sql } from "@/lib/db";
 import { hashPassword, hashToken, newToken } from "@/lib/password";
 import { DEFAULT_AVAILABILITY } from "@/lib/catalog";
+import { sendAgreementEmail, siteOrigin } from "@/lib/agreement";
 
 export const dynamic = "force-dynamic";
 
@@ -84,5 +85,7 @@ export async function POST(request: Request) {
     "update " + table + " set status = 'approved', mechanic_user_id = $2, setup_token_hash = $3, setup_expires_at = $4, updated_at = now() where id = $1",
     [body.id, userId, hashToken(token), expires],
   );
-  return Response.json({ ok: true, setupPath: "/partner/setup?token=" + token, expiresAt: expires });
+  // Email the contractor agreement on approval (not when only a new setup link is made).
+  const agreementEmail = body.action === "approve" && userId ? await sendAgreementEmail(userId, siteOrigin(request), "approved") : null;
+  return Response.json({ ok: true, setupPath: "/partner/setup?token=" + token, expiresAt: expires, agreementEmail });
 }
