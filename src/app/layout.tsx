@@ -25,6 +25,9 @@ export const metadata: Metadata = {
     siteName: "Zippy Mechanics™",
   },
   description: "Mobile mechanics who come to you anywhere in Illinois.",
+  other: {
+    "impact-site-verification": "272be853-4748-4517-9d19-4c73ab2cf3aa",
+  },
 };
 
 export const viewport: Viewport = {
@@ -38,6 +41,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
+      <head>
+        {/* Impact.com (AutoZone affiliate) site verification */}
+        {/* eslint-disable-next-line @next/next/no-head-element */}
+        <meta name="impact-site-verification" {...({ value: "272be853-4748-4517-9d19-4c73ab2cf3aa" } as Record<string, string>)} />
+      </head>
       <body className={`${outfit.variable} ${nunito.variable}`}>
         <NativeBridge />
         <VisitTracker />
