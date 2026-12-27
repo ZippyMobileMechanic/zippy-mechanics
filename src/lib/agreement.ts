@@ -44,27 +44,62 @@ export function siteOrigin(request: Request): string {
 }
 
 /**
- * Email sending. The app has no mail provider configured today. If RESEND_API_KEY is set later,
- * mail is sent through Resend's HTTP API; otherwise the attempt is logged as "not_configured".
+ * Email sending through Gmail SMTP (smtp.gmail.com, port 465, secure) with an app password.
+ * Enabled when GMAIL_USER and GMAIL_APP_PASSWORD are set; otherwise the attempt is logged as "not_configured".
+ * GMAIL_SMTP_MOCK=1 (local testing only) captures messages in memory instead of connecting to Gmail.
  */
+const GMAIL_FROM = "Zippy Mobile Mechanic <zippymechanicsupport@gmail.com>";
+
+function gmailConfig(): { user: string; pass: string } | null {
+  const user = process.env.GMAIL_USER?.trim() ?? "";
+  // Google shows app passwords in groups of four separated by spaces.
+  const pass = (process.env.GMAIL_APP_PASSWORD ?? "").replace(/\s+/g, "");
+  return user && pass ? { user, pass } : null;
+}
+
+function smtpMock(): boolean {
+  // Never on Render (Render sets RENDER=true), even though next start runs with NODE_ENV=production locally too.
+  return process.env.GMAIL_SMTP_MOCK === "1" && !process.env.RENDER;
+}
+
 export function emailConfigured(): boolean {
-  return Boolean(process.env.RESEND_API_KEY?.trim());
+  return smtpMock() || gmailConfig() !== null;
+}
+
+type SentMail = { from: string; to: string; subject: string; text: string };
+const mockOutbox: SentMail[] = [];
+/** Messages captured by the local mock transport. */
+export function mockedEmails(): SentMail[] {
+  return mockOutbox;
 }
 
 async function sendEmail(to: string, subject: string, text: string): Promise<{ status: "sent" | "not_configured" | "failed"; detail: string }> {
-  const key = process.env.RESEND_API_KEY?.trim();
-  if (!key) return { status: "not_configured", detail: "No email provider configured (RESEND_API_KEY not set)." };
-  const from = process.env.EMAIL_FROM?.trim() || "Zippy Mobile Mechanic <beth.t@example.com>";
+  const cfg = gmailConfig();
+  const mock = smtpMock();
+  if (!mock && !cfg) return { status: "not_configured", detail: "Email not configured (GMAIL_USER and GMAIL_APP_PASSWORD not set)." };
   try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { authorization: "Bearer " + key, "content-type": "application/json" },
-      body: JSON.stringify({ from, to: [to], subject, text }),
-    });
-    if (!res.ok) return { status: "failed", detail: "Email provider returned " + res.status };
+    const nodemailer = (await import("nodemailer")).default;
+    const transport = mock
+      ? nodemailer.createTransport({ jsonTransport: true })
+      : nodemailer.createTransport({
+          host: "smtp.gmail.com",
+          port: 465,
+          secure: true,
+          auth: { user: cfg!.user, pass: cfg!.pass },
+        });
+    const info = await transport.sendMail({ from: GMAIL_FROM, to, subject, text });
+    if (mock) {
+      const m = JSON.parse(String(info.message)) as { from: { address: string; name: string }; to: { address: string }[]; subject: string; text: string };
+      mockOutbox.push({ from: m.from.name + " <" + m.from.address + ">", to: m.to.map((t) => t.address).join(","), subject: m.subject, text: m.text });
+      return { status: "sent", detail: "mock" };
+    }
     return { status: "sent", detail: "" };
   } catch (error) {
-    return { status: "failed", detail: error instanceof Error ? error.message.slice(0, 200) : "send failed" };
+    // Never include credentials in the stored or logged error.
+    let detail = error instanceof Error ? error.message : "send failed";
+    if (cfg?.pass) detail = detail.split(cfg.pass).join("[hidden]");
+    const code = (error as { code?: string } | null)?.code;
+    return { status: "failed", detail: ((code ? code + ": " : "") + detail).slice(0, 200) };
   }
 }
 
@@ -112,7 +147,11 @@ export async function sendAgreementEmail(mechanicId: string, origin: string, rea
     );
     return result;
   } catch (error) {
-    console.error("agreement email failed", error);
+    // Log only the message, with the app password removed if it ever appears.
+    const pass = gmailConfig()?.pass;
+    let msg = error instanceof Error ? error.message : "unknown error";
+    if (pass) msg = msg.split(pass).join("[hidden]");
+    console.error("agreement email failed:", msg);
     return { status: "failed", detail: "Could not record the agreement email." };
   }
 }
