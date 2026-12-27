@@ -473,7 +473,7 @@ function text(value: unknown, max: number): string {
  * Place a merch order paid by hand (Scan to pay QR or Cash App). Creates the order as
  * 'awaiting_payment'. Nothing is sent to Printful until the owner taps "Mark paid".
  */
-export async function placeMerchOrder(input: MerchOrderInput): Promise<{ order: PlacedMerchOrder } | { error: string; status: number }> {
+export async function placeMerchOrder(input: MerchOrderInput, customerUserId: string | null = null): Promise<{ order: PlacedMerchOrder } | { error: string; status: number }> {
   const parsed = parseCart(input.items);
   if (!parsed.ok) return { error: parsed.error, status: 400 };
   const priced = await priceCart(parsed.lines);
@@ -507,9 +507,10 @@ export async function placeMerchOrder(input: MerchOrderInput): Promise<{ order: 
   await withTransaction(async (tx) => {
     await tx(
       `insert into merch_orders (id, status, amount_cents, shipping_cents, order_number, payment_method,
-         customer_email, customer_name, customer_phone, ship_line1, ship_line2, ship_city, ship_state, ship_postal, ship_country)
-       values ($1, 'awaiting_payment', $2, $3, $4, 'manual', $5, $6, $7, $8, $9, $10, $11, $12, 'US')`,
-      [orderId, subtotal + shipping, shipping, orderNumber, email, name, phone, line1, line2, city, state, postal],
+         customer_email, customer_name, customer_phone, ship_line1, ship_line2, ship_city, ship_state, ship_postal, ship_country,
+         customer_user_id)
+       values ($1, 'awaiting_payment', $2, $3, $4, 'manual', $5, $6, $7, $8, $9, $10, $11, $12, 'US', $13)`,
+      [orderId, subtotal + shipping, shipping, orderNumber, email, name, phone, line1, line2, city, state, postal, customerUserId],
     );
     for (const l of priced.lines) {
       await tx(

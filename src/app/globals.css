@@ -1688,3 +1688,11 @@ hr,.map {
 .merch-cashapp { font-size: 26px; font-weight: 800; margin: 0; }
 .merch-checkout-form { display: grid; gap: 10px; }
 .merch-checkout-form .merch-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* Store cart feedback */
+.merch-cart-link { display: inline-flex; align-items: center; gap: 6px; }
+.merch-cart-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #0a0a0a; color: #fff4c2; font-size: 13px; font-weight: 800; }
+.merch-size-prompt { margin: 0; font-weight: 700; }
+.merch-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px); padding: 12px 16px; border-radius: 12px; background: #111; color: #fff4c2; border: 1px solid #d4af37; box-shadow: 0 8px 24px rgba(0,0,0,.5); font-weight: 700; }
+.merch-toast a { color: #f5d76e; text-decoration: underline; white-space: nowrap; }
+.merch-account { margin-top: 8px; padding-top: 12px; border-top: 1px solid rgba(212,175,55,.35); }
