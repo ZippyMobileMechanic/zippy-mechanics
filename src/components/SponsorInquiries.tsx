@@ -62,12 +62,12 @@ export function SponsorInquiries() {
   return (
     <section className="stack" style={{ marginTop: 18 }} id="sponsor-inquiries">
       <div className="spread">
-        <h2>Sponsor inquiries</h2>
+        <h2>Ad inquiries</h2>
         <span className="pill">{open.length} new</span>
       </div>
       <p className="muted">Advertising inquiries sent from the &quot;Advertise with Zippy&quot; page. Reply from your email app, then mark the inquiry closed.</p>
       {error ? <div className="error">{error}</div> : null}
-      {items !== null && shown.length === 0 ? <EmptyState>{showClosed ? "No sponsor inquiries yet." : "No new sponsor inquiries."}</EmptyState> : null}
+      {items !== null && shown.length === 0 ? <EmptyState>{showClosed ? "No ad inquiries yet." : "No new ad inquiries."}</EmptyState> : null}
       {shown.map((i) => (
         <div className={"card stack support-ticket" + (i.status === "closed" ? " is-closed" : "")} key={i.id}>
           <div className="spread">

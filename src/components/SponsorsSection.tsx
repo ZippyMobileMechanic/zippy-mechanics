@@ -15,20 +15,20 @@ export function SponsorsSection() {
         </p>
       </section>
 
-      <section className="sponsors-section sparkles" id="sponsors" aria-labelledby="sponsors-title">
-        <h2 className="sponsors-title" id="sponsors-title">Sponsors</h2>
+      <section className="sponsors-section sparkles" id="advertise" aria-labelledby="advertise-title">
+        <h2 className="sponsors-title" id="advertise-title">Advertise your business here</h2>
         <p className="sponsors-invite">
-          Advertise your dealership, fleet company, insurance company, or tow company here.
+          Dealerships, fleet companies, insurance companies, and tow companies
         </p>
         <div className="sponsor-slots">
           {[1, 2, 3, 4].map((n) => (
-            <Link className="sponsor-slot" href="/advertise" key={n} aria-label={"Sponsor slot " + n + ": your brand here"}>
+            <Link className="sponsor-slot" href="/advertise" key={n} aria-label={"Ad slot " + n + ": your brand here"}>
               <span className="sponsor-slot-star" aria-hidden="true">✦</span>
               <span>Your brand here</span>
             </Link>
           ))}
         </div>
-        <Link className="btn primary sponsor-cta" href="/advertise">Become a Zippy<sup className="tm">™</sup> sponsor</Link>
+        <Link className="btn primary sponsor-cta" href="/advertise">Advertise with Zippy<sup className="tm">™</sup></Link>
       </section>
     </>
   );

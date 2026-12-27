@@ -24,14 +24,14 @@ export default async function AdvertisePage({ searchParams }: { searchParams: Pr
         We reach drivers, fleet owners, dealerships and mechanics in the Chicago area and across Illinois.
       </p>
       <p className="advertise-invite" id="advertise-invite">
-        Advertise your dealership, fleet company, insurance company, or tow company here.
+        Dealerships, fleet companies, insurance companies, and tow companies
       </p>
 
       <section className="stack" style={{ marginTop: 18 }} id="ad-options">
         <h2>Advertising options</h2>
         <div className="card stack">
-          <strong>Footer sponsor slot</strong>
-          <p className="muted" style={{ margin: 0 }}>Your business in one of the &quot;Your brand here&quot; sponsor spots at the bottom of the Zippy home page.</p>
+          <strong>Home page ad slot</strong>
+          <p className="muted" style={{ margin: 0 }}>Your business in one of the &quot;Your brand here&quot; ad spots at the bottom of the Zippy home page.</p>
         </div>
         <div className="card stack">
           <strong>Featured parts store in the parts lookup</strong>
