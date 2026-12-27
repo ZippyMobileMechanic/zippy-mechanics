@@ -29,6 +29,7 @@ const ART: Record<string, string> = {
   coveralls: "Coveralls",
   gloves: "Gloves",
   "uv-flashlight": "UV light",
+  "tool-set": "Tool set",
 };
 
 const MOCKUPS: Record<string, string> = {
@@ -40,6 +41,7 @@ const MOCKUPS: Record<string, string> = {
   sticker: "/merch/mockups/sticker.webp",
   gloves: "/merch/mockups/gloves.webp",
   "uv-flashlight": "/merch/mockups/uv-flashlight.webp",
+  "tool-set": "/merch/mockups/tool-set.webp",
 };
 
 export function StoreClient() {
@@ -193,7 +195,7 @@ export function StoreClient() {
                     </button>
                   ))}
                 </div>
-              ) : p.id === "uv-flashlight" ? null : (
+              ) : p.id === "uv-flashlight" || p.id === "tool-set" ? null : (
                 <p className="muted merch-onesize">One size</p>
               )}
               {open ? (
