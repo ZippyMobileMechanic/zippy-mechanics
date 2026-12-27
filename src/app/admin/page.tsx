@@ -11,6 +11,7 @@ import { api, money, when } from "@/lib/client";
 import { describeWindows } from "@/lib/sidejobs";
 import { OwnerStaff } from "@/components/OwnerStaff";
 import { SupportTickets } from "@/components/SupportTickets";
+import { SponsorInquiries } from "@/components/SponsorInquiries";
 import { OwnerPayments, PayoutFields, type PayoutDraft } from "@/components/OwnerPayments";
 import { AdminMerch } from "@/components/AdminMerch";
 import { DiagnosisSummary, type DiagnosisSummaryView } from "@/components/DiagnosisSummary";
@@ -430,6 +431,8 @@ export default function AdminPage() {
       {can("stats") ? <OwnerStats /> : null}
 
       {can("support") ? <SupportTickets /> : null}
+
+      {can("support") ? <SponsorInquiries /> : null}
 
       {can("mechanics") ? <>
       <section className="stack" style={{ marginTop: 18 }}>

@@ -4,6 +4,7 @@ import { PayPerRepair } from "@/components/PayPerRepair";
 import { DealershipChoices } from "@/components/DealershipChoices";
 import { Mascot } from "@/components/Mascot";
 import { ContactFooter } from "@/components/ContactFooter";
+import { SponsorsSection } from "@/components/SponsorsSection";
 import { CommonServices } from "@/components/CommonServices";
 import { IllinoisMap } from "@/components/IllinoisMap";
 import { MechanicBonusOffer } from "@/components/MechanicBonusOffer";
@@ -115,6 +116,7 @@ export default function LandingPage() {
       <p className="footer-note">Pay Zippy directly: scan to pay or Cash App $ZippyMechanics. Mechanics never collect payment.</p>
       <p className="footer-note"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
       <ContactFooter />
+      <SponsorsSection />
     </main>
   );
 }
