@@ -48,6 +48,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       `update jobs set payment_status = case payment_status
           when 'mock_authorized' then 'mock_refunded'
           when 'zelle_authorized' then 'zelle_refunded'
+          when 'zelle_pending' then 'zelle_refunded'
+          when 'cashapp_pending' then 'cashapp_refunded'
           when 'cashapp_authorized' then 'cashapp_refunded'
           when 'stripe_requires_payment' then 'mock_refunded'
           when 'unpaid' then 'unpaid'

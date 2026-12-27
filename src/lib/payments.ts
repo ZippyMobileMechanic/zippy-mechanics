@@ -1,14 +1,17 @@
 import Stripe from "stripe";
-import { sql } from "./db";
 
-export type PaymentMode = "stripe" | "demo";
+export type PaymentMode = "stripe" | "unavailable";
 
+/**
+ * Card payments use Stripe Checkout on the owner's own Stripe account (payouts go to the owner's bank).
+ * They turn on only when both STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are set.
+ */
 export function stripeConfigured(): boolean {
-  return Boolean(process.env.STRIPE_SECRET_KEY?.trim() && process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim());
+  return Boolean(process.env.STRIPE_SECRET_KEY?.trim() && process.env.STRIPE_WEBHOOK_SECRET?.trim());
 }
 
 export function paymentMode(): PaymentMode {
-  return stripeConfigured() ? "stripe" : "demo";
+  return stripeConfigured() ? "stripe" : "unavailable";
 }
 
 export function getStripe(): Stripe {
@@ -17,35 +20,11 @@ export function getStripe(): Stripe {
   return new Stripe(key);
 }
 
-export function publishableKey(): string | null {
-  return process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() || null;
-}
+export const CARD_COMING_SOON = "Card payments coming soon — pay by Zelle or Cash App";
+export const PENDING_CONFIRMATION_LABEL = "Payment pending owner confirmation";
 
-export async function mechanicConnectState(mechanicId: string): Promise<{
-  accountId: string;
-  chargesEnabled: boolean;
-}> {
-  const rows = await sql<{ stripe_account_id: string; stripe_charges_enabled: boolean }>(
-    "select stripe_account_id, stripe_charges_enabled from mechanic_profiles where user_id = $1",
-    [mechanicId],
-  );
-  return {
-    accountId: rows[0]?.stripe_account_id ?? "",
-    chargesEnabled: Boolean(rows[0]?.stripe_charges_enabled),
-  };
-}
-
-export async function refreshConnectAccount(mechanicId: string): Promise<boolean> {
-  if (!stripeConfigured()) return false;
-  const state = await mechanicConnectState(mechanicId);
-  if (!state.accountId) return false;
-  const account = await getStripe().accounts.retrieve(state.accountId);
-  const enabled = Boolean(account.charges_enabled && account.payouts_enabled);
-  await sql(
-    "update mechanic_profiles set stripe_charges_enabled = $2, updated_at = now() where user_id = $1",
-    [mechanicId, enabled],
-  );
-  return enabled;
+export function isPendingConfirmation(status: string): boolean {
+  return status === "zelle_pending" || status === "cashapp_pending";
 }
 
 export function appOrigin(request: Request): string {
@@ -70,9 +49,13 @@ export function paymentLabel(status: string): string {
     case "stripe_authorized":
       return "Card authorized";
     case "stripe_paid":
-      return "Paid, mechanic payout sent";
+      return "Card paid to Zippy";
     case "stripe_canceled":
       return "Card hold released";
+    case "zelle_pending":
+      return PENDING_CONFIRMATION_LABEL + " (Zelle)";
+    case "cashapp_pending":
+      return PENDING_CONFIRMATION_LABEL + " (Cash App)";
     case "zelle_authorized":
       return "Zelle confirmed";
     case "zelle_paid":
@@ -106,15 +89,21 @@ export function isAuthorized(status: string): boolean {
   );
 }
 
+/** Still waiting for the payer to pay (a reported Zelle/Cash App payment is pending, not unpaid). */
 export function needsPayment(status: string): boolean {
   return status === "unpaid" || status === "stripe_requires_payment";
 }
 
+/** The owner's Zelle address. Every customer, dealership, fleet and insurance payment goes to Zippy. */
+export const OWNER_ZELLE = "zippymobilemechanicowner@gmail.com";
+export const OWNER_CASHAPP = "$ZippyMechanics";
+
 export function walletRecipient(method: "zelle" | "cashapp"): string {
   if (method === "zelle") {
-    return process.env.ZELLE_RECIPIENT?.trim() || "onemanmovertransport@gmail.com";
+    // Fixed to the owner's Zelle address, so an old ZELLE_RECIPIENT environment value can never be shown.
+    return OWNER_ZELLE;
   }
-  const tag = process.env.CASHAPP_CASHTAG?.trim() || "$ZippyMechanics";
+  const tag = process.env.CASHAPP_CASHTAG?.trim() || OWNER_CASHAPP;
   return tag.startsWith("$") ? tag : `$${tag}`;
 }
 
@@ -127,6 +116,8 @@ export function capturedStatus(status: string): string {
 }
 
 export function releasedStatus(status: string): string {
+  if (status === "zelle_pending") return "zelle_refunded";
+  if (status === "cashapp_pending") return "cashapp_refunded";
   if (status === "zelle_authorized" || status === "zelle_paid") return "zelle_refunded";
   if (status === "cashapp_authorized" || status === "cashapp_paid") return "cashapp_refunded";
   if (status.startsWith("stripe_")) return "stripe_canceled";

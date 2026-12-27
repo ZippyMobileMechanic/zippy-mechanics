@@ -21,6 +21,8 @@ type PayoutJob = {
   mechanicPayoutCents: number;
   payoutState: "owed" | "paid_out" | "upcoming";
   payoutPaidAt: string | null;
+  payoutMethod?: string;
+  payoutNote?: string;
 };
 
 type Earnings = {
@@ -120,9 +122,10 @@ export default function MechanicHome() {
         </Link>
       ) : null}
       {error ? <div className="error">{error}</div> : null}
+      <div className="notice" data-no-collect style={{ marginTop: 12 }}><strong>Do not collect payment. Customers pay Zippy directly.</strong> Zippy pays you your share.</div>
       <div className="card stack" style={{ marginTop: 12 }}>
-        <div className="spread"><span>Pending payout from Zippy</span><strong>{money(earnings.owedCents ?? 0)}</strong></div>
-        <div className="spread"><span>Paid out by Zippy</span><strong>{money(earnings.paidOutCents ?? 0)}</strong></div>
+        <div className="spread"><span>Earnings owed by Zippy</span><strong>{money(earnings.owedCents ?? 0)}</strong></div>
+        <div className="spread"><span>Paid by Zippy</span><strong>{money(earnings.paidOutCents ?? 0)}</strong></div>
         <div className="spread"><span>Upcoming (paid, not completed)</span><span>{money(earnings.upcomingCents ?? 0)}</span></div>
         <div className="spread"><span>Completed jobs</span><span>{earnings.completedJobs}</span></div>
         <div className="muted">
@@ -134,14 +137,14 @@ export default function MechanicHome() {
       <MechanicBonuses />
       {(earnings.payoutJobs ?? []).length > 0 ? (
         <section className="stack" style={{ marginTop: 18 }}>
-          <h2>Payouts</h2>
+          <h2>Earnings owed by Zippy and Paid history</h2>
           {(earnings.payoutJobs ?? []).map((job) => (
             <div className="card stack" key={job.id}>
               <div className="spread">
                 <strong>{job.customerName}</strong>
-                <span className="pill">{job.payoutState === "owed" ? "Pending payout" : job.payoutState === "paid_out" ? "Paid out" : "Upcoming"}</span>
+                <span className="pill">{job.payoutState === "owed" ? "Owed by Zippy" : job.payoutState === "paid_out" ? "Paid" : "Upcoming"}</span>
               </div>
-              <div className="muted">{when(job.scheduledAt)}{job.payoutPaidAt ? " · Paid out " + when(job.payoutPaidAt) : ""}</div>
+              <div className="muted">{when(job.scheduledAt)}{job.payoutPaidAt ? " · Paid " + when(job.payoutPaidAt) : ""}{job.payoutPaidAt && job.payoutMethod ? " · by " + ({ zelle: "Zelle", cashapp: "Cash App", other: "other method" } as Record<string, string>)[job.payoutMethod] : ""}{job.payoutPaidAt && job.payoutNote ? " · " + job.payoutNote : ""}</div>
               <div className="spread"><span>Job total</span><span>{money(job.totalCents + job.laborCoveredCents)}</span></div>
               <div className="spread"><span>Zippy fee</span><span>{money(job.platformFeeCents)}</span></div>
               <div className="spread"><span>Your share</span><strong>{money(job.mechanicPayoutCents)}</strong></div>

@@ -31,11 +31,13 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     [id, user.id],
   );
   if (jobs.length === 0) return Response.json({ error: "Request not found." }, { status: 404 });
-  const unpaid = jobs.filter((job) => job.payment_status === "unpaid" && job.status === "requested");
+  const unpaid = jobs.filter((job) => (job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment") && job.status === "requested");
+  const pendingCount = jobs.filter((job) => job.payment_status === "zelle_pending" || job.payment_status === "cashapp_pending").length;
   return Response.json({
     batchId: id,
     jobs,
     unpaidCount: unpaid.length,
+    pendingCount,
     unpaidTotalCents: unpaid.reduce((sum, job) => sum + job.quote_total_cents, 0),
     totalCents: jobs.reduce((sum, job) => sum + job.quote_total_cents, 0),
     platformFeeCents: jobs.reduce((sum, job) => sum + job.platform_fee_cents, 0),

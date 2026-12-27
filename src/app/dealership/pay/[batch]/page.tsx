@@ -27,6 +27,7 @@ type Batch = {
   platformFeeCents: number;
   mechanicPayoutCents: number;
   platformFeePercent: number;
+  pendingCount?: number;
   zelleRecipient: string;
   cashAppCashtag: string;
 };
@@ -38,15 +39,22 @@ export default function DealershipPayPage() {
   const router = useRouter();
   const [data, setData] = useState<Batch | null>(null);
   const [method, setMethod] = useState<Method>("zelle");
-  const [cardNumber, setCardNumber] = useState("4242424242424242");
+  const [cardEnabled, setCardEnabled] = useState(false);
   const [payerHandle, setPayerHandle] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api<Batch>("/api/dealership/batches/" + batch)
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("session_id");
+    const confirm = params.get("card") === "success" && sessionId
+      ? api("/api/payments/confirm-card", { method: "POST", body: JSON.stringify({ sessionId }) }).catch(() => undefined)
+      : Promise.resolve();
+    void confirm.then(() => api<Batch>("/api/dealership/batches/" + batch)
       .then(setData)
-      .catch((err) => setError(err instanceof Error ? err.message : "Could not load this request."));
+      .then(() => api<{ cardEnabled?: boolean }>("/api/payments/config"))
+      .then((config) => setCardEnabled(Boolean(config.cardEnabled)))
+      .catch((err) => setError(err instanceof Error ? err.message : "Could not load this request.")));
   }, [batch]);
 
   async function pay(event: FormEvent) {
@@ -54,13 +62,23 @@ export default function DealershipPayPage() {
     setBusy(true);
     setError("");
     try {
+      if (method === "card") {
+        const checkout = await api<{ mode: string; url?: string; message?: string }>("/api/dealership/batches/" + batch + "/checkout", { method: "POST" });
+        if (checkout.mode === "stripe" && checkout.url) {
+          window.location.href = checkout.url;
+          return;
+        }
+        setCardEnabled(false);
+        setError(checkout.message || "Card payments coming soon — pay by Zelle or Cash App");
+        return;
+      }
       await api("/api/dealership/batches/" + batch + "/pay", {
         method: "POST",
-        body: JSON.stringify(method === "card" ? { method, cardNumber } : { method, payerHandle }),
+        body: JSON.stringify({ method, payerHandle }),
       });
       router.push("/dealership");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not confirm payment.");
+      setError(err instanceof Error ? err.message : "Could not report payment.");
     } finally {
       setBusy(false);
     }
@@ -81,34 +99,35 @@ export default function DealershipPayPage() {
             <span>{money(job.quote_total_cents)}</span>
           </div>
         ))}
-        <div className="spread"><strong>Total</strong><strong>{money(amount)}</strong></div>
-        <div className="spread"><span>Mechanic payout</span><span>{money(data.mechanicPayoutCents)}</span></div>
-        <div className="spread"><span>Zippy platform fee</span><span>{money(data.platformFeeCents)}</span></div>
+        <div className="spread"><strong>Total due to Zippy</strong><strong>{money(amount)}</strong></div>
       </div>
 
+      <div className="notice" style={{ marginTop: 12 }} data-pay-zippy>Pay Zippy directly. Your mechanic or technician never collects payment.</div>
+      {data.pendingCount ? (
+        <div className="notice" style={{ marginTop: 12 }}>Payment pending owner confirmation. Zippy will confirm receipt of your payment.</div>
+      ) : null}
       {data.unpaidCount === 0 ? (
-        <div className="notice" style={{ marginTop: 12 }}>This request is already paid. <Link href="/dealership">Back to the dealership desk</Link></div>
+        <div className="notice" style={{ marginTop: 12 }}>{data.pendingCount ? "Thanks! Your payment was reported to Zippy." : "This request is already paid."} <Link href="/dealership">Back to the dealership desk</Link></div>
       ) : (
         <>
           <div className="chips" style={{ marginTop: 14 }}>
-            <button type="button" className={"chip " + (method === "card" ? "on" : "")} onClick={() => setMethod("card")}>Card</button>
+            <button type="button" className={"chip " + (method === "card" ? "on" : "")} onClick={() => setMethod("card")}>Debit / credit card</button>
             <button type="button" className={"chip " + (method === "zelle" ? "on" : "")} onClick={() => setMethod("zelle")}>Zelle</button>
             <button type="button" className={"chip " + (method === "cashapp" ? "on" : "")} onClick={() => setMethod("cashapp")}>Cash App</button>
           </div>
           <form className="card stack" style={{ marginTop: 12 }} onSubmit={pay}>
             {method === "card" ? (
-              <>
-                <div className="notice">Demo card checkout. No real card is charged in this preview.</div>
-                <label>Card number
-                  <input value={cardNumber} onChange={(e) => setCardNumber(e.target.value)} inputMode="numeric" autoComplete="cc-number" />
-                </label>
-              </>
+              cardEnabled ? (
+                <div className="notice">Pay {money(amount)} by debit or credit card on Stripe&apos;s secure checkout. Card payments go to Zippy.</div>
+              ) : (
+                <div className="notice" data-card-coming-soon>Card payments coming soon — pay by Zelle or Cash App</div>
+              )
             ) : null}
             {method === "zelle" ? (
               <>
                 <div className="notice">
                   Send {money(amount)} with Zelle to <strong>{data.zelleRecipient}</strong>.
-                  This preview records the payment so the mechanic can be notified. No real Zelle transfer is pulled automatically.
+                  Then enter the email or phone you paid from. Zippy confirms receipt.
                 </div>
                 <label>Zelle email or phone you paid from
                   <input value={payerHandle} onChange={(e) => setPayerHandle(e.target.value)} placeholder="you@email.com" required />
@@ -119,7 +138,7 @@ export default function DealershipPayPage() {
               <>
                 <div className="notice">
                   Send {money(amount)} with Cash App to <strong>{data.cashAppCashtag}</strong>.
-                  This preview records the payment so the mechanic can be notified.
+                  Then enter your $cashtag. Zippy confirms receipt.
                 </div>
                 <label>Your Cash App $cashtag
                   <input value={payerHandle} onChange={(e) => setPayerHandle(e.target.value)} placeholder="$YourName" required />
@@ -127,9 +146,11 @@ export default function DealershipPayPage() {
               </>
             ) : null}
             {error ? <div className="error">{error}</div> : null}
-            <button className="btn primary block" disabled={busy}>
-              {busy ? "Confirming…" : method === "card" ? "Authorize card hold" : method === "zelle" ? "Confirm Zelle payment" : "Confirm Cash App payment"}
-            </button>
+            {method === "card" && !cardEnabled ? null : (
+              <button className="btn primary block" disabled={busy}>
+                {busy ? "Working…" : method === "card" ? "Pay by card" : method === "zelle" ? "I sent the Zelle payment" : "I sent the Cash App payment"}
+              </button>
+            )}
           </form>
         </>
       )}

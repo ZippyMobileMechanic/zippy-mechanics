@@ -198,7 +198,7 @@ export default function RoadsidePage() {
         {nearby.length > 0 ? (
           <div className="muted">Nearest: {nearby.map((m) => m.name + " (" + m.miles + " mi)").join(", ")}</div>
         ) : null}
-        <div className="notice">Next you pay with a card, Zelle, or Cash App. Your request is marked priority for nearby mechanics.</div>
+        <div className="notice">Next you pay Zippy directly by Zelle (zippymobilemechanicowner@gmail.com) or Cash App ($ZippyMechanics). Your request is marked priority for nearby mechanics.</div>
       </section>
 
       <button className="btn primary block" style={{ marginTop: 12 }} disabled={busy || !place || nearbyCount === 0} onClick={() => void submit()}>

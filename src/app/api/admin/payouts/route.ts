@@ -74,18 +74,33 @@ export async function GET() {
 export async function POST(request: Request) {
   const user = await requireDesk("finance");
   if (isDeskResponse(user)) return user;
-  const body = (await request.json().catch(() => null)) as { jobId?: string; bonusId?: string; undo?: boolean } | null;
+  const body = (await request.json().catch(() => null)) as {
+    jobId?: string;
+    bonusId?: string;
+    undo?: boolean;
+    method?: string;
+    paidDate?: string;
+    note?: string;
+  } | null;
+  const method = ["zelle", "cashapp", "other"].includes(String(body?.method ?? "")) ? String(body?.method) : "";
+  const paidDate = String(body?.paidDate ?? "").trim();
+  if (paidDate && !/^\d{4}-\d{2}-\d{2}$/.test(paidDate)) {
+    return Response.json({ error: "Enter the paid date as YYYY-MM-DD." }, { status: 400 });
+  }
+  const note = String(body?.note ?? "").trim().slice(0, 300);
   const bonusId = String(body?.bonusId ?? "");
   if (bonusId) {
     if (!/^[0-9a-f-]{36}$/i.test(bonusId)) return Response.json({ error: "Bonus not found." }, { status: 404 });
     const rows = body?.undo
       ? await sql<{ id: string }>(
-          "update mechanic_bonuses set status = 'owed', paid_at = null, paid_by = null where id = $1 and status = 'paid' returning id",
+          "update mechanic_bonuses set status = 'owed', paid_at = null, paid_by = null, paid_method = '', paid_note = '' where id = $1 and status = 'paid' returning id",
           [bonusId],
         )
       : await sql<{ id: string }>(
-          "update mechanic_bonuses set status = 'paid', paid_at = now(), paid_by = $2 where id = $1 and status = 'owed' returning id",
-          [bonusId, user.user.id],
+          `update mechanic_bonuses set status = 'paid', paid_by = $2, paid_method = $3, paid_note = $4,
+             paid_at = case when $5 = '' then now() else ($5::date + time '12:00') at time zone 'America/Chicago' end
+           where id = $1 and status = 'owed' returning id`,
+          [bonusId, user.user.id, method, note, paidDate],
         );
     if (!rows[0]) return Response.json({ error: body?.undo ? "That bonus is not marked paid." : "That bonus is not owed." }, { status: 400 });
     return Response.json({ ok: true });
@@ -95,7 +110,7 @@ export async function POST(request: Request) {
 
   if (body?.undo) {
     const rows = await sql<{ id: string }>(
-      "update jobs set payout_paid_at = null, payout_paid_by = null, updated_at = now() where id = $1 and payout_paid_at is not null returning id",
+      "update jobs set payout_paid_at = null, payout_paid_by = null, payout_method = '', payout_note = '', updated_at = now() where id = $1 and payout_paid_at is not null returning id",
       [jobId],
     );
     if (!rows[0]) return Response.json({ error: "That job is not marked paid out." }, { status: 400 });
@@ -104,11 +119,12 @@ export async function POST(request: Request) {
 
   const confirmed = CONFIRMED_LIST;
   const rows = await sql<{ id: string }>(
-    `update jobs set payout_paid_at = now(), payout_paid_by = $2, updated_at = now()
+    `update jobs set payout_paid_by = $2, payout_method = $3, payout_note = $4, updated_at = now(),
+       payout_paid_at = case when $5 = '' then now() else ($5::date + time '12:00') at time zone 'America/Chicago' end
      where id = $1 and status = 'completed' and payout_paid_at is null
        and payment_status in (${confirmed})
      returning id`,
-    [jobId, user.user.id],
+    [jobId, user.user.id, method, note, paidDate],
   );
   if (!rows[0]) {
     return Response.json(

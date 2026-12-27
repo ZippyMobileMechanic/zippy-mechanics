@@ -50,6 +50,8 @@ export async function GET() {
       mechanicPayoutCents: job.mechanic_payout_cents,
       payoutState: payoutState(job),
       payoutPaidAt: job.payout_paid_at,
+      payoutMethod: job.payout_method,
+      payoutNote: job.payout_note,
     })),
   });
 }

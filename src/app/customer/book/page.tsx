@@ -279,7 +279,7 @@ export default function BookPage() {
             )}
             <div className="spread"><span>Mechanic payout</span><span>{money(picked.quote.mechanicPayoutCents)}</span></div>
             <div className="spread"><span>Zippy platform fee ({picked.quote.platformFeePercent ?? 25}%)</span><span>{money(picked.quote.platformFeeCents)}</span></div>
-            <div className="notice">{rewardInfo ? "No payment is needed. The points are deducted when you book, and the mechanic is notified right away." : "Next you pay with a card, Zelle, or Cash App. The mechanic sees the request after payment is confirmed."}</div>
+            <div className="notice">{rewardInfo ? "No payment is needed. The points are deducted when you book, and the mechanic is notified right away." : "Next you pay Zippy directly by Zelle (zippymobilemechanicowner@gmail.com) or Cash App ($ZippyMechanics). The mechanic sees the request after payment is confirmed."}</div>
           </div>
           <button className="btn primary block" disabled={busy || !slot} onClick={() => void book()}>
             {busy ? "Booking…" : rewardInfo ? `Redeem ${rewardInfo.points.toLocaleString("en-US")} points and book` : "Continue to payment"}

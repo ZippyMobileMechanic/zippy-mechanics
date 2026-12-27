@@ -86,6 +86,7 @@ export function KeyProgrammingBoxes() {
         <span className="pill">For customers</span>
         <h3>Need a key programmed?</h3>
         <p className="muted">Car key and key fob programming, lost keys, spare keys, and transponder or push-to-start keys. Quote on request.</p>
+        <p className="muted" data-pay-zippy>Pay Zippy directly by Zelle to zippymobilemechanicowner@gmail.com or Cash App at $ZippyMechanics. Never pay the technician.</p>
         <RequestForm
           endpoint="/api/key-programming/request"
           submitLabel="Send key programming request"
@@ -100,7 +101,7 @@ export function KeyProgrammingBoxes() {
       <div className="card stack kp-box">
         <span className="pill mint">For technicians</span>
         <h3>Key programming technicians wanted</h3>
-        <p className="muted">Apply for the key-programming-only role. No ASE test is required. Work as a 1099 independent contractor.</p>
+        <p className="muted">Apply for the key-programming-only role. No ASE test is required. Work as a 1099 independent contractor. Do not collect payment from customers; customers pay Zippy, and Zippy pays you.</p>
         <RequestForm
           endpoint="/api/key-programming/apply"
           submitLabel="Apply as a key programming tech"
@@ -125,6 +126,7 @@ export function TowingBoxes() {
         <span className="pill">For customers</span>
         <h3>Need a tow?</h3>
         <p className="muted">Towing and vehicle transport by tow truck or trailer. Quote on request.</p>
+        <p className="muted" data-pay-zippy>Pay Zippy directly by Zelle to zippymobilemechanicowner@gmail.com or Cash App at $ZippyMechanics. Never pay the tow partner.</p>
         <RequestForm
           endpoint="/api/towing/request"
           submitLabel="Send towing request"
@@ -139,7 +141,7 @@ export function TowingBoxes() {
       <div className="card stack kp-box">
         <span className="pill mint">For tow partners</span>
         <h3>Own a tow truck or a trailer? Sign up to help</h3>
-        <p className="muted">Apply as a Tow / transport partner. No ASE test is required. Work as a 1099 independent contractor.</p>
+        <p className="muted">Apply as a Tow / transport partner. No ASE test is required. Work as a 1099 independent contractor. Do not collect payment from customers; customers pay Zippy, and Zippy pays you.</p>
         <RequestForm
           endpoint="/api/towing/apply"
           submitLabel="Sign up as a tow partner"

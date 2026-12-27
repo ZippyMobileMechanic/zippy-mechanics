@@ -268,7 +268,7 @@ function FleetRequest() {
             <div className="spread"><strong>Fleet total</strong><strong>{money(totals.totalCents)}</strong></div>
             <div className="spread"><span>Mechanic payout</span><span>{money(totals.mechanicPayoutCents)}</span></div>
             <div className="spread"><span>Zippy platform fee ({totals.platformFeePercent}%)</span><span>{money(totals.platformFeeCents)}</span></div>
-            <div className="notice">Next you can pay for all vehicles at once with a card, Zelle, or Cash App.</div>
+            <div className="notice">Next you can pay Zippy for all vehicles at once by Zelle (zippymobilemechanicowner@gmail.com) or Cash App ($ZippyMechanics).</div>
           </div>
           <button className="btn primary block" disabled={busy || !slot} onClick={() => void book()}>
             {busy ? "Sending…" : "Continue to payment"}

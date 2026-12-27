@@ -141,6 +141,10 @@ export default function MechanicJobPage() {
           {job.key_contact_email ? <div>Customer email: {job.key_contact_email}</div> : null}
         </div>
       ) : null}
+      <div className="notice" data-no-collect style={{ borderColor: "rgba(212, 175, 55, 0.8)" }}>
+        <strong>Do not collect payment. Customers pay Zippy directly.</strong>
+        <div className="muted">Zippy pays you your share after the job is completed and paid.</div>
+      </div>
       {error ? <div className="error">{error}</div> : null}
       <MapView pins={[{ lat: Number(job.lat), lng: Number(job.lng), label: job.location_label, kind: "you" }]} />
       <div className="card stack" style={{ marginTop: 12 }}>

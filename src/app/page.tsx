@@ -112,7 +112,7 @@ export default function LandingPage() {
 
       <p className="footer-note">Zippy Mechanics · Mobile repair across Illinois</p>
       <p className="footer-note">Mechanics on Zippy are independent contractors, not employees.</p>
-      <p className="footer-note">Pay with a card, Zelle, or Cash App. This preview records the payment and does not move real money.</p>
+      <p className="footer-note">Pay Zippy directly by Zelle (zippymobilemechanicowner@gmail.com) or Cash App ($ZippyMechanics). Mechanics never collect payment.</p>
       <p className="footer-note"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
       <ContactFooter />
     </main>

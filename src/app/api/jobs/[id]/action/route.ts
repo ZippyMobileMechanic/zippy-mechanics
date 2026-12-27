@@ -29,6 +29,8 @@ async function releaseHold(job: { id: string; payment_status: string; payment_pr
     job.payment_status === "unpaid" ||
     job.payment_status === "zelle_authorized" ||
     job.payment_status === "cashapp_authorized" ||
+    job.payment_status === "zelle_pending" ||
+    job.payment_status === "cashapp_pending" ||
     job.payment_status === "stripe_requires_payment" ||
     job.payment_status === "reward_covered"
   ) {

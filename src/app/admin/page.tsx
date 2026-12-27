@@ -11,6 +11,7 @@ import { api, money, when } from "@/lib/client";
 import { describeWindows } from "@/lib/sidejobs";
 import { OwnerStaff } from "@/components/OwnerStaff";
 import { SupportTickets } from "@/components/SupportTickets";
+import { OwnerPayments, PayoutFields, type PayoutDraft } from "@/components/OwnerPayments";
 import { AdminMerch } from "@/components/AdminMerch";
 
 type Mechanic = {
@@ -42,6 +43,8 @@ type Mechanic = {
 };
 
 type PayoutJob = {
+  payout_method?: string;
+  payout_note?: string;
   id: string;
   customer_name: string;
   service_type: string;
@@ -271,6 +274,8 @@ export default function AdminPage() {
   const [inspectionFee, setInspectionFee] = useState(14900);
   const [payouts, setPayouts] = useState<Payouts | null>(null);
   const [payoutBusy, setPayoutBusy] = useState("");
+  const [payoutDrafts, setPayoutDrafts] = useState<Record<string, PayoutDraft>>({});
+  const draftFor = (id: string): PayoutDraft => payoutDrafts[id] ?? { method: "zelle", paidDate: "", note: "" };
   const [error, setError] = useState("");
   const [hires, setHires] = useState<AdminHire[]>([]);
   const [hireBusy, setHireBusy] = useState("");
@@ -328,7 +333,7 @@ export default function AdminPage() {
     setError("");
     setPayoutBusy(jobId);
     try {
-      await api("/api/admin/payouts", { method: "POST", body: JSON.stringify({ jobId, undo }) });
+      await api("/api/admin/payouts", { method: "POST", body: JSON.stringify({ jobId, undo, ...draftFor(jobId) }) });
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update the payout.");
@@ -341,7 +346,7 @@ export default function AdminPage() {
     setError("");
     setPayoutBusy(bonusId);
     try {
-      await api("/api/admin/payouts", { method: "POST", body: JSON.stringify({ bonusId, undo }) });
+      await api("/api/admin/payouts", { method: "POST", body: JSON.stringify({ bonusId, undo, ...draftFor(bonusId) }) });
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update the bonus.");
@@ -419,8 +424,6 @@ export default function AdminPage() {
       {can("stats") ? <OwnerStats /> : null}
 
       {can("support") ? <SupportTickets /> : null}
-
-      {can("finance") ? <AdminMerch /> : null}
 
       {can("mechanics") ? <>
       <section className="stack" style={{ marginTop: 18 }}>
@@ -596,12 +599,16 @@ export default function AdminPage() {
       </section>
       </> : null}
       {can("finance") ? <>
+      <OwnerPayments onChange={() => void load().catch(() => undefined)} />
+      <AdminMerch />
       <section className="stack" style={{ marginTop: 18 }} id="payouts">
-        <h2>Payouts owed to mechanics</h2>
+        <h2>Mechanic payouts owed</h2>
         <p className="muted">
-          Customers pay Zippy the full visit total. Zippy keeps {payouts?.platformFeePercent ?? 25}% and owes each mechanic
-          the remaining {100 - (payouts?.platformFeePercent ?? 25)}%. Completed jobs with a confirmed payment are listed
-          here until you mark them paid out.
+          Every payment from customers, dealerships, fleets and insurance companies goes to Zippy (Zelle{" "}
+          zippymobilemechanicowner@gmail.com, Cash App $ZippyMechanics, or card). Mechanics never collect payment.
+          You pay each mechanic their share: 75% of labor, travel and flat fees at a 100% skills test score, 70% at 90–99%,
+          and 65% at 80–89%, plus parts. Completed jobs with a confirmed payment are listed here until you mark them paid,
+          with the method, date and a note.
         </p>
         {payouts ? (
           <div className="card stack">
@@ -645,9 +652,12 @@ export default function AdminPage() {
                       {b.paidAt ? ` · Paid ${when(b.paidAt)}` : ""}
                     </div>
                     {b.status === "owed" ? (
+                      <>
+                      <PayoutFields id={b.id} value={draftFor(b.id)} onChange={(next) => setPayoutDrafts((d) => ({ ...d, [b.id]: next }))} />
                       <button className="btn mint" disabled={payoutBusy === b.id} onClick={() => void markBonus(b.id)}>
                         {payoutBusy === b.id ? "Saving…" : `Mark bonus paid ${money(b.amountCents)}`}
                       </button>
+                      </>
                     ) : (
                       <button className="btn ghost" disabled={payoutBusy === b.id} onClick={() => void markBonus(b.id, true)}>Undo bonus paid</button>
                     )}
@@ -715,13 +725,16 @@ export default function AdminPage() {
                 <div className="spread"><span>Owner fee</span><span>{money(job.platform_fee_cents)}</span></div>
                 <div className="spread"><span>Owed to mechanic</span><strong>{money(job.mechanic_payout_cents)}</strong></div>
                 {job.payoutState === "owed" ? (
+                  <>
+                  <PayoutFields id={job.id} value={draftFor(job.id)} onChange={(next) => setPayoutDrafts((d) => ({ ...d, [job.id]: next }))} />
                   <button className="btn mint" disabled={payoutBusy === job.id} onClick={() => void markPayout(job.id)}>
-                    {payoutBusy === job.id ? "Saving…" : `Mark paid out ${money(job.mechanic_payout_cents)}`}
+                    {payoutBusy === job.id ? "Saving…" : `Mark paid ${money(job.mechanic_payout_cents)}`}
                   </button>
+                  </>
                 ) : null}
                 {job.payoutState === "paid_out" ? (
                   <div className="spread">
-                    <span className="muted">Paid out {job.payout_paid_at ? when(job.payout_paid_at) : ""}</span>
+                    <span className="muted">Paid {job.payout_paid_at ? when(job.payout_paid_at) : ""}{job.payout_method ? " by " + ({ zelle: "Zelle", cashapp: "Cash App", other: "other method" } as Record<string, string>)[job.payout_method] : ""}{job.payout_note ? " · " + job.payout_note : ""}</span>
                     <button className="btn ghost" disabled={payoutBusy === job.id} onClick={() => void markPayout(job.id, true)}>Undo</button>
                   </div>
                 ) : null}

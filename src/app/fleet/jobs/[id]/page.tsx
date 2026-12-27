@@ -49,7 +49,13 @@ export default function FleetJobPage() {
   }
 
   useEffect(() => {
-    void load().catch(() => router.replace("/login"));
+    // Back from Stripe Checkout: ask the server to check the card payment with Stripe.
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("session_id");
+    const confirm = params.get("card") === "success" && sessionId
+      ? api("/api/payments/confirm-card", { method: "POST", body: JSON.stringify({ sessionId }) }).catch(() => undefined)
+      : Promise.resolve();
+    void confirm.then(() => load()).catch(() => router.replace("/login"));
     const timer = setInterval(() => void load().catch(() => undefined), 3000);
     return () => clearInterval(timer);
   }, [id]);
@@ -114,6 +120,7 @@ export default function FleetJobPage() {
           <div className="spread"><span>Total</span><strong>{money(job.quote_total_cents)}</strong></div>
           <div className="spread"><span>Mechanic payout</span><span>{money(job.mechanic_payout_cents)}</span></div>
           <div className="spread"><span>Platform fee</span><span>{money(job.platform_fee_cents)}</span></div>
+          {(job.payment_status === "zelle_pending" || job.payment_status === "cashapp_pending") ? <div className="notice" data-payment-pending>Payment pending owner confirmation. Zippy will confirm receipt of your payment.</div> : null}
           <div className="muted">Payment: {paymentText(job.payment_status, job.payment_provider, job.payment_reference)}</div>
         </div>
       </div>
