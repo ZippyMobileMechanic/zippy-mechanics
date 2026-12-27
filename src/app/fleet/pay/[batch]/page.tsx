@@ -69,7 +69,7 @@ export default function FleetPayPage() {
           return;
         }
         setCardEnabled(false);
-        setError(checkout.message || "Card payments coming soon — pay by Zelle or Cash App");
+        setError(checkout.message || "Card payments coming soon — scan to pay or use Cash App");
         return;
       }
       await api("/api/fleet/batches/" + batch + "/pay", {
@@ -112,7 +112,7 @@ export default function FleetPayPage() {
         <>
           <div className="chips" style={{ marginTop: 14 }}>
             <button type="button" className={"chip " + (method === "card" ? "on" : "")} onClick={() => setMethod("card")}>Debit / credit card</button>
-            <button type="button" className={"chip " + (method === "zelle" ? "on" : "")} onClick={() => setMethod("zelle")}>Zelle</button>
+            <button type="button" className={"chip " + (method === "zelle" ? "on" : "")} onClick={() => setMethod("zelle")}>Scan to pay</button>
             <button type="button" className={"chip " + (method === "cashapp" ? "on" : "")} onClick={() => setMethod("cashapp")}>Cash App</button>
           </div>
           <form className="card stack" style={{ marginTop: 12 }} onSubmit={pay}>
@@ -120,17 +120,17 @@ export default function FleetPayPage() {
               cardEnabled ? (
                 <div className="notice">Pay {money(amount)} by debit or credit card on Stripe&apos;s secure checkout. Card payments go to Zippy.</div>
               ) : (
-                <div className="notice" data-card-coming-soon>Card payments coming soon — pay by Zelle or Cash App</div>
+                <div className="notice" data-card-coming-soon>Card payments coming soon — scan to pay or use Cash App</div>
               )
             ) : null}
             {method === "zelle" ? (
               <>
                 <ScanToPayQr />
                 <div className="notice">
-                  Send {money(amount)} with Zelle to <strong>{data.zelleRecipient}</strong>.
-                  Then enter the email or phone you paid from. Zippy confirms receipt.
+                  Scan the code with your banking app and pay the exact total. Put job number <strong>{batch.slice(0, 8).toUpperCase()}</strong> in the memo.
+                  Then enter the name, email or phone you paid from. Zippy confirms receipt.
                 </div>
-                <label>Zelle email or phone you paid from
+                <label>Name, email or phone you paid from
                   <input value={payerHandle} onChange={(e) => setPayerHandle(e.target.value)} placeholder="you@email.com" required />
                 </label>
               </>
@@ -149,7 +149,7 @@ export default function FleetPayPage() {
             {error ? <div className="error">{error}</div> : null}
             {method === "card" && !cardEnabled ? null : (
               <button className="btn primary block" disabled={busy}>
-                {busy ? "Working…" : method === "card" ? "Pay by card" : method === "zelle" ? "I sent the Zelle payment" : "I sent the Cash App payment"}
+                {busy ? "Working…" : method === "card" ? "Pay by card" : method === "zelle" ? "I sent the payment" : "I sent the Cash App payment"}
               </button>
             )}
           </form>

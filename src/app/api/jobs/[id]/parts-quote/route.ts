@@ -95,20 +95,20 @@ export async function POST(request: Request, context: Ctx) {
     const method = body.method;
     if (method !== "zelle" && method !== "cashapp") return Response.json({ error: CARD_COMING_SOON }, { status: 400 });
     const handle = String(body.payerHandle ?? "").trim().slice(0, 80);
-    if (method === "zelle" && handle.length < 5) return Response.json({ error: "Enter the Zelle email or phone you paid from." }, { status: 400 });
+    if (method === "zelle" && handle.length < 5) return Response.json({ error: "Enter the name, email or phone you paid from." }, { status: 400 });
     const cashTag = handle.replace(/^\$/, "");
     if (method === "cashapp" && !/^[A-Za-z][A-Za-z0-9_]{1,}$/.test(cashTag)) {
       return Response.json({ error: "Enter a Cash App $cashtag, such as $YourName." }, { status: 400 });
     }
     const reference = method === "cashapp" ? "$" + cashTag : handle;
-    const label = method === "zelle" ? "Zelle" : "Cash App";
+    const label = method === "zelle" ? "Scan to pay" : "Cash App";
     const total = await quoteTotal(id);
     await sql(
       `update job_service_mode set parts_payment_status = $2, parts_payment_provider = $3, parts_payment_reference = $4,
          parts_payment_reported_at = now(), updated_at = now() where job_id = $1`,
       [id, method + "_pending", method, reference],
     );
-    await addEvent(id, "parts_payment_reported", `Parts payment of ${money(total)} by ${label} from ${reference} reported as sent to Zippy (${walletRecipient(method)}). Payment pending owner confirmation.`, user.id);
+    await addEvent(id, "parts_payment_reported", `Parts payment of ${money(total)} by ${label} from ${reference} reported as sent to Zippy${method === "cashapp" ? ` (${walletRecipient(method)})` : ""}. Payment pending owner confirmation.`, user.id);
     await notifyUser(user.id, "Payment pending confirmation", `Thanks! Your ${label} parts payment is pending confirmation by Zippy.`, path).catch(() => undefined);
     return Response.json({ ok: true, quote: await partsQuoteView(id, "customer") });
   }
@@ -134,7 +134,7 @@ export async function POST(request: Request, context: Ctx) {
       return Response.json({ mode: "stripe", url: session.url });
     } catch (error) {
       console.error("parts stripe checkout failed", error instanceof Error ? error.message : error);
-      return Response.json({ error: "Card checkout is not available right now. Pay by Zelle or Cash App." }, { status: 502 });
+      return Response.json({ error: "Card checkout is not available right now. Scan to pay or use Cash App." }, { status: 502 });
     }
   }
 

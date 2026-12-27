@@ -30,7 +30,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const method = body.method;
   const handle = String(body?.payerHandle ?? "").trim().slice(0, 80);
   if (method === "zelle" && handle.length < 5) {
-    return Response.json({ error: "Enter the Zelle email or phone you paid from." }, { status: 400 });
+    return Response.json({ error: "Enter the name, email or phone you paid from." }, { status: 400 });
   }
   const cashTag = handle.replace(/^\$/, "");
   if (method === "cashapp" && !/^[A-Za-z][A-Za-z0-9_]{1,}$/.test(cashTag)) {

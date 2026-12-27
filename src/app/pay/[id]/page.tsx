@@ -28,7 +28,7 @@ type Job = {
 
 type Method = "card" | "zelle" | "cashapp";
 
-const CARD_COMING_SOON = "Card payments coming soon — pay by Zelle or Cash App";
+const CARD_COMING_SOON = "Card payments coming soon — scan to pay or use Cash App";
 
 export default function PayPage() {
   const { id } = useParams<{ id: string }>();
@@ -36,7 +36,6 @@ export default function PayPage() {
   const [job, setJob] = useState<Job | null>(null);
   const [method, setMethod] = useState<Method>("zelle");
   const [cardEnabled, setCardEnabled] = useState(false);
-  const [zelleRecipient, setZelleRecipient] = useState("zippymobilemechanicowner@gmail.com");
   const [cashAppCashtag, setCashAppCashtag] = useState("$ZippyMechanics");
   const [payerHandle, setPayerHandle] = useState("");
   const [error, setError] = useState("");
@@ -55,8 +54,7 @@ export default function PayPage() {
         router.replace(requesterJobPath(data.job.requester_kind, id));
         return;
       }
-      const config = await api<{ zelleRecipient: string; cashAppCashtag: string; cardEnabled?: boolean }>("/api/payments/config");
-      setZelleRecipient(config.zelleRecipient);
+      const config = await api<{ cashAppCashtag: string; cardEnabled?: boolean }>("/api/payments/config");
       setCashAppCashtag(config.cashAppCashtag);
       setCardEnabled(Boolean(config.cardEnabled));
     })().catch((err) => {
@@ -133,10 +131,10 @@ export default function PayPage() {
       <div className="notice" style={{ marginTop: 12 }} data-pay-zippy>
         Pay Zippy directly. Your mechanic or technician never collects payment.
       </div>
-      {cancelled ? <div className="notice" style={{ marginTop: 12 }}>Card checkout was cancelled. You can pay by Zelle or Cash App.</div> : null}
+      {cancelled ? <div className="notice" style={{ marginTop: 12 }}>Card checkout was cancelled. You can scan to pay or use Cash App.</div> : null}
 
       <div className="chips" style={{ marginTop: 14 }}>
-        <button type="button" className={`chip ${method === "zelle" ? "on" : ""}`} onClick={() => { setMethod("zelle"); setError(""); setPayerHandle(""); }}>Zelle</button>
+        <button type="button" className={`chip ${method === "zelle" ? "on" : ""}`} onClick={() => { setMethod("zelle"); setError(""); setPayerHandle(""); }}>Scan to pay</button>
         <button type="button" className={`chip ${method === "cashapp" ? "on" : ""}`} onClick={() => { setMethod("cashapp"); setError(""); setPayerHandle(""); }}>Cash App</button>
         <button type="button" className={`chip ${method === "card" ? "on" : ""}`} onClick={() => { setMethod("card"); setError(""); }}>Debit / credit card</button>
       </div>
@@ -153,10 +151,10 @@ export default function PayPage() {
           <>
               <ScanToPayQr />
             <div className="notice">
-              Send {money(job.quote_total_cents)} with Zelle to <strong>{zelleRecipient}</strong>.
-              Then enter the email or phone you paid from. Zippy confirms receipt before your mechanic is notified.
+              Scan the code with your banking app and pay the exact total. Put job number <strong>{job.id.slice(0, 8).toUpperCase()}</strong> in the memo.
+              Then enter the name, email or phone you paid from. Zippy confirms receipt before your mechanic is notified.
             </div>
-            <label>Zelle email or phone you paid from
+            <label>Name, email or phone you paid from
               <input value={payerHandle} onChange={(e) => setPayerHandle(e.target.value)} placeholder="you@email.com" required />
             </label>
           </>
@@ -175,7 +173,7 @@ export default function PayPage() {
         {error ? <div className="error">{error}</div> : null}
         {method === "card" && !cardEnabled ? null : (
           <button className="btn primary block" disabled={busy}>
-            {busy ? "Working…" : method === "card" ? "Pay by card" : method === "zelle" ? "I sent the Zelle payment" : "I sent the Cash App payment"}
+            {busy ? "Working…" : method === "card" ? "Pay by card" : method === "zelle" ? "I sent the payment" : "I sent the Cash App payment"}
           </button>
         )}
       </form>

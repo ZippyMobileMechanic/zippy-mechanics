@@ -30,7 +30,7 @@ export async function reportWalletPayment(
   actorId: string,
   context = "",
 ): Promise<void> {
-  const label = method === "zelle" ? "Zelle" : "Cash App";
+  const label = method === "zelle" ? "Scan to pay" : "Cash App";
   await sql(
     `update jobs set payment_status = $2, payment_provider = $3, payment_reference = $4, card_last4 = '',
        payment_reported_at = now(), updated_at = now()
@@ -40,7 +40,7 @@ export async function reportWalletPayment(
   await addEvent(
     job.id,
     "payment_reported",
-    `${label} payment from ${reference} reported as sent to Zippy (${walletRecipient(method)})${context}. Payment pending owner confirmation.`,
+    `${label} payment from ${reference} reported as sent to Zippy${method === "cashapp" ? ` (${walletRecipient(method)})` : ""}${context}. Payment pending owner confirmation.`,
     actorId,
   );
   await notifyUser(
@@ -72,9 +72,10 @@ export async function confirmReportedPayment(jobId: string, ownerId: string): Pr
   if (!rows[0]) return false;
   const job = (await getJob(jobId)) as unknown as PayableJob | null;
   if (!job) return true;
-  const label = rows[0].payment_status === "zelle_authorized" ? "Zelle" : "Cash App";
+  const label = rows[0].payment_status === "zelle_authorized" ? "Scan to pay" : "Cash App";
   await addEvent(jobId, "payment_confirmed", `Zippy confirmed receipt of the ${label} payment.`, ownerId);
-  await notifyAfterPaymentConfirmed(job, label);
+  // Mechanic notification keeps the internal method name.
+  await notifyAfterPaymentConfirmed(job, rows[0].payment_status === "zelle_authorized" ? "Zelle" : "Cash App");
   await notifyUser(job.customer_id, "Payment confirmed", `Zippy confirmed your ${label} payment.`, requesterJobPath(job.requester_kind, jobId)).catch(() => undefined);
   return true;
 }

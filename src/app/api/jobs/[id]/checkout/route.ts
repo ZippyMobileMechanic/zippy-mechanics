@@ -35,6 +35,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return Response.json({ ...base, mode: "stripe", url: result.url });
   } catch (error) {
     console.error("stripe checkout failed", error instanceof Error ? error.message : error);
-    return Response.json({ ...base, error: "Card checkout is not available right now. Pay by Zelle or Cash App." }, { status: 502 });
+    return Response.json({ ...base, error: "Card checkout is not available right now. Scan to pay or use Cash App." }, { status: 502 });
   }
 }

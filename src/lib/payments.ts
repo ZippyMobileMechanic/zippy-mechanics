@@ -20,7 +20,7 @@ export function getStripe(): Stripe {
   return new Stripe(key);
 }
 
-export const CARD_COMING_SOON = "Card payments coming soon — pay by Zelle or Cash App";
+export const CARD_COMING_SOON = "Card payments coming soon — scan to pay or use Cash App";
 export const PENDING_CONFIRMATION_LABEL = "Payment pending owner confirmation";
 
 export function isPendingConfirmation(status: string): boolean {

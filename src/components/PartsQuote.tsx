@@ -123,7 +123,7 @@ export function PartsQuote({ jobId }: { jobId: string }) {
         <form className="stack" onSubmit={pay} data-parts-pay>
           <div className="notice" data-pay-zippy>Pay Zippy directly. Your mechanic or technician never collects payment.</div>
           <div className="chips">
-            <button type="button" className={`chip ${method === "zelle" ? "on" : ""}`} onClick={() => { setMethod("zelle"); setError(""); setHandle(""); }}>Zelle</button>
+            <button type="button" className={`chip ${method === "zelle" ? "on" : ""}`} onClick={() => { setMethod("zelle"); setError(""); setHandle(""); }}>Scan to pay</button>
             <button type="button" className={`chip ${method === "cashapp" ? "on" : ""}`} onClick={() => { setMethod("cashapp"); setError(""); setHandle(""); }}>Cash App</button>
             <button type="button" className={`chip ${method === "card" ? "on" : ""}`} onClick={() => { setMethod("card"); setError(""); }}>Debit / credit card</button>
           </div>
@@ -137,8 +137,8 @@ export function PartsQuote({ jobId }: { jobId: string }) {
           {method === "zelle" ? (
             <>
               <ScanToPayQr />
-              <div className="notice">Send {total} with Zelle to <strong>{data.zelleRecipient}</strong>. Then enter the email or phone you paid from.</div>
-              <label>Zelle email or phone you paid from<input value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="you@email.com" required /></label>
+              <div className="notice">Scan the code with your banking app and pay the exact total. Put job number <strong>{jobId.slice(0, 8).toUpperCase()}</strong> in the memo. Then enter the name, email or phone you paid from.</div>
+              <label>Name, email or phone you paid from<input value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="you@email.com" required /></label>
             </>
           ) : null}
           {method === "cashapp" ? (
@@ -149,7 +149,7 @@ export function PartsQuote({ jobId }: { jobId: string }) {
           ) : null}
           {method === "card" && !data.cardEnabled ? null : (
             <button className="btn primary block" disabled={busy}>
-              {busy ? "Working…" : method === "card" ? "Pay by card" : method === "zelle" ? "I sent the Zelle payment" : "I sent the Cash App payment"}
+              {busy ? "Working…" : method === "card" ? "Pay by card" : method === "zelle" ? "I sent the payment" : "I sent the Cash App payment"}
             </button>
           )}
           {!declining ? <button type="button" className="btn ghost block" disabled={busy} onClick={() => setDeclining(true)}>Decline instead</button> : (

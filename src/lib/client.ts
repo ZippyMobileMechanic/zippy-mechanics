@@ -23,7 +23,11 @@ export function money(cents: number): string {
   return (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 }
 
-export function paymentText(status: string, provider?: string, reference?: string): string {
+/**
+ * Payment status text. Customer-facing pages pass customerFacing = true so the "zelle" method
+ * (paid by scanning the payment QR) is shown as "Scan to pay" instead of "Zelle".
+ */
+export function paymentText(status: string, provider?: string, reference?: string, customerFacing = false): string {
   const labels: Record<string, string> = {
     unpaid: "Waiting for payment",
     mock_authorized: "Demo card authorized",
@@ -43,8 +47,16 @@ export function paymentText(status: string, provider?: string, reference?: strin
     cashapp_paid: "Cash App payment recorded",
     cashapp_refunded: "Cash App payment released",
   };
+  if (customerFacing) {
+    Object.assign(labels, {
+      zelle_pending: "Payment pending owner confirmation (Scan to pay)",
+      zelle_authorized: "Payment confirmed",
+      zelle_paid: "Payment recorded",
+      zelle_refunded: "Payment released",
+    });
+  }
   const label = labels[status] ?? status.replaceAll("_", " ");
-  const method = provider === "zelle" ? "Zelle" : provider === "cashapp" ? "Cash App" : "";
+  const method = provider === "zelle" ? (customerFacing ? "Scan to pay" : "Zelle") : provider === "cashapp" ? "Cash App" : "";
   const detail = reference ? ` · ${reference}` : "";
   return method && !label.startsWith(method) ? `${method}: ${label}${detail}` : `${label}${detail}`;
 }
