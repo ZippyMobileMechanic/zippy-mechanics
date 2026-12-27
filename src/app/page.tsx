@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
-import { PlanChoices } from "@/components/PlanChoices";
+import { PayPerRepair } from "@/components/PayPerRepair";
 import { DealershipChoices } from "@/components/DealershipChoices";
 import { Mascot } from "@/components/Mascot";
 import { ContactFooter } from "@/components/ContactFooter";
@@ -47,11 +47,9 @@ export default function LandingPage() {
             <h2>I need a mechanic</h2>
             <p className="muted">Oil, brakes, batteries, diagnostics, and more — at home, work, or the curb.</p>
             <p className="muted" id="customer-rewards-note"><strong>Zippy Rewards:</strong> earn 1,000 points for every $100 spent. 10,000 points gets a free oil change, and 25,000 points gets a free routine service multi-point inspection.</p>
-            <PlanChoices
-              monthlyHref="/signup?role=customer&plan=monthly"
-              payPerRepairHref="/signup?role=customer&plan=per-repair"
-              loggedInMonthlyHref="/customer/membership"
-              loggedInPayPerRepairHref="/customer/book"
+            <PayPerRepair
+              signupHref="/signup?role=customer"
+              loggedInHref="/customer/book"
             />
           </div>
           <div className="card join-free" id="join-for-free">

@@ -6,16 +6,14 @@ import { useEffect, useState } from "react";
 import { AppNav } from "@/components/AppNav";
 import { EmptyState } from "@/components/EmptyState";
 import { Brand } from "@/components/Brand";
-import { PlanChoices } from "@/components/PlanChoices";
 import { ZippyRewards } from "@/components/ZippyRewards";
 import { JobCard, type JobSummary } from "@/components/JobCard";
-import { api, money, when } from "@/lib/client";
+import { api } from "@/lib/client";
 
 export default function CustomerHome() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [jobs, setJobs] = useState<JobSummary[]>([]);
-  const [planEnds, setPlanEnds] = useState<string | null>(null);
   const [joinedForFuture, setJoinedForFuture] = useState(false);
   const [error, setError] = useState("");
 
@@ -28,14 +26,10 @@ export default function CustomerHome() {
           router.replace("/login");
           return;
         }
-        const [data, plan] = await Promise.all([
-          api<{ jobs: JobSummary[] }>("/api/jobs"),
-          api<{ subscription: { ends_at: string } | null }>("/api/subscription"),
-        ]);
+        const data = await api<{ jobs: JobSummary[] }>("/api/jobs");
         if (!stop) {
           setName(me.user.name);
           setJobs(data.jobs);
-          setPlanEnds(plan.subscription?.ends_at ?? null);
           setJoinedForFuture(Boolean(me.user.joined_for_future));
         }
       } catch (err) {
@@ -74,15 +68,12 @@ export default function CustomerHome() {
         </div>
       ) : null}
       <Link className="btn secondary block" href="/account" style={{ marginTop: 12 }}>Account and deletion</Link>
-      <section id="plans" style={{ marginTop: 16 }}>
-        <h2 style={{ marginBottom: 4 }}>{joinedForFuture ? "Plans (optional)" : "Your plan"}</h2>
-        {joinedForFuture && !planEnds ? <p className="muted" style={{ marginTop: 0 }}>You&apos;re on the free account. Pick a plan only when you book, if you want to.</p> : null}
-        {planEnds ? <p className="muted" style={{ marginTop: 0 }}>Monthly Plan active through {when(planEnds)}. It covers up to $500 of labor per month; you pay any labor above $500 that month. Travel and parts are extra on each visit.</p> : null}
-        <PlanChoices
-          monthlyHref="/customer/membership"
-          payPerRepairHref="/customer/book"
-          monthlyActive={Boolean(planEnds)}
-        />
+      <section id="pay-per-repair" className="card stack" style={{ marginTop: 16 }}>
+        <h2 style={{ marginBottom: 0 }}>Pay per repair</h2>
+        <p className="muted" style={{ margin: 0 }}>
+          {joinedForFuture ? "You&apos;re on the free account. " : ""}Pay only for each repair&apos;s quote: labor + parts + travel.
+        </p>
+        <Link className="btn primary block" href="/customer/book">Book a repair</Link>
       </section>
       <ZippyRewards />
       {error ? <div className="error" style={{ marginTop: 12 }}>{error}</div> : null}
@@ -102,7 +93,7 @@ export default function CustomerHome() {
         {past.length === 0 ? <EmptyState>Completed jobs will show up here.</EmptyState> : null}
         {past.map((job) => <JobCard key={job.id} job={job} href={`/customer/jobs/${job.id}`} />)}
       </section>
-      <AppNav items={[{ href: "/customer", label: "Home" }, { href: "/customer/book", label: "Book" }, { href: "/customer/membership", label: "Plan" }]} />
+      <AppNav items={[{ href: "/customer", label: "Home" }, { href: "/customer/book", label: "Book" }]} />
     </main>
   );
 }

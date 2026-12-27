@@ -152,9 +152,6 @@ export default function MechanicJobPage() {
           <div className="spread"><span>Your payout</span><strong>{money(job.mechanic_payout_cents)}</strong></div>
           <div className="spread"><span>Platform fee</span><span>{money(job.platform_fee_cents)}</span></div>
           <div className="muted">Payment: {paymentText(job.payment_status, job.payment_provider, job.payment_reference)}</div>
-          {job.labor_covered_cents ? (
-            <div className="notice">Customer membership covers {money(job.labor_covered_cents)} of labor. Your payout still includes that labor.</div>
-          ) : null}
         </div>
       </div>
       {job.is_inspection && job.mechanic_name ? (

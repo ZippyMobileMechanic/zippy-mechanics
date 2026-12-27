@@ -1,10 +1,7 @@
-import { currentUser } from "@/lib/auth";
 import { mechanicOffersService, SERVICE_BY_ID, type ServiceId } from "@/lib/catalog";
 import { sql } from "@/lib/db";
 import { milesBetween } from "@/lib/geo";
-import { coverLabor, quoteJob } from "@/lib/pricing";
-import { activeSubscription } from "@/lib/subscription";
-import { PLAN_LABOR_ALLOWANCE_CENTS, planLaborRemainingCents, planLaborUsedCents } from "@/lib/plan-allowance";
+import { quoteJob } from "@/lib/pricing";
 
 type Profile = {
   user_id: string;
@@ -33,11 +30,6 @@ export async function GET(request: Request) {
     return Response.json({ error: "Choose a location." }, { status: 400 });
   }
   const wanted = (SERVICE_BY_ID[service as ServiceId] ? service : "other") as string;
-  const user = await currentUser();
-  const subscription = user?.role === "customer" ? await activeSubscription(user.id) : null;
-  const laborCovered = Boolean(subscription);
-  const planRemainingCents = subscription && user ? await planLaborRemainingCents(user.id, subscription) : 0;
-  const planUsedCents = subscription && user ? await planLaborUsedCents(user.id, subscription) : 0;
   const rows = await sql<Profile>(
     `select user_id, display_name, bio, city, lat, lng, service_radius_miles, hourly_rate_cents,
             skills, certifications, rating_avg, rating_count, jobs_completed, vehicle, payout_percent
@@ -49,7 +41,8 @@ export async function GET(request: Request) {
     .map((row) => {
       const skills = Array.isArray(row.skills) ? row.skills : [];
       const miles = milesBetween(lat, lng, Number(row.lat), Number(row.lng));
-      const baseQuote = quoteJob({
+      // Customers pay per repair: the estimate is always the full labor + travel + parts.
+      const quote = quoteJob({
         serviceType: wanted,
         hourlyRateCents: row.hourly_rate_cents,
         customerLat: lat,
@@ -58,7 +51,6 @@ export async function GET(request: Request) {
         mechanicLng: Number(row.lng),
         payoutPercent: Number(row.payout_percent ?? 75),
       });
-      const quote = laborCovered ? coverLabor(baseQuote, planRemainingCents) : baseQuote;
       return {
         id: row.user_id,
         name: row.display_name,
@@ -82,10 +74,5 @@ export async function GET(request: Request) {
     .filter((mechanic) => mechanicOffersService(mechanic.skills, wanted))
     .sort((a, b) => a.miles - b.miles);
 
-  return Response.json({
-    mechanics,
-    plan: laborCovered
-      ? { active: true, allowanceCents: PLAN_LABOR_ALLOWANCE_CENTS, usedCents: planUsedCents, remainingCents: planRemainingCents }
-      : { active: false },
-  });
+  return Response.json({ mechanics });
 }

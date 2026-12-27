@@ -5,10 +5,8 @@ import { addEvent, listJobsFor } from "@/lib/jobs";
 import { withinAvailability } from "@/lib/sidejobs";
 import type { Availability } from "@/lib/catalog";
 import { milesBetween } from "@/lib/geo";
-import { coverLabor, quoteJob } from "@/lib/pricing";
+import { quoteJob } from "@/lib/pricing";
 import { applyJobSplit } from "@/lib/split";
-import { activeSubscription } from "@/lib/subscription";
-import { planLaborRemainingCents } from "@/lib/plan-allowance";
 
 export async function GET() {
   const user = await requireUser();
@@ -81,7 +79,8 @@ export async function POST(request: Request) {
     return Response.json({ error: "That mechanic is outside their service area for this location." }, { status: 400 });
   }
 
-  const baseQuote = quoteJob({
+  // Customers pay per repair: the quote is always the full labor + travel + parts.
+  const quote = quoteJob({
     serviceType,
     hourlyRateCents: mechanic.hourly_rate_cents,
     customerLat: lat,
@@ -90,8 +89,6 @@ export async function POST(request: Request) {
     mechanicLng: Number(mechanic.lng),
     payoutPercent: Number(mechanic.payout_percent ?? 75),
   });
-  const subscription = user.role === "customer" ? await activeSubscription(user.id) : null;
-  const quote = subscription ? coverLabor(baseQuote, await planLaborRemainingCents(user.id, subscription)) : baseQuote;
 
   let dealershipName = "";
   if (user.role === "dealership") {

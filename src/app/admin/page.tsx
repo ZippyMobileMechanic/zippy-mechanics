@@ -124,7 +124,6 @@ type Customer = {
   created_at: string;
   joined_for_future: boolean;
   jobs: number;
-  has_subscription: boolean;
 };
 
 type Insurer = {
@@ -490,7 +489,7 @@ export default function AdminPage() {
             <div>
               <strong>{customer.name}</strong>
               <div className="muted">{customer.email} · {customer.phone || "no phone"} · Joined {when(customer.created_at)}</div>
-              <div className="muted">{customer.jobs} job{customer.jobs === 1 ? "" : "s"}{customer.has_subscription ? " · Monthly Plan" : ""}</div>
+              <div className="muted">{customer.jobs} job{customer.jobs === 1 ? "" : "s"}</div>
             </div>
             {customer.joined_for_future ? <span className="pill">Joined for free · future service</span> : null}
             {can("customers_edit") && editCustomer !== customer.id ? (
@@ -708,7 +707,7 @@ export default function AdminPage() {
                 ) : null}
                 <div className="spread"><span>Job total</span><span>{money(job.quote_total_cents + job.labor_covered_cents)}</span></div>
                 {job.labor_covered_cents ? (
-                  <div className="muted">Customer paid {money(job.quote_total_cents)}; membership covered {money(job.labor_covered_cents)} of labor.</div>
+                  <div className="muted">Customer paid {money(job.quote_total_cents)}; {money(job.labor_covered_cents)} of labor was covered by the former monthly plan.</div>
                 ) : null}
                 <div className="spread"><span>Owner fee</span><span>{money(job.platform_fee_cents)}</span></div>
                 <div className="spread"><span>Owed to mechanic</span><strong>{money(job.mechanic_payout_cents)}</strong></div>

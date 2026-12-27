@@ -4,7 +4,6 @@ import { useParams, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { Brand } from "@/components/Brand";
 import { api, money } from "@/lib/client";
-import { PLAN_DISCLAIMER } from "@/lib/plan-copy";
 import { requesterHome, requesterJobPath } from "@/lib/routes";
 
 type Job = {
@@ -130,13 +129,6 @@ export default function PayPage() {
       <div className="card split">
         {job.is_emergency && job.roadside_type === "gas" ? (
           <div className="spread"><span>5 gallons of gas</span><span><span className="pill gold-badge">FREE GAS</span> {money(0)} / Free</span></div>
-        ) : null}
-        {job.labor_covered_cents ? (
-          <>
-            <div className="spread"><span>Labor</span><span>{money(job.quote_labor_cents ?? 0)}</span></div>
-            <div className="spread"><span>Monthly Plan covers labor (up to $500/month)</span><span>-{money(job.labor_covered_cents)}</span></div>
-            <div className="muted">{PLAN_DISCLAIMER}</div>
-          </>
         ) : null}
         <div className="spread"><strong>Total</strong><strong>{money(job.quote_total_cents)}</strong></div>
         <div className="spread"><span>Mechanic payout</span><span>{money(job.mechanic_payout_cents)}</span></div>

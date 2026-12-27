@@ -16,7 +16,6 @@ function SignupForm() {
   const router = useRouter();
   const params = useSearchParams();
   const requested = params.get("role");
-  const requestedPlan = params.get("plan");
   const requestedOption = params.get("option");
   const futureIntent = params.get("intent") === "future";
   const initial: Role = requested === "mechanic" || requested === "dealership" || requested === "fleet" || requested === "insurer" ? requested : "customer";
@@ -32,7 +31,6 @@ function SignupForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [plan, setPlan] = useState<"per-repair" | "monthly">(requestedPlan === "monthly" ? "monthly" : "per-repair");
   const [dealerOption, setDealerOption] = useState<"one-time" | "hire">(requestedOption === "hire" ? "hire" : "one-time");
 
   async function onSubmit(event: FormEvent) {
@@ -55,7 +53,7 @@ function SignupForm() {
           router.push(next);
           return;
         }
-        router.push(plan === "monthly" ? "/customer/membership" : "/customer/book");
+        router.push("/customer/book");
         return;
       }
       if (role === "dealership") {
@@ -131,25 +129,6 @@ function SignupForm() {
           <div className="notice join-free-notice">
             <strong>Free customer account.</strong> Free to join. No booking or payment needed. Book anytime when you need a mechanic.
           </div>
-        ) : null}
-        {role === "customer" && !futureIntent ? (
-          <fieldset className="plan-picker card" style={{ border: "1px solid var(--line)", margin: "0 0 12px" }}>
-            <legend style={{ fontWeight: 800, marginBottom: 6 }}>Choose your plan</legend>
-            <label className={"plan-option " + (plan === "per-repair" ? "on" : "")}>
-              <input type="radio" name="plan" value="per-repair" checked={plan === "per-repair"} onChange={() => setPlan("per-repair")} />
-              <span>
-                <strong>Pay Per Repair – no subscription</strong>
-                <small>Pay only for each repair&apos;s quote (labor + parts + travel). You can switch to the Monthly Plan later.</small>
-              </span>
-            </label>
-            <label className={"plan-option " + (plan === "monthly" ? "on" : "")}>
-              <input type="radio" name="plan" value="monthly" checked={plan === "monthly"} onChange={() => setPlan("monthly")} />
-              <span>
-                <strong>Monthly Plan – $199/month · Best value</strong>
-                <small>Covers up to $500 of labor per month. You pay any labor above $500 that month. Travel and parts are extra. Next you&apos;ll go to the membership checkout.</small>
-              </span>
-            </label>
-          </fieldset>
         ) : null}
         <label>Email<input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required /></label>
         <label>Phone<input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" /></label>

@@ -43,8 +43,7 @@ function isRewardKind(value: unknown): value is RewardKind {
 
 /**
  * Bring one customer's ledger up to date with their visits:
- * - completed, captured customer visits earn points on what the customer actually paid (quote_total_cents;
- *   Monthly Plan-covered labor is not included), once per job;
+ * - completed, captured customer visits earn points on what the customer actually paid (quote_total_cents), once per job;
  * - earned points are reversed if that visit is later cancelled, declined, or its payment released/refunded;
  * - points spent on a reward visit are returned if that reward visit is cancelled or declined.
  * Idempotent: unique (job_id, kind) stops duplicates.

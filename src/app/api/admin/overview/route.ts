@@ -58,8 +58,7 @@ export async function GET() {
   const customers = can(desk, "customers")
     ? await sql(
         `select u.id, u.name, u.email, u.phone, u.created_at, u.joined_for_future,
-            (select count(*) from jobs j where j.customer_id = u.id)::int as jobs,
-            exists (select 1 from customer_subscriptions cs where cs.user_id = u.id) as has_subscription
+            (select count(*) from jobs j where j.customer_id = u.id)::int as jobs
      from users u where u.role = 'customer'
      order by u.created_at desc`,
       )

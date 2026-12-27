@@ -8,7 +8,6 @@ function isActive(path: string, href: string): boolean {
   if (href === "/customer" || href === "/dealership" || href === "/mechanic") {
     return path.startsWith(`${href}/jobs`);
   }
-  if (href === "/customer/membership") return path.startsWith("/customer/membership");
   return path.startsWith(`${href}/`);
 }
 

@@ -6,7 +6,6 @@ import { AppNav } from "@/components/AppNav";
 import { Brand } from "@/components/Brand";
 import { MapView } from "@/components/MapView";
 import { findTown, isServiceId, SERVICE_BY_ID, SERVICES, TOWNS, type ServiceId } from "@/lib/catalog";
-import { PLAN_DISCLAIMER } from "@/lib/plan-copy";
 import { api, money, when } from "@/lib/client";
 import { TownPicker } from "@/components/TownPicker";
 import { formatMiles } from "@/lib/geo";
@@ -52,8 +51,6 @@ export default function BookPage() {
   const [slot, setSlot] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [laborCovered, setLaborCovered] = useState(false);
-  const [planRemaining, setPlanRemaining] = useState<number | null>(null);
   const [reward, setReward] = useState<"" | "oil_change" | "multipoint">("");
   const [rewardBalance, setRewardBalance] = useState<number | null>(null);
   const rewardInfo = reward === "oil_change"
@@ -95,9 +92,6 @@ export default function BookPage() {
         const rewards = await api<{ balance: number }>("/api/rewards");
         setRewardBalance(rewards.balance);
       }
-      const plan = await api<{ subscription: { ends_at: string } | null; planAllowance?: { remainingCents: number } | null }>("/api/subscription");
-      setLaborCovered(Boolean(plan.subscription));
-      setPlanRemaining(plan.planAllowance ? plan.planAllowance.remainingCents : null);
     })().catch(() => router.replace("/login"));
   }, [router]);
 
@@ -199,12 +193,6 @@ export default function BookPage() {
           {rewardBalance !== null && rewardBalance < rewardInfo.points ? <div className="error">You don&apos;t have enough points for this reward yet.</div> : null}
         </div>
       ) : null}
-      {laborCovered && !reward ? (
-        <div className="notice">
-          {PLAN_DISCLAIMER}
-          {planRemaining !== null ? ` Plan labor left this month: ${money(planRemaining)}.` : ""}
-        </div>
-      ) : null}
       {error ? <div className="error">{error}</div> : null}
 
       {step === 1 ? (
@@ -278,9 +266,6 @@ export default function BookPage() {
           ) : null}
           <div className="card split">
             <div className="spread"><span>Labor</span><span>{money(picked.quote.laborCents)}</span></div>
-            {picked.quote.laborCoveredCents && !reward ? (
-              <div className="spread"><span>Monthly Plan covers labor (up to $500/month)</span><span>-{money(picked.quote.laborCoveredCents)}</span></div>
-            ) : null}
             <div className="spread"><span>Travel</span><span>{money(picked.quote.travelCents)}</span></div>
             <div className="spread"><span>Parts estimate</span><span>{money(picked.quote.partsCents)}</span></div>
             {rewardInfo ? (
@@ -303,7 +288,7 @@ export default function BookPage() {
         </div>
       ) : null}
 
-      <AppNav items={[{ href: "/customer", label: "Home" }, { href: "/customer/book", label: "Book" }, { href: "/customer/membership", label: "Plan" }]} />
+      <AppNav items={[{ href: "/customer", label: "Home" }, { href: "/customer/book", label: "Book" }]} />
     </main>
   );
 }
