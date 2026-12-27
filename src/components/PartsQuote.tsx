@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api, money } from "@/lib/client";
+import { ScanToPayQr } from "@/components/ScanToPayQr";
 
 type Quote = {
   status: "none" | "draft" | "sent" | "approved" | "declined" | "paid";
@@ -135,6 +136,7 @@ export function PartsQuote({ jobId }: { jobId: string }) {
           ) : null}
           {method === "zelle" ? (
             <>
+              <ScanToPayQr />
               <div className="notice">Send {total} with Zelle to <strong>{data.zelleRecipient}</strong>. Then enter the email or phone you paid from.</div>
               <label>Zelle email or phone you paid from<input value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="you@email.com" required /></label>
             </>

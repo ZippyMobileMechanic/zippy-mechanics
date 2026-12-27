@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { Brand } from "@/components/Brand";
+import { ScanToPayQr } from "@/components/ScanToPayQr";
 import { api, money } from "@/lib/client";
 import { requesterHome, requesterJobPath } from "@/lib/routes";
 
@@ -150,6 +151,7 @@ export default function PayPage() {
         ) : null}
         {method === "zelle" ? (
           <>
+              <ScanToPayQr />
             <div className="notice">
               Send {money(job.quote_total_cents)} with Zelle to <strong>{zelleRecipient}</strong>.
               Then enter the email or phone you paid from. Zippy confirms receipt before your mechanic is notified.

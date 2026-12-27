@@ -1672,3 +1672,8 @@ hr,.map {
   position: relative;
   top: -0.15em;
 }
+
+/* Payment QR */
+.scan-to-pay { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.scan-to-pay figcaption { font-weight: 800; font-size: 16px; color: #fff4c2; letter-spacing: 0.02em; }
+.scan-to-pay img { width: min(260px, 100%); height: auto; background: #fff; border-radius: 10px; image-rendering: pixelated; }

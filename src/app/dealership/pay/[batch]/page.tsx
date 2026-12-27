@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { Brand } from "@/components/Brand";
+import { ScanToPayQr } from "@/components/ScanToPayQr";
 import { api, money } from "@/lib/client";
 
 type BatchJob = {
@@ -125,6 +126,7 @@ export default function DealershipPayPage() {
             ) : null}
             {method === "zelle" ? (
               <>
+                <ScanToPayQr />
                 <div className="notice">
                   Send {money(amount)} with Zelle to <strong>{data.zelleRecipient}</strong>.
                   Then enter the email or phone you paid from. Zippy confirms receipt.
