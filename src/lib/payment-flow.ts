@@ -74,8 +74,8 @@ export async function confirmReportedPayment(jobId: string, ownerId: string): Pr
   if (!job) return true;
   const label = rows[0].payment_status === "zelle_authorized" ? "Scan to pay" : "Cash App";
   await addEvent(jobId, "payment_confirmed", `Zippy confirmed receipt of the ${label} payment.`, ownerId);
-  // Mechanic notification keeps the internal method name.
-  await notifyAfterPaymentConfirmed(job, rows[0].payment_status === "zelle_authorized" ? "Zelle" : "Cash App");
+  // Mechanic "new job" notification uses the customer-facing wording.
+  await notifyAfterPaymentConfirmed(job, rows[0].payment_status === "zelle_authorized" ? "Scan to pay" : "Cash App");
   await notifyUser(job.customer_id, "Payment confirmed", `Zippy confirmed your ${label} payment.`, requesterJobPath(job.requester_kind, jobId)).catch(() => undefined);
   return true;
 }

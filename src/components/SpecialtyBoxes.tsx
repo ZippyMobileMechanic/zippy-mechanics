@@ -86,7 +86,7 @@ export function KeyProgrammingBoxes() {
         <span className="pill">For customers</span>
         <h3>Need a key programmed?</h3>
         <p className="muted">Car key and key fob programming, lost keys, spare keys, and transponder or push-to-start keys. Quote on request.</p>
-        <p className="muted" data-pay-zippy>Pay Zippy directly by Zelle to zippymobilemechanicowner@gmail.com or Cash App at $ZippyMechanics. Never pay the technician.</p>
+        <p className="muted" data-pay-zippy>Pay Zippy directly: scan to pay or Cash App $ZippyMechanics. Never pay the technician.</p>
         <RequestForm
           endpoint="/api/key-programming/request"
           submitLabel="Send key programming request"
@@ -126,7 +126,7 @@ export function TowingBoxes() {
         <span className="pill">For customers</span>
         <h3>Need a tow?</h3>
         <p className="muted">Towing and vehicle transport by tow truck or trailer. Quote on request.</p>
-        <p className="muted" data-pay-zippy>Pay Zippy directly by Zelle to zippymobilemechanicowner@gmail.com or Cash App at $ZippyMechanics. Never pay the tow partner.</p>
+        <p className="muted" data-pay-zippy>Pay Zippy directly: scan to pay or Cash App $ZippyMechanics. Never pay the tow partner.</p>
         <RequestForm
           endpoint="/api/towing/request"
           submitLabel="Send towing request"

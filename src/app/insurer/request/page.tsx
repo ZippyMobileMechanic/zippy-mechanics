@@ -92,7 +92,7 @@ export default function InsurerRequestPage() {
             <div className="spread"><span>Zippy platform fee ({quote.platformFeePercent}%)</span><span>{money(quote.platformFeeCents)}</span></div>
           </div>
         ) : null}
-        <div className="notice">Next you pay Zippy directly by Zelle (zippymobilemechanicowner@gmail.com) or Cash App ($ZippyMechanics). After payment, nearby mechanics can accept the inspection.</div>
+        <div className="notice">Next you pay Zippy directly: scan to pay or Cash App $ZippyMechanics. After payment, nearby mechanics can accept the inspection.</div>
         {error ? <div className="error">{error}</div> : null}
         <button className="btn primary block" disabled={busy}>{busy ? "Submitting…" : "Submit and continue to payment"}</button>
       </form>

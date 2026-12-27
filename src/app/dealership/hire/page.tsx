@@ -157,7 +157,7 @@ export default function DealershipHirePage() {
             <div className="spread" style={{ borderTop: "1px solid rgba(212, 175, 55, 0.3)", paddingTop: 8 }}>
               <strong>Estimated monthly total</strong><strong>{hireDollars(estimate.monthlyTotalCents)}/month</strong>
             </div>
-            <p className="muted" style={{ margin: 0 }}>The $1,000 monthly service fee is Zippy&apos;s fee. Technician wages are paid to the technicians with no extra Zippy percentage. Pay Zippy directly by Zelle to zippymobilemechanicowner@gmail.com or Cash App at $ZippyMechanics. Zippy pays the technicians; technicians never collect payment from dealerships.</p>
+            <p className="muted" style={{ margin: 0 }}>The $1,000 monthly service fee is Zippy&apos;s fee. Technician wages are paid to the technicians with no extra Zippy percentage. Pay Zippy directly: scan to pay or Cash App $ZippyMechanics. Zippy pays the technicians; technicians never collect payment from dealerships.</p>
             {!techsOk || !wageOk ? <div className="error">{!techsOk ? "Full-time hire requires at least 2 technicians." : "The technician hourly wage must be at least $50 per hour."}</div> : null}
           </div>
           <label>Pay notes (optional)
