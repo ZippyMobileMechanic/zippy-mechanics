@@ -31,6 +31,7 @@ const ART: Record<string, string> = {
   gloves: "Gloves",
   "uv-flashlight": "UV light",
   "tool-set": "Tool set",
+  "ai-scanner": "AI Scanner",
 };
 
 const CART_KEY = "zippy-merch-cart";
@@ -45,6 +46,7 @@ const MOCKUPS: Record<string, string> = {
   gloves: "/merch/mockups/gloves.webp",
   "uv-flashlight": "/merch/mockups/uv-flashlight.webp",
   "tool-set": "/merch/mockups/tool-set.webp",
+  "ai-scanner": "/merch/mockups/ai-scanner.webp",
 };
 
 export function StoreClient() {
@@ -243,6 +245,7 @@ export function StoreClient() {
               )}
               <h3>{p.name}</h3>
               <p className="muted merch-desc">{p.description}</p>
+              {p.id === "ai-scanner" ? <p style={{ margin: "4px 0" }}><Link href="/scanner">Try Scan my car</Link> · Free shipping</p> : null}
               <p className="merch-price">{money(p.priceCents)}</p>
               {p.warranty ? (
                 <div className="merch-warranty">

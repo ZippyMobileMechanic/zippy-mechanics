@@ -5,6 +5,9 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Brand } from "@/components/Brand";
 import { VinScanPanel, type VinJob } from "@/components/VinScanner";
+import { ObdScannerPanel } from "@/components/ObdScannerPanel";
+import { DtcExplanations } from "@/components/DtcExplanations";
+import type { ObdScanResult } from "@/lib/obd-ble";
 import { api, money, when } from "@/lib/client";
 import { nearbyPartsStoresUrl, partsSearchQuery, storeLinks } from "@/lib/parts-links";
 
@@ -38,7 +41,7 @@ type Data = {
   } | null;
 };
 
-const SCANNERS = ["Autel", "Launch", "Snap-on", "Innova", "BlueDriver", "Foxwell", "Bosch", "TOPDON", "OBDLink"];
+const SCANNERS = ["Zippy AI Scanner", "Autel", "Launch", "Snap-on", "Innova", "BlueDriver", "Foxwell", "Bosch", "TOPDON", "OBDLink"];
 const STORES = ["AutoZone", "O'Reilly Auto Parts", "Advance Auto Parts", "NAPA", "Amazon", "Other"];
 const QUICK_MARKUPS = [0, 10, 20, 30, 40, 50];
 const STEP_TITLES = ["Scan VIN", "Connect scanner and run diagnosis", "Battery test", "Enter diagnostic codes", "Parts lookup and markup"];
@@ -76,6 +79,10 @@ export default function ServiceModePage() {
   const [battResult, setBattResult] = useState("");
   // step 4
   const [codeInput, setCodeInput] = useState("");
+  // Zippy AI Scanner (Bluetooth OBD-II) results
+  const [obd, setObd] = useState<ObdScanResult | null>(null);
+  const [obdVin, setObdVin] = useState<{ vin: string; seq: number } | null>(null);
+  const [obdFilled, setObdFilled] = useState<string[]>([]);
   const [codes, setCodes] = useState<string[]>([]);
   const [noCodes, setNoCodes] = useState(false);
   // step 5
@@ -135,6 +142,44 @@ export default function ServiceModePage() {
   }
 
   const codeInfos = useMemo(() => data?.codes ?? [], [data]);
+
+  function onObdResult(r: ObdScanResult) {
+    setObd(r);
+    const filled: string[] = [];
+    if (r.vin) {
+      if (!data?.job.scanned_vin) {
+        setObdVin((prev) => ({ vin: r.vin, seq: (prev?.seq ?? 0) + 1 }));
+        filled.push("VIN " + r.vin + " (check it and tap Confirm this vehicle in step 1)");
+      } else if (data.job.scanned_vin !== r.vin) {
+        filled.push("VIN " + r.vin + " does not match the VIN already confirmed (" + data.job.scanned_vin + ")");
+      } else {
+        filled.push("VIN matches the confirmed VIN");
+      }
+    }
+    setConnected(true);
+    setDiagnosed(true);
+    setScanner((prev) => prev || "Zippy AI Scanner");
+    filled.push("scanner diagnosis (step 2)");
+    if (r.voltage !== null) {
+      setVoltage(r.voltage.toFixed(1));
+      filled.push("battery voltage " + r.voltage.toFixed(1) + " V (step 3; still enter the CCA readings)");
+    }
+    const all = [...r.stored, ...r.pending, ...r.permanent].filter((c, i, arr) => arr.indexOf(c) === i);
+    if (all.length) {
+      setCodes((prev) => [...prev, ...all.filter((c) => !prev.includes(c))]);
+      setNoCodes(false);
+      filled.push(all.length + " code" + (all.length === 1 ? "" : "s") + " (step 4)");
+    } else {
+      filled.push("no codes reported");
+    }
+    setObdFilled(filled);
+  }
+
+  const obdCodes = obd ? [
+    ...obd.stored.map((code) => ({ code, kinds: ["stored"] })),
+    ...obd.pending.filter((c) => !obd.stored.includes(c)).map((code) => ({ code, kinds: ["pending"] })),
+    ...obd.permanent.filter((c) => !obd.stored.includes(c) && !obd.pending.includes(c)).map((code) => ({ code, kinds: ["permanent"] })),
+  ] : [];
 
   if (!data) return <main className="shell service-mode"><p>{error || "Loading Service mode…"}</p>{error ? <Link className="btn secondary" href={`/mechanic/jobs/${id}`}>Back to job</Link> : null}</main>;
 
@@ -221,6 +266,29 @@ export default function ServiceModePage() {
         ))}
       </ol>
 
+      {editable ? (
+        <div className="stack" style={{ marginTop: 10 }} data-obd-service>
+          <ObdScannerPanel onResult={onObdResult} compact />
+          <p className="muted" style={{ margin: 0, fontSize: "0.88rem" }}>
+            Optional: connect the Zippy AI Scanner to fill the VIN, scanner diagnosis, battery voltage and codes. You can still do every step by hand.
+          </p>
+          {obd ? (
+            <div className="card stack" data-obd-filled>
+              <strong>Scanner read complete</strong>
+              <ul style={{ margin: 0, paddingLeft: 18 }}>
+                {obdFilled.map((f) => <li key={f}>Filled: {f}</li>)}
+              </ul>
+              {obd.stored.length || obd.pending.length || obd.permanent.length ? (
+                <div className="muted">
+                  Stored: {obd.stored.join(", ") || "none"} · Pending: {obd.pending.join(", ") || "none"} · Permanent: {obd.permanent.join(", ") || "none"}
+                </div>
+              ) : null}
+              <DtcExplanations codes={obdCodes} showBook={false} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       {/* Step 1 */}
       <section className="card service-step" data-service-step="1">
         {stepHeader(1)}
@@ -228,7 +296,7 @@ export default function ServiceModePage() {
           <div className="stack" style={{ marginTop: 10 }}>
             {jobFull && !job.scanned_vin ? (
               editable ? (
-                <VinScanPanel jobId={id} job={jobFull} onSaved={async () => { await load(); }} />
+                <VinScanPanel jobId={id} job={jobFull} obdVin={obdVin} onSaved={async () => { await load(); }} />
               ) : <div className="muted">No VIN was scanned for this job.</div>
             ) : null}
             {job.scanned_vin ? (
@@ -339,6 +407,12 @@ export default function ServiceModePage() {
               <ul className="service-codes">
                 {codeInfos.map((c) => <li key={c.code}><strong>{c.code}</strong> · {c.description}<div className="muted">Likely parts: {c.parts.join(", ")}</div></li>)}
               </ul>
+            ) : null}
+            {codes.length ? (
+              <details className="dtc-details">
+                <summary>Plain-English explanations of these codes</summary>
+                <DtcExplanations codes={codes.map((code) => ({ code }))} showBook={false} />
+              </details>
             ) : null}
             {editable ? (
               <>

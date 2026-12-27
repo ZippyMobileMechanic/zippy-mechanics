@@ -102,7 +102,7 @@ export function VinSummary({ job, audience }: { job: VinJob; audience: "mechanic
       ) : label ? <div>Vehicle: {label}{job.scanned_vin_engine ? ` · ${job.scanned_vin_engine}` : ""}</div> : <div className="muted">Vehicle details could not be decoded from this VIN.</div>}
       <div className="muted">
         {job.vin_scanned_at ? when(job.vin_scanned_at) : ""}
-        {job.vin_entry_method === "manual" ? " · entered manually (barcode unreadable)" : " · scanned from barcode"}
+        {job.vin_entry_method === "manual" ? " · entered manually (barcode unreadable)" : job.vin_entry_method === "obd" ? " · read from the OBD-II port" : " · scanned from barcode"}
         {job.vin_check_digit_ok === false ? " · check digit warning" : ""}
       </div>
       {job.vin_mismatch ? (
@@ -115,9 +115,9 @@ export function VinSummary({ job, audience }: { job: VinJob; audience: "mechanic
   );
 }
 
-export function VinScanPanel({ jobId, job, onSaved }: { jobId: string; job: VinJob; onSaved: () => Promise<void> | void }) {
+export function VinScanPanel({ jobId, job, onSaved, obdVin }: { jobId: string; job: VinJob; onSaved: () => Promise<void> | void; obdVin?: { vin: string; seq: number } | null }) {
   const [mode, setMode] = useState<"idle" | "camera" | "manual">("idle");
-  const [pending, setPending] = useState<{ raw: string; method: "scan" | "manual" } | null>(null);
+  const [pending, setPending] = useState<{ raw: string; method: "scan" | "manual" | "obd" } | null>(null);
   const [decoded, setDecoded] = useState<DecodeResult | null>(null);
   const [decoding, setDecoding] = useState(false);
   const [error, setError] = useState("");
@@ -149,7 +149,7 @@ export function VinScanPanel({ jobId, job, onSaved }: { jobId: string; job: VinJ
   useEffect(() => () => stopCamera(), [stopCamera]);
 
   const lookup = useCallback(
-    async (raw: string, method: "scan" | "manual") => {
+    async (raw: string, method: "scan" | "manual" | "obd") => {
       setError("");
       const check = validateVin(raw);
       if (!check.valid) {
@@ -173,6 +173,16 @@ export function VinScanPanel({ jobId, job, onSaved }: { jobId: string; job: VinJ
     },
     [jobId],
   );
+
+  // VIN read from the OBD-II port by the Zippy AI Scanner: look it up so the mechanic can confirm it.
+  const obdSeq = obdVin?.seq ?? 0;
+  useEffect(() => {
+    if (!obdVin || !obdSeq || job.scanned_vin) return;
+    stopCamera();
+    setMode("idle");
+    void lookup(obdVin.vin, "obd");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [obdSeq]);
 
   const onDetected = useCallback(
     async (raw: string) => {
@@ -412,7 +422,7 @@ export function VinScanPanel({ jobId, job, onSaved }: { jobId: string; job: VinJ
       {decoded ? (
         <div className="stack" data-testid="vin-confirm">
           <div className={`notice ${decoded.mismatch ? "vin-mismatch" : "vin-ok"}`}>
-            <div className="muted">{pending?.method === "manual" ? "VIN entered manually" : "VIN scanned"}</div>
+            <div className="muted">{pending?.method === "manual" ? "VIN entered manually" : pending?.method === "obd" ? "VIN read from the OBD-II port by the scanner" : "VIN scanned"}</div>
             <strong style={{ fontSize: 18, letterSpacing: 1 }}>{decoded.vin}</strong>
             {decoded.decoded ? (
               <div style={{ marginTop: 6 }}>

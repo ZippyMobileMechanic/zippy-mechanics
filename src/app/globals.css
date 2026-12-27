@@ -1830,3 +1830,15 @@ hr,.map {
 .agreement-agree { flex-direction: row !important; align-items: center; gap: 10px !important; }
 .agreement-agree input { width: 22px; height: 22px; accent-color: #d4af37; }
 .agreement-template-note { margin-top: 22px; font-style: italic; }
+
+/* Zippy AI Scanner */
+.dtc-card { display: flex; flex-direction: column; gap: 2px; }
+.dtc-code { font-size: 1.2rem; letter-spacing: 0.06em; color: var(--zip-dark); }
+.dtc-causes { margin: 2px 0 4px; padding-left: 20px; }
+.dtc-sev { border: 1px solid var(--line); }
+.dtc-sev-low { color: #9be7c4; }
+.dtc-sev-moderate { color: #f5d76e; }
+.dtc-sev-high { color: #ffb36b; }
+.dtc-sev-critical { color: #ff8a8a; border-color: #ff8a8a; }
+.dtc-details summary { cursor: pointer; color: var(--zip-dark); font-weight: 700; margin: 4px 0; }
+.obd-panel { border-color: var(--zip); }

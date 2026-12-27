@@ -25,6 +25,7 @@ export default function LandingPage() {
             <Link className="btn primary" href="/signup">Sign up</Link>
           </div>
           <Link className="btn merch-link" href="/store">Merch Store</Link>
+          <Link className="btn ghost" href="/scanner">Scan my car</Link>
         </div>
       </header>
 

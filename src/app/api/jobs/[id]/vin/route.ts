@@ -45,7 +45,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     return Response.json({ error: "The VIN was already confirmed for this job." }, { status: 400 });
   }
   const body = (await request.json().catch(() => null)) as { vin?: string; method?: string } | null;
-  const method = body?.method === "manual" ? "manual" : "scan";
+  const method = body?.method === "manual" ? "manual" : body?.method === "obd" ? "obd" : "scan";
   const check = validateVin(String(body?.vin ?? ""));
   if (!check.valid) return Response.json({ error: check.error || "That is not a valid VIN." }, { status: 400 });
   // Decode again on the server so the saved details never come from the browser.
@@ -65,7 +65,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   await addEvent(
     id,
     "vin_scanned",
-    `VIN ${method === "manual" ? "entered manually (barcode unreadable or camera unavailable)" : "scanned"}: ${check.vin}${label ? " · " + label : ""}` +
+    `VIN ${method === "manual" ? "entered manually (barcode unreadable or camera unavailable)" : method === "obd" ? "read from the OBD-II port (Zippy AI Scanner)" : "scanned"}: ${check.vin}${label ? " · " + label : ""}` +
       (check.checkDigitOk ? "" : " · check digit warning") +
       (d.mismatch ? ` · VEHICLE MISMATCH: ${d.mismatchNote}` : ""),
     user.id,
