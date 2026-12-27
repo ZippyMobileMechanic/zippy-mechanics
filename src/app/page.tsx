@@ -18,9 +18,12 @@ export default function LandingPage() {
     <main className="shell wide">
       <header className="topbar">
         <Brand />
-        <div className="row">
-          <Link className="btn ghost" href="/login">Log in</Link>
-          <Link className="btn primary" href="/signup">Sign up</Link>
+        <div className="header-actions">
+          <div className="row">
+            <Link className="btn ghost" href="/login">Log in</Link>
+            <Link className="btn primary" href="/signup">Sign up</Link>
+          </div>
+          <Link className="btn merch-link" href="/store">Merch Store</Link>
         </div>
       </header>
 

@@ -11,6 +11,7 @@ import { api, money, when } from "@/lib/client";
 import { describeWindows } from "@/lib/sidejobs";
 import { OwnerStaff } from "@/components/OwnerStaff";
 import { SupportTickets } from "@/components/SupportTickets";
+import { AdminMerch } from "@/components/AdminMerch";
 
 type Mechanic = {
   user_id: string;
@@ -418,6 +419,8 @@ export default function AdminPage() {
       {can("stats") ? <OwnerStats /> : null}
 
       {can("support") ? <SupportTickets /> : null}
+
+      {can("finance") ? <AdminMerch /> : null}
 
       {can("mechanics") ? <>
       <section className="stack" style={{ marginTop: 18 }}>
