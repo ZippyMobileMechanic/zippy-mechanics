@@ -10,7 +10,7 @@ import { api, homeFor } from "@/lib/client";
 
 /** Only allow same-site customer paths such as /customer/book?service=engine_rebuild. */
 function safeNext(value: string | null): string | null {
-  if (!value || !value.startsWith("/customer") || value.startsWith("//") || value.includes("\\")) return null;
+  if (!value || !(value.startsWith("/customer") || value === "/scanner") || value.startsWith("//") || value.includes("\\")) return null;
   return value;
 }
 
@@ -39,7 +39,7 @@ export default function LoginPage() {
         body: JSON.stringify(staffMode ? { phone, password } : { email, password }),
       });
       const next = safeNext(new URLSearchParams(window.location.search).get("next"));
-      router.push(result.role === "customer" && next ? next : homeFor(result.role));
+      router.push(next === "/scanner" ? next : result.role === "customer" && next ? next : homeFor(result.role));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not log in.");
     } finally {

@@ -49,7 +49,7 @@ function SignupForm() {
       }
       if (role === "customer") {
         const next = params.get("next") ?? "";
-        if (next.startsWith("/customer") && !next.startsWith("//")) {
+        if ((next.startsWith("/customer") || next === "/scanner") && !next.startsWith("//")) {
           router.push(next);
           return;
         }

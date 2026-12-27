@@ -99,6 +99,9 @@ function stripeItemName(name: string): string {
 
 type PricedLine = CartLine & { name: string; unitPriceCents: number; syncVariantId: string; fulfillment: string };
 
+/** Products shown in the store but not for sale yet. */
+const NOT_FOR_SALE = new Set(["ai-scanner"]);
+
 async function priceCart(lines: CartLine[]): Promise<{ ok: true; lines: PricedLine[] } | { ok: false; error: string }> {
   const products = await listMerchProducts();
   const variants = await listMerchVariants();
@@ -106,6 +109,7 @@ async function priceCart(lines: CartLine[]): Promise<{ ok: true; lines: PricedLi
   for (const line of lines) {
     const product = products.find((p) => p.id === line.productId);
     if (!product || product.coming_soon) return { ok: false, error: "That item is not available." };
+    if (NOT_FOR_SALE.has(product.id)) return { ok: false, error: `${product.name} is coming soon and can't be ordered yet.` };
     const size = product.sizes.length > 0 ? line.size : "";
     if (product.sizes.length > 0 && !product.sizes.includes(size)) return { ok: false, error: `Choose a size for ${product.name}.` };
     const variant = variants.find((v) => v.product_id === product.id && v.size === size);

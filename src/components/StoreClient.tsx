@@ -89,7 +89,7 @@ export function StoreClient() {
     try {
       const saved = JSON.parse(localStorage.getItem(CART_KEY) ?? "[]") as CartItem[];
       if (Array.isArray(saved)) {
-        setCart(saved.filter((i) => i && typeof i.productId === "string" && Number.isInteger(i.quantity) && i.quantity > 0).map((i) => ({ productId: i.productId, size: typeof i.size === "string" ? i.size : "", quantity: Math.min(20, i.quantity) })));
+        setCart(saved.filter((i) => i && typeof i.productId === "string" && i.productId !== "ai-scanner" && Number.isInteger(i.quantity) && i.quantity > 0).map((i) => ({ productId: i.productId, size: typeof i.size === "string" ? i.size : "", quantity: Math.min(20, i.quantity) })));
       }
     } catch {
       // Ignore unreadable saved carts.
@@ -245,7 +245,12 @@ export function StoreClient() {
               )}
               <h3>{p.name}</h3>
               <p className="muted merch-desc">{p.description}</p>
-              {p.id === "ai-scanner" ? <p style={{ margin: "4px 0" }}><Link href="/scanner">Try Scan my car</Link> · Free shipping</p> : null}
+              {p.id === "ai-scanner" ? (
+                <>
+                  <p style={{ margin: "4px 0" }}><span className="pill gold-badge">Coming soon – in development</span></p>
+                  <p style={{ margin: "4px 0" }}><Link href="/scanner">Scan my car — free with sign up</Link></p>
+                </>
+              ) : null}
               <p className="merch-price">{money(p.priceCents)}</p>
               {p.warranty ? (
                 <div className="merch-warranty">
@@ -274,7 +279,11 @@ export function StoreClient() {
                 <p className="muted merch-onesize">One size</p>
               )}
               {sizePrompt[p.id] ? <p className="error merch-size-prompt" role="alert">Choose a size</p> : null}
-              <button type="button" className="btn primary block" onClick={() => add(p)}>{added[p.id] ? "Added to cart ✓" : "Add to cart"}</button>
+              {p.id === "ai-scanner" ? (
+                <button type="button" className="btn secondary block" disabled aria-disabled="true" data-coming-soon>Coming soon</button>
+              ) : (
+                <button type="button" className="btn primary block" onClick={() => add(p)}>{added[p.id] ? "Added to cart ✓" : "Add to cart"}</button>
+              )}
             </article>
           ))}
         </div>
