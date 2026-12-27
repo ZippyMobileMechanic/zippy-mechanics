@@ -46,7 +46,12 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       "select bool_or(passed) as passed from mechanic_test_attempts where mechanic_id = $1 and submitted_at is not null",
       [id],
     );
-    if (!passed[0]?.passed) {
+    const specialty = await sql<{ specialty: boolean }>(
+      "select (is_key_programming_tech or is_tow_partner) as specialty from mechanic_profiles where user_id = $1",
+      [id],
+    );
+    // Key programming techs and tow / transport partners do not take the ASE-style skills test.
+    if (!passed[0]?.passed && !specialty[0]?.specialty) {
       return Response.json({ error: "This applicant has not passed the ASE-style skills test (80% or higher) yet." }, { status: 400 });
     }
     const rows = await sql<{ background_check_status: string }>(

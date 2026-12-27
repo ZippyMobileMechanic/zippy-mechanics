@@ -39,6 +39,9 @@ type Job = {
   due_date: string | null;
   insurer_company_name: string;
   is_emergency: boolean;
+  is_key_programming?: boolean;
+  is_towing?: boolean;
+  key_contact_email?: string;
   roadside_type: string;
   contact_phone: string;
   roadside_parts_cents: number;
@@ -128,6 +131,14 @@ export default function MechanicJobPage() {
           <div>Owner contact: {job.owner_contact}</div>
           <div>VIN: {job.vin || "not provided"} · Due {job.due_date ? String(job.due_date).slice(0, 10) : ""}</div>
           <div>Damage: {job.damage_notes}</div>
+        </div>
+      ) : null}
+      {job.is_key_programming || job.is_towing ? (
+        <div className="notice">
+          <strong>{job.is_towing ? "Towing request" : "Key Programming request"} · Quote on request</strong>
+          <div>{job.mechanic_name ? "" : "Open to nearby technicians who offer this service. The first to accept gets it."}</div>
+          {job.contact_phone ? <div>Customer phone: <a href={"tel:" + job.contact_phone}>{job.contact_phone}</a></div> : null}
+          {job.key_contact_email ? <div>Customer email: {job.key_contact_email}</div> : null}
         </div>
       ) : null}
       {error ? <div className="error">{error}</div> : null}

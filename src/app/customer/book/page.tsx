@@ -251,7 +251,7 @@ export default function BookPage() {
               <div className="muted">{mechanic.skills.join(" · ")}</div>
               <div className="spread">
                 <span className="muted">Estimate</span>
-                <span className="price">{money(mechanic.quote.totalCents)}</span>
+                <span className="price">{service === "key_programming" || service === "towing" ? "Quote on request" : money(mechanic.quote.totalCents)}</span>
               </div>
             </button>
           ))}
@@ -273,6 +273,9 @@ export default function BookPage() {
               </select>
             </label>
           </div>
+          {service === "key_programming" || service === "towing" ? (
+            <div className="notice">Quote on request: the technician will confirm the price for this {service === "towing" ? "towing" : "key programming"} job.</div>
+          ) : null}
           <div className="card split">
             <div className="spread"><span>Labor</span><span>{money(picked.quote.laborCents)}</span></div>
             {picked.quote.laborCoveredCents && !reward ? (

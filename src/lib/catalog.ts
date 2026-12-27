@@ -14,6 +14,8 @@ export type ServiceId =
   | "exhaust"
   | "engine_rebuild"
   | "transmission_rebuild"
+  | "key_programming"
+  | "towing"
   | "other";
 
 export type Service = {
@@ -42,6 +44,9 @@ export const SERVICES: Service[] = [
   { id: "exhaust", label: "Exhaust/emissions systems", blurb: "Exhaust leaks, mufflers, catalytic converters, and emissions problems.", laborHours: 1, partsCents: 0 },
   { id: "engine_rebuild", label: "Engine rebuild", blurb: "Engine rebuild or major engine repair.", laborHours: 1, partsCents: 0 },
   { id: "transmission_rebuild", label: "Transmission rebuild", blurb: "Transmission rebuild or major transmission repair.", laborHours: 1, partsCents: 0 },
+  // Key Programming and Towing: quote on request.
+  { id: "key_programming", label: "Key Programming", blurb: "Car key and key fob programming, lost keys, spare keys, transponder and push-to-start keys. Quote on request.", laborHours: 1, partsCents: 0 },
+  { id: "towing", label: "Towing", blurb: "Tow or transport a vehicle with a tow truck or trailer. Quote on request.", laborHours: 1, partsCents: 0 },
   { id: "other", label: "Something else", blurb: "Describe it and a nearby mechanic will quote it.", laborHours: 1, partsCents: 0 },
 ];
 
@@ -173,6 +178,14 @@ export const OPEN_SERVICES: readonly string[] = [
   "engine_rebuild",
   "transmission_rebuild",
 ];
+
+export const SPECIALTY_SERVICES: readonly string[] = ["key_programming", "towing"];
+
+export function mechanicOffersService(skills: readonly string[], wanted: string): boolean {
+  if (SPECIALTY_SERVICES.includes(wanted)) return skills.includes(wanted);
+  if (skills.length > 0 && skills.every((skill) => SPECIALTY_SERVICES.includes(skill))) return false;
+  return wanted === "other" || OPEN_SERVICES.includes(wanted) || skills.includes(wanted) || skills.includes("other");
+}
 
 export function isServiceId(value: string): value is ServiceId {
   return Object.prototype.hasOwnProperty.call(SERVICE_BY_ID, value);

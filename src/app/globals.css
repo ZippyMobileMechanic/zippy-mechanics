@@ -1490,3 +1490,27 @@ hr,.map {
   border-radius: 18px;
   padding: 6px 14px;
 }
+
+/* Key Programming and Towing request boxes on the home page */
+.kp-boxes {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin: 4px 0 8px;
+}
+@media (min-width: 720px) {
+  .kp-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+}
+.kp-box { margin: 0; border-color: var(--zip, #d4af37); }
+.kp-box h3 {
+  margin: 0;
+  background: var(--gold-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.kp-form label { display: grid; gap: 4px; font-size: 14px; }
+.kp-form label.kp-check { display: flex; align-items: center; gap: 8px; }
+.kp-form .kp-check input { width: auto; }
+.kp-trap { position: absolute; left: -10000px; width: 1px; height: 1px; opacity: 0; }

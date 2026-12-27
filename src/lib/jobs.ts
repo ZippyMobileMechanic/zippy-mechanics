@@ -49,6 +49,8 @@ export type JobRow = {
   contact_phone: string;
   roadside_parts_cents: number;
   is_inspection: boolean;
+  is_key_programming?: boolean;
+  is_towing?: boolean;
   claim_number: string;
   vin: string;
   owner_contact: string;
@@ -106,7 +108,12 @@ export async function listJobsFor(user: SessionUser): Promise<JobRow[]> {
     const open = emergencyIds.length
       ? await sql<JobRow>(`${JOB_SELECT} where j.id = any($1::uuid[])`, [emergencyIds])
       : [];
-    return [...open, ...own].sort((a, b) => Number(b.is_emergency) - Number(a.is_emergency));
+    // Unclaimed Key Programming / Towing requests near this technician, if they offer that service.
+    const specialtyIds = await openSpecialtyFor(user.id);
+    const specialty = specialtyIds.length
+      ? await sql<JobRow>(`${JOB_SELECT} where j.id = any($1::uuid[])`, [specialtyIds])
+      : [];
+    return [...open, ...specialty, ...own].sort((a, b) => Number(b.is_emergency) - Number(a.is_emergency));
   }
   return sql<JobRow>(`${JOB_SELECT} where j.customer_id = $1 order by j.created_at desc`, [user.id]);
 }
@@ -126,7 +133,9 @@ export function canSeeJob(user: SessionUser, job: JobRow): boolean {
 /** Mechanics can also open an unclaimed emergency roadside job they are eligible for. */
 export async function mechanicCanSeeJob(user: SessionUser, job: JobRow): Promise<boolean> {
   if (canSeeJob(user, job)) return true;
-  if (user.role !== "mechanic" || !(job.is_emergency || job.is_inspection) || job.mechanic_id) return false;
+  if (user.role !== "mechanic" || job.mechanic_id) return false;
+  if (job.is_key_programming || job.is_towing) return (await openSpecialtyFor(user.id)).includes(job.id);
+  if (!(job.is_emergency || job.is_inspection)) return false;
   return (await openEmergenciesFor(user.id)).includes(job.id);
 }
 
@@ -145,4 +154,26 @@ export async function jobEvents(jobId: string) {
     "select id, status, note, created_at from job_events where job_id = $1 order by created_at asc",
     [jobId],
   );
+}
+
+/** Unclaimed Key Programming or Towing requests this approved technician can take (offers the service and covers the location). */
+export async function openSpecialtyFor(mechanicId: string): Promise<string[]> {
+  const profile = await sql<{ lat: number; lng: number; service_radius_miles: number; skills: string[]; status: string }>(
+    "select lat, lng, service_radius_miles, skills, status from mechanic_profiles where user_id = $1",
+    [mechanicId],
+  );
+  const me = profile[0];
+  if (!me || me.status !== "approved") return [];
+  const skills = Array.isArray(me.skills) ? me.skills : [];
+  const rows = await sql<{ id: string; lat: number; lng: number; service_type: string }>(
+    "select j.id, j.lat, j.lng, j.service_type from jobs j " +
+      "where (j.is_key_programming or j.is_towing) and j.mechanic_id is null and j.status = 'requested' " +
+      "and not exists (select 1 from job_events e where e.job_id = j.id and e.status = 'passed' and e.actor_id = $1)",
+    [mechanicId],
+  );
+  const { milesBetween } = await import("./geo");
+  return rows
+    .filter((row) => skills.includes(row.service_type))
+    .filter((row) => milesBetween(Number(row.lat), Number(row.lng), Number(me.lat), Number(me.lng)) <= Number(me.service_radius_miles))
+    .map((row) => row.id);
 }

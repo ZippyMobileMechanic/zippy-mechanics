@@ -77,13 +77,22 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   }
 
   // Unclaimed emergency roadside job: first nearby mechanic to accept gets it; a decline only hides it for that mechanic.
-  if ((job.is_emergency || job.is_inspection) && !job.mechanic_id && job.status === "requested") {
+  const specialtyOpen = Boolean(job.is_key_programming || job.is_towing);
+  if ((job.is_emergency || job.is_inspection || specialtyOpen) && !job.mechanic_id && job.status === "requested") {
     if (action === "declined") {
       await addEvent(id, "passed", job.is_inspection ? "A nearby mechanic passed on this inspection request." : "A nearby mechanic passed on this emergency request.", user.id);
       return Response.json({ ok: true });
     }
     if (action !== "accepted") return Response.json({ error: "Accept the request first." }, { status: 400 });
-    if (!isAuthorized(job.payment_status)) return Response.json({ error: "This visit is still waiting for payment." }, { status: 400 });
+    // Key Programming and Towing are quote-on-request: technicians can accept before a price is set.
+    if (!specialtyOpen && !isAuthorized(job.payment_status)) return Response.json({ error: "This visit is still waiting for payment." }, { status: 400 });
+    if (specialtyOpen) {
+      const offer = await sql<{ skills: string[]; status: string }>("select skills, status from mechanic_profiles where user_id = $1", [user.id]);
+      const skills = Array.isArray(offer[0]?.skills) ? offer[0]!.skills : [];
+      if (offer[0]?.status !== "approved" || !skills.includes(job.service_type)) {
+        return Response.json({ error: "Only approved technicians who offer this service can accept it." }, { status: 403 });
+      }
+    }
     const tech = await sql<{ is_dealership_tech: boolean; availability: Availability }>(
       "select is_dealership_tech, availability from mechanic_profiles where user_id = $1",
       [user.id],
@@ -97,7 +106,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     );
     if (claimed[0]) await applyJobSplit(id, user.id);
     if (!claimed[0]) return Response.json({ error: "Another mechanic already accepted this request." }, { status: 409 });
-    await addEvent(id, "accepted", job.is_inspection ? "Mechanic accepted the claim photo inspection." : "Mechanic accepted the emergency roadside request.", user.id);
+    await addEvent(id, "accepted", job.is_key_programming ? "Technician accepted the Key Programming request." : job.is_towing ? "Technician accepted the Towing request." : job.is_inspection ? "Mechanic accepted the claim photo inspection." : "Mechanic accepted the emergency roadside request.", user.id);
     await notifyUser(job.customer_id, "Zippy Mechanics", job.is_inspection ? "A mechanic accepted your claim photo inspection." : "A mechanic accepted your emergency roadside request.", requesterJobPath(job.requester_kind, id));
     return Response.json({ ok: true });
   }

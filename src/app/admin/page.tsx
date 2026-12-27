@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
+import { PartnerApplications } from "@/components/PartnerApplications";
 import { Brand } from "@/components/Brand";
 import { OwnerStats } from "@/components/OwnerStats";
 import { STATUS_LABEL } from "@/lib/catalog";
@@ -136,6 +137,14 @@ type Insurer = {
 };
 
 type Job = {
+  is_key_programming?: boolean;
+  is_towing?: boolean;
+  key_need?: string;
+  key_contact_email?: string;
+  key_vin?: string;
+  tow_dropoff?: string;
+  tow_runs?: string;
+  problem?: string;
   scanned_vin?: string;
   scanned_vin_year?: string;
   scanned_vin_make?: string;
@@ -448,6 +457,8 @@ export default function AdminPage() {
       </section>
       </> : null}
 
+      {can("mechanics") ? <PartnerApplications /> : null}
+
       {can("mechanics") ? <>
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Mechanics</h2>
@@ -731,6 +742,8 @@ export default function AdminPage() {
             <div className="muted">
               {job.is_emergency ? <span className="pill emergency">Emergency roadside </span> : null}
               {job.is_inspection ? <span className="pill ink">Insurance inspection </span> : null}
+              {job.is_key_programming ? <span className="pill">Key Programming · Quote on request </span> : null}
+              {job.is_towing ? <span className="pill">Towing · Quote on request </span> : null}
               {job.requester_kind === "dealership" ? `Dealership · Stock ${job.stock_number} · ` : ""}
               {job.requester_kind === "fleet" ? `Fleet${job.stock_number ? ` · Unit ${job.stock_number}` : ""} · ` : ""}
               {job.is_inspection ? `Claim ${job.claim_number} · ` : ""}
@@ -755,6 +768,13 @@ export default function AdminPage() {
                   {job.vin_check_digit_ok === false ? " · check digit warning" : ""}
                 </div>
                 {job.vin_mismatch ? <div className="vin-mismatch-text"><strong>⚠ Vehicle mismatch:</strong> {job.vin_mismatch_note}</div> : null}
+              </div>
+            ) : null}
+            {job.is_key_programming || job.is_towing ? (
+              <div className="muted" data-specialty-details>
+                {job.problem}
+                {job.key_contact_email ? " · Email " + job.key_contact_email : ""}
+                {job.key_vin ? " · VIN " + job.key_vin : ""}
               </div>
             ) : null}
             <div className="muted">Payment: {job.payment_status.replaceAll("_", " ")}</div>

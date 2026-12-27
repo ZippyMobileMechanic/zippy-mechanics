@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { api } from "@/lib/client";
+import { KeyProgrammingBoxes, TowingBoxes } from "@/components/SpecialtyBoxes";
 
 /**
  * Home page "Common services" tiles, in the order the owner asked for.
@@ -55,6 +56,8 @@ const TILES: Tile[] = [
   { label: "Exhaust/Emissions Systems", href: book("exhaust"), icon: "exhaust" },
   { label: "Engine Rebuild", href: book("engine_rebuild"), icon: "rebuild" },
   { label: "Transmission Rebuild", href: book("transmission_rebuild"), icon: "transmission" },
+  { label: "Key Programming", href: book("key_programming"), icon: "key", note: "Quote on request" },
+  { label: "Towing", href: book("towing"), icon: "tow", note: "Quote on request" },
 ];
 
 const ICONS = {
@@ -156,6 +159,22 @@ const ICONS = {
       <path d="M18 3c-1 1.5 1 2 0 3.5M21 3c-1 1.5 1 2 0 3.5" />
     </>
   ),
+  key: (
+    <>
+      <circle cx="8" cy="14" r="4" />
+      <path d="m11 11 9-9" />
+      <path d="m16 6 3 3" />
+      <path d="m14 8 2 2" />
+    </>
+  ),
+  tow: (
+    <>
+      <path d="M2 16V9h9l3 4h6v3" />
+      <path d="M11 9V5h4l3 4" />
+      <circle cx="6" cy="17.5" r="1.8" />
+      <circle cx="17" cy="17.5" r="1.8" />
+    </>
+  ),
   rebuild: (
     <>
       <path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2-2z" />
@@ -192,7 +211,8 @@ export function CommonServices() {
         let href = tile.href;
         if (tile.loggedIn && role === tile.loggedIn.role) href = tile.loggedIn.href;
         return (
-          <Link className="service-tile" href={href} key={tile.label} data-service={tile.label}>
+          <Fragment key={tile.label}>
+          <Link className="service-tile" href={href} data-service={tile.label}>
             <Icon name={tile.icon} />
             <span className="service-label">
               {tile.label.split("/").map((part, index, parts) => (
@@ -205,6 +225,9 @@ export function CommonServices() {
             </span>
             {tile.note ? <span className="service-note">{tile.note}</span> : null}
           </Link>
+          {tile.label === "Key Programming" ? <KeyProgrammingBoxes /> : null}
+          {tile.label === "Towing" ? <TowingBoxes /> : null}
+          </Fragment>
         );
       })}
     </div>

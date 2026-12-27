@@ -101,7 +101,7 @@ export async function openEmergenciesFor(mechanicId: string): Promise<string[]> 
   return rows
     .filter((row) => milesBetween(Number(row.lat), Number(row.lng), Number(me.lat), Number(me.lng)) <= me.service_radius_miles)
     .filter((row) => {
-      if (row.is_inspection) return true;
+      if (row.is_inspection) return !(skills.length > 0 && skills.every((skill) => skill === "key_programming" || skill === "towing"));
       const type = roadsideType(row.roadside_type);
       return !type?.skill || skills.includes(type.skill) || skills.includes("other");
     })
