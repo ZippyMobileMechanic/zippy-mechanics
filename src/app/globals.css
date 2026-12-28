@@ -1943,8 +1943,8 @@ hr,.map {
   padding: 13px 26px;
   text-decoration: none;
 }
-.cc-google-star { font-size: 20px; line-height: 1; text-shadow: 0 0 6px #ffffff80; }
-.cc-google-note { margin: 0; font-size: 14px; }
+.cc-google-star { font-size: 18px; line-height: 1; letter-spacing: 2px; white-space: nowrap; text-shadow: 0 0 6px #ffffff80; }
+.cc-google-note { margin: 0; font-size: 15px; font-weight: 700; color: #f5c542; letter-spacing: 0.5px; }
 @media (max-width: 480px) {
   .cc-google-btn { width: 100%; }
 }

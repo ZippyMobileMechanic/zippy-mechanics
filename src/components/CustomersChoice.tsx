@@ -73,10 +73,10 @@ export function CustomersChoice() {
           target="_blank"
           rel="noopener noreferrer"
         >
-          <span className="cc-google-star" aria-hidden="true">★</span>
+          <span className="cc-google-star" aria-label="5 stars">★★★★★</span>
           Review us on Google
         </a>
-        <p className="muted cc-google-note">Had Zippy come to you? Tell others how it went.</p>
+        <p className="muted cc-google-note">We strive for 5</p>
       </div>
     </section>
   );
