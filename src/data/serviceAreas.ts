@@ -5,8 +5,6 @@ import { COUNTIES } from "./counties";
 export const SITE_URL = "https://www.zippymobilemechanic.com";
 export const BRAND_NAME = "Zippy Mobile Mechanic";
 export const SITE_TITLE = "Zippy Mechanics™";
-export const BUSINESS_PHONE = "708-446-7041";
-export const BUSINESS_PHONE_E164 = "+1-708-446-7041";
 export const BUSINESS_EMAIL = "zippymechanicsupport@gmail.com";
 export const BASE_CITY = "Bartlett";
 export const BASE_STATE = "IL";

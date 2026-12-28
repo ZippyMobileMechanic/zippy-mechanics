@@ -1,4 +1,4 @@
-import { BUSINESS_EMAIL, BUSINESS_PHONE_E164, SITE_URL } from "@/data/serviceAreas";
+import { BUSINESS_EMAIL, SITE_URL } from "@/data/serviceAreas";
 
 export const BUSINESS_ID = SITE_URL + "/#business";
 
@@ -50,7 +50,6 @@ export function businessJsonLd(input: { pageUrl: string; areaServed: unknown }) 
     name: "Zippy Mobile Mechanic",
     alternateName: "Zippy Mechanics™",
     url: SITE_URL,
-    telephone: BUSINESS_PHONE_E164,
     email: BUSINESS_EMAIL,
     image: SITE_URL + "/icon-512.png",
     address: {

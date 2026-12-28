@@ -1,8 +1,6 @@
 import Link from "next/link";
 import {
   BUSINESS_EMAIL,
-  BUSINESS_PHONE,
-  BUSINESS_PHONE_E164,
   COUNTIES,
   TOWNS,
 } from "@/data/serviceAreas";
@@ -33,7 +31,7 @@ export function AreaFooter() {
   return (
     <footer className="area-footer">
       <p className="footer-note">
-        Zippy Mobile Mechanic · Based in Bartlett, Illinois 60103 · <a href={"tel:" + BUSINESS_PHONE_E164}>{BUSINESS_PHONE}</a>
+        Zippy Mobile Mechanic · Based in Bartlett, Illinois 60103
       </p>
       <p className="footer-note">
         Zippy Support for mechanics &amp; customers: <a href={"mailto:" + BUSINESS_EMAIL}>{BUSINESS_EMAIL}</a>

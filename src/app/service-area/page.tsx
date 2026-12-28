@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BUSINESS_PHONE, BUSINESS_PHONE_E164, COUNTIES, SITE_URL, TOWNS } from "@/data/serviceAreas";
+import { BUSINESS_EMAIL, COUNTIES, SITE_URL, TOWNS } from "@/data/serviceAreas";
 import { AreaFooter, AreaTopbar, AreasWeServe, JsonLd } from "@/components/ServiceAreaParts";
 import { breadcrumbJsonLd, businessJsonLd } from "@/lib/service-area-seo";
 
@@ -58,7 +58,7 @@ export default function ServiceAreaIndexPage() {
       <section className="area-section card stack area-contact-card">
         <h2>Questions about your area?</h2>
         <p className="muted">
-          Call <a href={"tel:" + BUSINESS_PHONE_E164}>{BUSINESS_PHONE}</a> or <Link href="/support">open a support ticket</Link>. Zippy Mobile Mechanic is based in Bartlett, Illinois 60103.
+          Email <a href={"mailto:" + BUSINESS_EMAIL}>{BUSINESS_EMAIL}</a> or <Link href="/support">open a support ticket</Link>. Zippy Mobile Mechanic is based in Bartlett, Illinois 60103.
         </p>
       </section>
 

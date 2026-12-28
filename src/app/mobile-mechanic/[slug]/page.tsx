@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  BUSINESS_PHONE,
-  BUSINESS_PHONE_E164,
+  BUSINESS_EMAIL,
   SITE_URL,
   TOWNS,
   getCountiesForTown,
@@ -154,7 +153,7 @@ export default async function TownPage({ params }: { params: Promise<{ slug: str
       <section className="area-section card stack area-contact-card">
         <h2>Need a mechanic in {town.name}?</h2>
         <p className="muted">
-          Call <a href={"tel:" + BUSINESS_PHONE_E164}>{BUSINESS_PHONE}</a> or book online. Zippy Mobile Mechanic is based in Bartlett, Illinois 60103.
+          Email <a href={"mailto:" + BUSINESS_EMAIL}>{BUSINESS_EMAIL}</a> or book online. Zippy Mobile Mechanic is based in Bartlett, Illinois 60103.
         </p>
         <div className="area-cta-row">
           <Link className="btn primary" href="/signup?role=customer">Book a mechanic</Link>

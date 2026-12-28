@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  BUSINESS_PHONE,
-  BUSINESS_PHONE_E164,
+  BUSINESS_EMAIL,
   COUNTIES,
   SITE_URL,
   TOWN_BY_NAME,
@@ -160,7 +159,7 @@ export default async function CountyPage({ params }: { params: Promise<{ slug: s
       <section className="area-section card stack area-contact-card">
         <h2>Customers in {county.name}</h2>
         <p className="muted">
-          Call <a href={"tel:" + BUSINESS_PHONE_E164}>{BUSINESS_PHONE}</a>, book online, or join for free so your account is ready when you need a mechanic.
+          Email <a href={"mailto:" + BUSINESS_EMAIL}>{BUSINESS_EMAIL}</a>, book online, or join for free so your account is ready when you need a mechanic.
         </p>
         <div className="area-cta-row">
           <Link className="btn primary" href="/signup?role=customer&intent=future">Join for free</Link>
