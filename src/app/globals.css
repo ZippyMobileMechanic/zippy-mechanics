@@ -1928,3 +1928,23 @@ hr,.map {
   .zchat-lifted .zchat-panel { max-height: calc(100dvh - 186px - env(safe-area-inset-bottom, 0px)); }
   .zchat-fab-label { font-size: 14px; }
 }
+
+/* "Review us on Google" button under Zippy Reviews */
+.cc-google {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  text-align: center;
+}
+.cc-google-btn {
+  max-width: 100%;
+  padding: 13px 26px;
+  text-decoration: none;
+}
+.cc-google-star { font-size: 20px; line-height: 1; text-shadow: 0 0 6px #ffffff80; }
+.cc-google-note { margin: 0; font-size: 14px; }
+@media (max-width: 480px) {
+  .cc-google-btn { width: 100%; }
+}

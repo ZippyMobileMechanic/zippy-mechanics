@@ -66,6 +66,18 @@ export function CustomersChoice() {
           {reviews.map((review) => <Card key={"dup-" + review.name} review={review} hidden />)}
         </div>
       </div>
+      <div className="cc-google">
+        <a
+          className="btn primary cc-google-btn"
+          href="https://g.page/r/CWg4WKZPFFfpEBM/review"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span className="cc-google-star" aria-hidden="true">★</span>
+          Review us on Google
+        </a>
+        <p className="muted cc-google-note">Had Zippy come to you? Tell others how it went.</p>
+      </div>
     </section>
   );
 }
