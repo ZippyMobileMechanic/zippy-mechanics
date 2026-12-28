@@ -182,7 +182,17 @@ export async function chatWithZippy(history: ChatMessage[]): Promise<ChatResult>
     if (hit && Date.now() - hit.at < CACHE_TTL_MS) return { source: "ai", reply: hit.value };
   }
   try {
-    const reply = sanitizeReply(await callAi(history));
+    let raw: string;
+    const started = Date.now();
+    try {
+      raw = await callAi(history);
+    } catch (first) {
+      // One quick retry for a transient upstream error (not after a timeout).
+      if (Date.now() - started > 4000 || (first instanceof Error && first.name === "AbortError")) throw first;
+      await new Promise((r) => setTimeout(r, 400));
+      raw = await callAi(history);
+    }
+    const reply = sanitizeReply(raw);
     if (!reply) throw new Error("Empty reply");
     if (cacheKey) {
       if (cache.size >= CACHE_MAX) {
