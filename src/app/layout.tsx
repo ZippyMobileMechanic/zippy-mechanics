@@ -26,6 +26,9 @@ export const metadata: Metadata = {
     siteName: "Zippy Mechanics™",
   },
   description: "Mobile mechanics who come to you anywhere in Illinois.",
+  verification: {
+    google: "SSt7F2CPs_c2IiYtJ8bf4neNmPSZpWO02mWbq4jaK9E",
+  },
   other: {
     "impact-site-verification": "272be853-4748-4517-9d19-4c73ab2cf3aa",
   },
