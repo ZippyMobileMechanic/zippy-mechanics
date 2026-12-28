@@ -1842,3 +1842,41 @@ hr,.map {
 .dtc-sev-critical { color: #ff8a8a; border-color: #ff8a8a; }
 .dtc-details summary { cursor: pointer; color: var(--zip-dark); font-weight: 700; margin: 4px 0; }
 .obd-panel { border-color: var(--zip); }
+
+/* Local service-area pages (town pages, county hubs, /service-area) and the home page "Areas we serve" block. */
+.area-breadcrumb { margin: 0 0 10px; font-size: 14px; color: #c9b98a; }
+.area-breadcrumb a { color: #f5d76e; text-decoration: underline; }
+.area-hero h1 { font-size: clamp(28px, 6vw, 40px); line-height: 1.1; color: #0000; background-image: linear-gradient(110deg,#0000 35%,#ffffffbf 50%,#0000 65%),linear-gradient(135deg,#f5d76e,#d4af37 45%,#f8e7a1 60%,#b8860b); background-position: 130% 0,0 0; background-size: 250% 100%,100% 100%; -webkit-background-clip: text; background-clip: text; animation: 6s ease-in-out infinite gold-shimmer; }
+.area-hero .lead { margin-top: 8px; }
+.area-cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.area-cta-row .btn { flex: 1 1 200px; text-align: center; }
+.area-section { margin-top: 22px; }
+.area-section h2 { color: #f5d76e; }
+.area-list { margin: 6px 0 0; padding-left: 20px; }
+.area-list li { margin: 4px 0; line-height: 1.45; }
+.area-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; padding: 0; list-style: none; }
+.area-chips li a, .area-chips li span { display: inline-block; padding: 7px 12px; border: 1px solid #d4af3788; border-radius: 999px; color: #f5d76e; font-weight: 700; font-size: 14px; background: #0f0d06; }
+.area-chips li a:hover, .area-chips li a:focus-visible { border-color: #f5d76e; box-shadow: 0 0 10px #d4af3744; }
+.area-service-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 8px; }
+@media (min-width: 640px) { .area-service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.area-service-grid .card h3 { margin: 4px 0; color: #f5d76e; font-size: 18px; }
+.area-service-grid .card p { margin: 0; }
+.area-faq { border-top: 1px solid #d4af3755; padding: 10px 0; }
+.area-faq summary { cursor: pointer; font-weight: 700; color: #f5d76e; }
+.area-faq p { margin: 8px 0 0; }
+.area-contact-card a { color: #f5d76e; font-weight: 700; }
+.area-footer { margin-top: 26px; padding-top: 12px; border-top: 1px solid #3a3a3a; text-align: center; }
+.area-footer a { color: #f5d76e; }
+.areas-section { margin-top: 22px; padding: 16px 14px; border: 1px solid #d4af3766; border-radius: 16px; background: #0f0d06; }
+.areas-title { margin: 0 0 6px; color: #f5d76e; text-align: center; }
+.areas-lead { margin: 0 auto 10px; max-width: 560px; text-align: center; color: #cfcfcf; font-size: 14px; }
+.areas-subtitle { margin: 12px 0 6px; font-size: 15px; letter-spacing: 0.5px; color: #d4af37; }
+.areas-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 640px) { .areas-links { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .areas-links { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.areas-links a { color: #f5d76e; font-size: 14px; font-weight: 600; }
+.areas-links a:hover, .areas-links a:focus-visible { text-decoration: underline; }
+.areas-more { margin: 14px 0 0; text-align: center; }
+.areas-more a { color: #f5d76e; font-weight: 700; }
+.area-county-group { margin-top: 16px; }
+.area-county-group h3 { color: #f5d76e; margin-bottom: 4px; }
