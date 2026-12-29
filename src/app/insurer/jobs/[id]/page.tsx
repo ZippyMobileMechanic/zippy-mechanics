@@ -106,6 +106,8 @@ export default function InsurerJobPage() {
         <div className="spread"><span>Report submitted</span><span>{job.inspection_submitted_at ? when(job.inspection_submitted_at) : "Not yet"}</span></div>
         <div className="split">
           <div className="spread"><span>Inspection fee</span><strong>{money(job.quote_total_cents)}</strong></div>
+          <div className="spread"><span>Mechanic payout</span><span>{money(job.mechanic_payout_cents)}</span></div>
+          <div className="spread"><span>Zippy platform fee</span><span>{money(job.platform_fee_cents)}</span></div>
           {(job.payment_status === "zelle_pending" || job.payment_status === "cashapp_pending") ? <div className="notice" data-payment-pending>Payment pending owner confirmation. Zippy will confirm receipt of your payment.</div> : null}
           <div className="muted">Payment: {paymentText(job.payment_status, job.payment_provider, job.payment_reference, true)}</div>
         </div>
@@ -129,7 +131,7 @@ export default function InsurerJobPage() {
         {events.map((event) => (
           <div className="card" key={event.id}>
             <div className="muted">{when(event.created_at)}</div>
-            <div>{event.note === "Job completed. Payment captured and the mechanic payout recorded." ? "Job completed. Payment captured." : event.note}</div>
+            <div>{event.note}</div>
           </div>
         ))}
       </section>

@@ -80,6 +80,7 @@ export function ZippyRewards() {
           </div>
         );
       })}
+      <p className="muted" style={{ margin: 0, fontSize: 13 }}>{data.mechanicNote}</p>
       <button type="button" className="btn ghost" onClick={() => setShowHistory((v) => !v)} id="rewards-history-toggle">
         {showHistory ? "Hide points history" : `Points history (${data.history.length})`}
       </button>
