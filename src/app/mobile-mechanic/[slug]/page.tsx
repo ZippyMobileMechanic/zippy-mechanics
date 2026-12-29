@@ -1,3 +1,4 @@
+import { WarrantyNote } from "@/components/Warranty";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -102,6 +103,7 @@ export default async function TownPage({ params }: { params: Promise<{ slug: str
             </div>
           ))}
         </div>
+        <WarrantyNote />
       </section>
 
       <section className="area-section">

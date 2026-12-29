@@ -1,5 +1,7 @@
 "use client";
 
+import { WarrantyNote } from "@/components/Warranty";
+
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -179,6 +181,7 @@ export default function CustomerJobPage() {
           <div className="muted">Payment: {paymentText(job.payment_status, job.payment_provider, job.payment_reference, true)}</div>
         </div>
       </div>
+      {!["cancelled", "declined"].includes(job.status) ? <WarrantyNote /> : null}
       <DiagnosisSummary summary={service} audience="customer" />
       {id ? <PartsQuote jobId={id} /> : null}
       {job.status === "requested" ? (

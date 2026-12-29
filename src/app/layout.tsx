@@ -1,3 +1,4 @@
+import { WarrantyBanner } from "@/components/Warranty";
 import type { Metadata, Viewport } from "next";
 import { Nunito, Outfit } from "next/font/google";
 import { NativeBridge } from "@/components/NativeBridge";
@@ -64,6 +65,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <VisitTracker />
         <ZippyChatWidget />
         <ZippyInstall />
+        <WarrantyBanner />
         {children}
       </body>
     </html>

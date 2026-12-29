@@ -23,6 +23,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
         <p className="footer-note">
           Zippy Support for mechanics &amp; customers: <a href={"mailto:" + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>
         </p>
+        <p className="footer-note"><Link href="/warranty">Parts Warranty</Link></p>
         <p className="footer-note"><GetAppLink /></p>
       </div>
     </main>

@@ -1,5 +1,7 @@
 "use client";
 
+import { WarrantyNote } from "@/components/Warranty";
+
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { AppNav } from "@/components/AppNav";
@@ -195,6 +197,8 @@ export default function BookPage() {
       ) : null}
       {error ? <div className="error">{error}</div> : null}
 
+      {step !== 3 || !picked ? <WarrantyNote /> : null}
+
       {step === 1 ? (
         <form className="card stack" onSubmit={(event) => { event.preventDefault(); void findMechanics(); }}>
           <TownPicker label="Where is the car?" value={town} onChange={setTown} />
@@ -281,6 +285,7 @@ export default function BookPage() {
             <div className="spread"><span>Zippy platform fee ({picked.quote.platformFeePercent ?? 25}%)</span><span>{money(picked.quote.platformFeeCents)}</span></div>
             <div className="notice">{rewardInfo ? "No payment is needed. The points are deducted when you book, and the mechanic is notified right away." : "Next you pay Zippy directly: scan to pay or Cash App $ZippyMechanics. The mechanic sees the request after payment is confirmed."}</div>
           </div>
+          <WarrantyNote />
           <button className="btn primary block" disabled={busy || !slot} onClick={() => void book()}>
             {busy ? "Booking…" : rewardInfo ? `Redeem ${rewardInfo.points.toLocaleString("en-US")} points and book` : "Continue to payment"}
           </button>

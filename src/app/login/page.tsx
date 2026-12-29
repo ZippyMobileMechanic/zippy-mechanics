@@ -71,7 +71,7 @@ export default function LoginPage() {
         </button>
       </p>
       <p className="footer-note">New here? <Link href={signupHref}><strong>Create an account</strong></Link></p>
-      <p className="footer-note"><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link> · <GetAppLink /></p>
+      <p className="footer-note"><Link href="/privacy">Privacy</Link> · <Link href="/warranty">Parts Warranty</Link> · <Link href="/terms">Terms</Link> · <GetAppLink /></p>
 
       <CustomersChoice />
     </main>

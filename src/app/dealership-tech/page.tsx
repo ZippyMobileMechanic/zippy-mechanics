@@ -155,7 +155,7 @@ export default function DealershipTechPage() {
         {error ? <div className="error">{error}</div> : null}
         <button className="btn primary block" disabled={busy || !agree}>{busy ? "Sending…" : "Send application"}</button>
       </form>
-      <p className="footer-note"><Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link></p>
+      <p className="footer-note"><Link href="/warranty">Parts Warranty</Link> · <Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link></p>
     </main>
   );
 }

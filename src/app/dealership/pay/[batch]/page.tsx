@@ -1,5 +1,7 @@
 "use client";
 
+import { WarrantyNote } from "@/components/Warranty";
+
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
@@ -104,6 +106,7 @@ export default function DealershipPayPage() {
       </div>
 
       <div className="notice" style={{ marginTop: 12 }} data-pay-zippy>Pay Zippy directly. Your mechanic or technician never collects payment.</div>
+      <WarrantyNote />
       {data.pendingCount ? (
         <div className="notice" style={{ marginTop: 12 }}>Payment pending owner confirmation. Zippy will confirm receipt of your payment.</div>
       ) : null}

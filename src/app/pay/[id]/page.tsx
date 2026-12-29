@@ -1,5 +1,7 @@
 "use client";
 
+import { WarrantyNote } from "@/components/Warranty";
+
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
@@ -131,6 +133,7 @@ export default function PayPage() {
       <div className="notice" style={{ marginTop: 12 }} data-pay-zippy>
         Pay Zippy directly. Your mechanic or technician never collects payment.
       </div>
+      {!job.is_inspection && !job.is_towing && !(job.is_emergency && job.roadside_type === "gas") ? <WarrantyNote /> : null}
       {cancelled ? <div className="notice" style={{ marginTop: 12 }}>Card checkout was cancelled. You can scan to pay or use Cash App.</div> : null}
 
       <div className="chips" style={{ marginTop: 14 }}>

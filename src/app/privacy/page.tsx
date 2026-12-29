@@ -16,7 +16,7 @@ export default function PrivacyPage() {
         <p>You can delete your account in the app from Account, or on the web at /delete-account. Deletion removes your login, profile, and the jobs you requested. Records needed to finish an open visit with another person may keep a job reference without your login.</p>
         <p>Questions: zippymobilemechanicowner@gmail.com.</p>
       </div>
-      <p className="footer-note"><Link href="/delete-account">Delete account</Link> · <Link href="/terms">Terms of use</Link> · <Link href="/">Home</Link></p>
+      <p className="footer-note"><Link href="/delete-account">Delete account</Link> · <Link href="/warranty">Parts Warranty</Link> · <Link href="/terms">Terms of use</Link> · <Link href="/">Home</Link></p>
     </main>
   );
 }

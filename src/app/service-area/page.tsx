@@ -1,3 +1,4 @@
+import { WarrantyNote } from "@/components/Warranty";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BUSINESS_EMAIL, COUNTIES, SITE_URL, TOWNS } from "@/data/serviceAreas";
@@ -52,6 +53,8 @@ export default function ServiceAreaIndexPage() {
           <Link className="btn ghost" href="/signup?role=mechanic">Become a Zippy mechanic</Link>
         </div>
       </section>
+
+      <WarrantyNote />
 
       <AreasWeServe compact />
 

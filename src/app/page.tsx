@@ -1,3 +1,4 @@
+import { WarrantyNote } from "@/components/Warranty";
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
 import { PayPerRepair } from "@/components/PayPerRepair";
@@ -109,6 +110,7 @@ export default function LandingPage() {
       <section className="stack" style={{ marginTop: 22 }}>
         <h2>Common services</h2>
         <CommonServices />
+        <WarrantyNote />
       </section>
 
       <IllinoisMap />
@@ -116,7 +118,7 @@ export default function LandingPage() {
       <p className="footer-note">Zippy Mechanics<sup className="tm">™</sup> · Mobile repair across Illinois</p>
       <p className="footer-note">Mechanics on Zippy are independent contractors, not employees.</p>
       <p className="footer-note">Pay Zippy directly: scan to pay or Cash App $ZippyMechanics. Mechanics never collect payment.</p>
-      <p className="footer-note"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
+      <p className="footer-note"><a href="/warranty">Parts Warranty</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
       <ContactFooter />
       <AreasWeServe />
       <SponsorsSection />

@@ -19,7 +19,7 @@ export default function TermsPage() {
         <p>You can delete your account from Account. Deleting an account ends your login. Open jobs may still need to be cancelled or finished with the other party.</p>
         <p>These terms are a draft for Illinois operations and are not a substitute for legal advice.</p>
       </div>
-      <p className="footer-note"><Link href="/privacy">Privacy policy</Link> · <Link href="/">Home</Link></p>
+      <p className="footer-note"><Link href="/warranty">Parts Warranty</Link> · <Link href="/privacy">Privacy policy</Link> · <Link href="/">Home</Link></p>
     </main>
   );
 }

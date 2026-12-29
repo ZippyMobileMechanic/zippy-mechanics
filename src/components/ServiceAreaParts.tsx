@@ -39,7 +39,7 @@ export function AreaFooter() {
       </p>
       <p className="footer-note">Mechanics on Zippy are independent contractors, not employees. Customers pay Zippy directly; mechanics never collect payment.</p>
       <p className="footer-note">
-        <Link href="/service-area">Areas we serve</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link> · <Link href="/support">Support</Link> · <GetAppLink />
+        <Link href="/service-area">Areas we serve</Link> · <Link href="/warranty">Parts Warranty</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link> · <Link href="/support">Support</Link> · <GetAppLink />
       </p>
     </footer>
   );

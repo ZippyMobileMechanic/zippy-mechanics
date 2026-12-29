@@ -1,5 +1,7 @@
 "use client";
 
+import { WarrantyNote } from "@/components/Warranty";
+
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -93,6 +95,7 @@ export default function FleetJobPage() {
       <h1 style={{ marginTop: 16 }}>{STATUS_LABEL[job.status]}</h1>
       <p className="muted">{job.fleet_company_name || "Fleet"}{job.stock_number ? " · Unit " + job.stock_number : ""}</p>
       <p className="muted">{job.vehicle_year} {job.vehicle_make} {job.vehicle_model} · {job.location_label}</p>
+      <WarrantyNote />
       {error ? <div className="error">{error}</div> : null}
       {job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment" ? (
         <Link className="btn primary block" href={job.fleet_batch_id ? `/fleet/pay/${job.fleet_batch_id}` : `/pay/${id}`}>Pay for this visit</Link>

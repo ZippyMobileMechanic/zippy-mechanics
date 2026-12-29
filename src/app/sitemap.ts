@@ -11,6 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: SITE_URL + "/download", lastModified: now, changeFrequency: "monthly", priority: 0.5 },
     { url: SITE_URL + "/download/apple", lastModified: now, changeFrequency: "monthly", priority: 0.4 },
     { url: SITE_URL + "/download/android", lastModified: now, changeFrequency: "monthly", priority: 0.4 },
+    { url: SITE_URL + "/warranty", lastModified: now, changeFrequency: "monthly", priority: 0.5 },
     { url: SITE_URL + "/support", lastModified: now, changeFrequency: "monthly", priority: 0.4 },
     { url: SITE_URL + "/privacy", lastModified: now, changeFrequency: "yearly", priority: 0.2 },
     { url: SITE_URL + "/terms", lastModified: now, changeFrequency: "yearly", priority: 0.2 },

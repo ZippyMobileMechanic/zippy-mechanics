@@ -65,7 +65,7 @@ export default function DeleteAccountPage() {
       <p className="muted" style={{ marginTop: 12 }}>
         Prefer email? Write to <a href="mailto:zippymobilemechanicowner@gmail.com?subject=Delete%20my%20Zippy%20account">zippymobilemechanicowner@gmail.com</a> from the email on your account and ask for deletion.
       </p>
-      <p className="footer-note"><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link> · <Link href="/">Home</Link></p>
+      <p className="footer-note"><Link href="/privacy">Privacy</Link> · <Link href="/warranty">Parts Warranty</Link> · <Link href="/terms">Terms</Link> · <Link href="/">Home</Link></p>
     </main>
   );
 }

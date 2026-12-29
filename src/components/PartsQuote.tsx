@@ -1,5 +1,7 @@
 "use client";
 
+import { WarrantyNote } from "@/components/Warranty";
+
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api, money } from "@/lib/client";
 import { ScanToPayQr } from "@/components/ScanToPayQr";
@@ -87,6 +89,7 @@ export function PartsQuote({ jobId }: { jobId: string }) {
         </span>
       </div>
       <div className="muted">{quote.customerLabel}</div>
+      {quote.status !== "declined" ? <WarrantyNote /> : null}
       <div className="split">
         {quote.parts.map((p) => (
           <div className="spread" key={p.id}>

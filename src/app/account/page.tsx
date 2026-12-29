@@ -81,7 +81,7 @@ export default function AccountPage() {
           <button className="btn danger block" disabled={busy || role === "admin"}>{busy ? "Deleting…" : "Delete my account"}</button>
         </form>
       </div>
-      <p className="footer-note"><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></p>
+      <p className="footer-note"><Link href="/privacy">Privacy</Link> · <Link href="/warranty">Parts Warranty</Link> · <Link href="/terms">Terms</Link></p>
     </main>
   );
 }

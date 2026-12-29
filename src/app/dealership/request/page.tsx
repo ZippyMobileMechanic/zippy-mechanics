@@ -1,5 +1,7 @@
 "use client";
 
+import { WarrantyNote } from "@/components/Warranty";
+
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { AppNav } from "@/components/AppNav";
@@ -202,6 +204,7 @@ export default function DealershipRequestPage() {
       <span className="pill" style={{ marginTop: 16, display: "inline-flex" }}>One-Time Service</span>
       <h1 style={{ marginTop: 6 }}>{step === 1 ? "Book a lot mechanic" : step === 2 ? "Mechanics near the lot" : "Confirm the lot visit"}</h1>
       <p className="muted">Add one vehicle or several. One mechanic comes for all of them, each vehicle is priced separately, and you pay once.</p>
+      <WarrantyNote />
       {error ? <div className="error">{error}</div> : null}
 
       {step === 1 ? (

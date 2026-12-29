@@ -1,3 +1,4 @@
+import { WarrantyNote } from "@/components/Warranty";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -121,6 +122,7 @@ export default async function CountyPage({ params }: { params: Promise<{ slug: s
             </div>
           ))}
         </div>
+        <WarrantyNote />
       </section>
 
       <section className="area-section card stack">

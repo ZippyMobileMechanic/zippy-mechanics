@@ -1,5 +1,7 @@
 "use client";
 
+import { WarrantyNote } from "@/components/Warranty";
+
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { AppNav } from "@/components/AppNav";
@@ -184,6 +186,7 @@ function FleetRequest() {
       <Brand href="/fleet" />
       <h1 style={{ marginTop: 16 }}>{step === 1 ? "Request fleet service" : step === 2 ? "Mechanics near the fleet" : "Confirm the fleet visit"}</h1>
       <p className="muted">Pick one or several vehicles. One mechanic comes for all of them, and you pay once.</p>
+      <WarrantyNote />
       {error ? <div className="error">{error}</div> : null}
 
       {step === 1 ? (

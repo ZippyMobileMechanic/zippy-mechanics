@@ -1,5 +1,7 @@
 "use client";
 
+import { WarrantyNote } from "@/components/Warranty";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -201,6 +203,7 @@ export default function RoadsidePage() {
         <div className="notice">Next you pay Zippy directly: scan to pay or Cash App $ZippyMechanics. Your request is marked priority for nearby mechanics.</div>
       </section>
 
+      <WarrantyNote />
       <button className="btn primary block" style={{ marginTop: 12 }} disabled={busy || !place || nearbyCount === 0} onClick={() => void submit()}>
         {busy ? "Sending…" : "Request help and continue to payment"}
       </button>
