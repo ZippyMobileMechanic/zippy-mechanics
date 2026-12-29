@@ -1,5 +1,7 @@
 "use client";
 
+import { awaitingInPersonQuote } from "@/lib/in-person-quotes";
+
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
@@ -153,6 +155,8 @@ type Job = {
   service_parts_cents?: number;
   is_key_programming?: boolean;
   is_towing?: boolean;
+  is_in_person_quote?: boolean;
+  in_person_quote_status?: string;
   key_need?: string;
   key_contact_email?: string;
   key_vin?: string;
@@ -778,7 +782,7 @@ export default function AdminPage() {
                 {job.reward_kind ? (
                   <div className="notice">Zippy Rewards visit ({job.reward_kind === "oil_change" ? "free oil change" : "free multi-point inspection"}). Customer paid $0. Normal price {money(job.reward_value_cents ?? 0)}; Zippy funds the mechanic payout below.</div>
                 ) : null}
-                <div className="spread"><span>Job total</span><span>{money(job.quote_total_cents + job.labor_covered_cents)}</span></div>
+                <div className="spread"><span>Job total</span><span>{awaitingInPersonQuote(job) ? "Quote in person" : money(job.quote_total_cents + job.labor_covered_cents)}</span></div>
                 {job.labor_covered_cents ? (
                   <div className="muted">Customer paid {money(job.quote_total_cents)}; {money(job.labor_covered_cents)} of labor was covered by the former monthly plan.</div>
                 ) : null}
@@ -857,7 +861,7 @@ export default function AdminPage() {
             {deskRole === "owner" ? <PartsBreakdown parts={job.partsBreakdown} who="owner" /> : null}
             <div className="muted">Payment: {job.payment_status.replaceAll("_", " ")}</div>
             <div className="spread">
-              <span>Total {money(job.quote_total_cents)}</span>
+              <span>Total {awaitingInPersonQuote(job) ? "Quote in person" : money(job.quote_total_cents)}</span>
               {deskRole === "owner" ? <span className="muted">Owner fee {money(job.platform_fee_cents)} · Mechanic {money(job.mechanic_payout_cents)}{job.mechanic_payout_percent ? " (" + job.mechanic_payout_percent + "% tier)" : ""}</span> : null}
             </div>
             {can("bookings_edit") && (job.status === "requested" || job.status === "accepted") ? (

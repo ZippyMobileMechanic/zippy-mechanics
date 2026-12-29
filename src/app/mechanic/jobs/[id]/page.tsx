@@ -1,4 +1,7 @@
 "use client";
+
+import { InPersonQuote } from "@/components/InPersonQuote";
+import { awaitingInPersonQuote } from "@/lib/in-person-quotes";
 import Link from "next/link";
 
 import { useParams, useRouter } from "next/navigation";
@@ -13,6 +16,12 @@ import { STATUS_LABEL } from "@/lib/catalog";
 import { api, money, paymentText, when } from "@/lib/client";
 
 type Job = {
+  is_in_person_quote?: boolean;
+  in_person_quote_status?: string;
+  in_person_quote_note?: string;
+  in_person_quote_revision?: number;
+  service_type?: string;
+  quote_travel_cents?: number;
   status: string;
   problem: string;
   vehicle_year: number;
@@ -149,15 +158,16 @@ export default function MechanicJobPage() {
         <div className="muted">Zippy pays you your share after the job is completed and paid.</div>
       </div>
       {error ? <div className="error">{error}</div> : null}
+      {id ? <InPersonQuote jobId={id} job={job} audience="mechanic" onChanged={load} /> : null}
       <MapView pins={[{ lat: Number(job.lat), lng: Number(job.lng), label: job.location_label, kind: "you" }]} />
       <div className="card stack" style={{ marginTop: 12 }}>
         <strong>{job.vehicle_year} {job.vehicle_make} {job.vehicle_model}</strong>
         <div>{job.location_label}</div>
         <p>{job.problem}</p>
         <div className="split">
-          <div className="spread"><span>Customer total</span><span>{money(job.quote_total_cents)}</span></div>
-          <div className="spread"><span>Your payout</span><strong>{money(job.mechanic_payout_cents)}</strong></div>
-          <div className="spread"><span>Platform fee</span><span>{money(job.platform_fee_cents)}</span></div>
+          <div className="spread"><span>Customer total</span><span>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.quote_total_cents))}</span></div>
+          <div className="spread"><span>Your payout</span><strong>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.mechanic_payout_cents))}</strong></div>
+          <div className="spread"><span>Platform fee</span><span>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.platform_fee_cents))}</span></div>
           <div className="muted">Payment: {paymentText(job.payment_status, job.payment_provider, job.payment_reference, true)}</div>
         </div>
       </div>
@@ -181,16 +191,18 @@ export default function MechanicJobPage() {
       <div className="stack" style={{ marginTop: 12 }}>
         {(NEXT[job.status] ?? []).filter((item) => !(job.is_inspection && item.action === "completed")).map((item) => {
           const needsVin = item.action === "in_progress" && !job.scanned_vin;
+          const needsApproval = Boolean(job.is_in_person_quote) && item.action === "in_progress" && job.in_person_quote_status !== "approved";
           return (
             <div className="stack" key={item.action}>
               <button
                 className={`btn block ${item.action === "declined" ? "danger" : "primary"}`}
-                disabled={needsVin}
+                disabled={needsVin || needsApproval}
                 onClick={() => void act(item.action)}
               >
                 {item.label}
               </button>
               {needsVin ? <div className="muted" style={{ textAlign: "center" }}>Scan and confirm the VIN above to start work.</div> : null}
+              {needsApproval ? <div className="muted" style={{ textAlign: "center" }}>The customer must approve your final quote before you start work.</div> : null}
             </div>
           );
         })}

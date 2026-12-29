@@ -114,7 +114,7 @@ export default function DealershipHome() {
           <JobCard
             key={job.id}
             job={job}
-            href={job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment" ? `/pay/${job.id}` : `/dealership/jobs/${job.id}`}
+            href={!job.is_in_person_quote && (job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment") ? `/pay/${job.id}` : `/dealership/jobs/${job.id}`}
           />
         ))}
       </section>

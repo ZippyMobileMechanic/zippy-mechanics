@@ -1,3 +1,4 @@
+import { canPayInPersonQuote } from "@/lib/in-person-quotes";
 import { isResponse, requireUser } from "@/lib/auth";
 import { getJob } from "@/lib/jobs";
 import { CARD_COMING_SOON } from "@/lib/payments";
@@ -18,7 +19,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   const job = await getJob(id);
   if (!job || job.customer_id !== user.id) return Response.json({ error: "Job not found." }, { status: 404 });
-  if (job.status !== "requested") return Response.json({ error: "This visit is no longer waiting for payment." }, { status: 400 });
+  if (job.is_in_person_quote) {
+    if (!canPayInPersonQuote(job)) return Response.json({ error: "Approve the mechanic's final quote before paying." }, { status: 400 });
+  } else if (job.status !== "requested") return Response.json({ error: "This visit is no longer waiting for payment." }, { status: 400 });
   if (!isPayable(job.payment_status)) {
     return Response.json({ error: "This visit is already paid or waiting for Zippy to confirm the payment." }, { status: 400 });
   }

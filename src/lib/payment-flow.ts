@@ -16,6 +16,8 @@ export type PayableJob = {
   is_inspection?: boolean;
   is_key_programming?: boolean;
   is_towing?: boolean;
+  is_in_person_quote?: boolean;
+  in_person_quote_status?: string;
 };
 
 export function isPayable(status: string): boolean {
@@ -55,6 +57,8 @@ export async function reportWalletPayment(
 export async function notifyAfterPaymentConfirmed(job: PayableJob, label: string): Promise<void> {
   if ((job.is_emergency || job.is_inspection) && !job.mechanic_id) {
     await alertNearbyMechanics(job as never).catch(() => 0);
+  } else if (job.is_in_person_quote && job.mechanic_id) {
+    await notifyUser(job.mechanic_id, "Payment confirmed", "Zippy confirmed payment for the approved final quote.", "/mechanic/jobs/" + job.id).catch(() => undefined);
   } else if (job.mechanic_id && job.status === "requested") {
     await notifyUser(job.mechanic_id, "New Zippy job", `A ${label} visit is waiting for you to accept.`, `/mechanic/jobs/${job.id}`).catch(() => undefined);
   }
@@ -84,7 +88,7 @@ export async function confirmReportedPayment(jobId: string, ownerId: string): Pr
 export async function rejectReportedPayment(jobId: string, ownerId: string): Promise<boolean> {
   const rows = await sql<{ id: string }>(
     `update jobs set payment_status = 'unpaid', payment_provider = 'pending', payment_reference = '', payment_reported_at = null, updated_at = now()
-     where id = $1 and payment_status in ('zelle_pending', 'cashapp_pending') and status = 'requested'
+     where id = $1 and payment_status in ('zelle_pending', 'cashapp_pending') and (status = 'requested' or (is_in_person_quote and status in ('accepted', 'en_route', 'in_progress')))
      returning id`,
     [jobId],
   );

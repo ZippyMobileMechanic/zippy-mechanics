@@ -1,5 +1,8 @@
 "use client";
 
+import { InPersonQuote } from "@/components/InPersonQuote";
+import { awaitingInPersonQuote } from "@/lib/in-person-quotes";
+
 import { WarrantyNote } from "@/components/Warranty";
 
 import Link from "next/link";
@@ -14,6 +17,13 @@ import { PartsQuote } from "@/components/PartsQuote";
 import { DiagnosisSummary, type DiagnosisSummaryView } from "@/components/DiagnosisSummary";
 
 type Job = {
+  is_in_person_quote?: boolean;
+  in_person_quote_status?: string;
+  in_person_quote_note?: string;
+  in_person_quote_revision?: number;
+  service_type?: string;
+  quote_labor_cents?: number;
+  quote_travel_cents?: number;
   status: string;
   problem: string;
   vehicle_year: number;
@@ -97,7 +107,8 @@ export default function FleetJobPage() {
       <p className="muted">{job.vehicle_year} {job.vehicle_make} {job.vehicle_model} · {job.location_label}</p>
       <WarrantyNote />
       {error ? <div className="error">{error}</div> : null}
-      {job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment" ? (
+      {id ? <InPersonQuote jobId={id} job={job} audience="customer" onChanged={load} /> : null}
+      {!job.is_in_person_quote && (job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment") ? (
         <Link className="btn primary block" href={job.fleet_batch_id ? `/fleet/pay/${job.fleet_batch_id}` : `/pay/${id}`}>Pay for this visit</Link>
       ) : null}
       <div className="card steps" style={{ marginTop: 12 }}>
@@ -126,9 +137,9 @@ export default function FleetJobPage() {
         <div><strong>{job.mechanic_name}</strong> · {when(job.scheduled_at)}</div>
         <p>{job.problem}</p>
         <div className="split">
-          <div className="spread"><span>Total</span><strong>{money(job.quote_total_cents)}</strong></div>
-          <div className="spread"><span>Mechanic payout</span><span>{money(job.mechanic_payout_cents)}</span></div>
-          <div className="spread"><span>Platform fee</span><span>{money(job.platform_fee_cents)}</span></div>
+          <div className="spread"><span>Total</span><strong>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.quote_total_cents))}</strong></div>
+          <div className="spread"><span>Mechanic payout</span><span>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.mechanic_payout_cents))}</span></div>
+          <div className="spread"><span>Platform fee</span><span>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.platform_fee_cents))}</span></div>
           {(job.payment_status === "zelle_pending" || job.payment_status === "cashapp_pending") ? <div className="notice" data-payment-pending>Payment pending owner confirmation. Zippy will confirm receipt of your payment.</div> : null}
           <div className="muted">Payment: {paymentText(job.payment_status, job.payment_provider, job.payment_reference, true)}</div>
         </div>

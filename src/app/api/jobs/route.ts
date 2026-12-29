@@ -1,3 +1,5 @@
+import { isInPersonService } from "@/lib/in-person-quotes";
+import { notifyUser } from "@/lib/push";
 import { isResponse, requireUser } from "@/lib/auth";
 import { SERVICE_BY_ID, type ServiceId } from "@/lib/catalog";
 import { sql } from "@/lib/db";
@@ -106,8 +108,8 @@ export async function POST(request: Request) {
        id, customer_id, mechanic_id, status, service_type, problem, vehicle_year, vehicle_make, vehicle_model,
        location_label, lat, lng, scheduled_at, quote_labor_cents, quote_travel_cents, quote_parts_cents,
        quote_total_cents, platform_fee_cents, mechanic_payout_cents, payment_status, payment_provider,
-       requester_kind, stock_number, dealership_name, labor_covered_cents
-     ) values ($1,$2,$3,'requested',$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'unpaid','pending',$19,$20,$21,$22)`,
+       requester_kind, stock_number, dealership_name, labor_covered_cents, is_in_person_quote
+     ) values ($1,$2,$3,'requested',$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'unpaid','pending',$19,$20,$21,$22,$23)`,
     [
       id,
       user.id,
@@ -131,12 +133,15 @@ export async function POST(request: Request) {
       stockNumber,
       dealershipName,
       quote.laborCoveredCents,
+      isInPersonService(serviceType),
     ],
   );
   await addEvent(
     id,
     "requested",
-    user.role === "dealership"
+    isInPersonService(serviceType)
+      ? "In-person quote visit requested. The mechanic will send the final price for approval after seeing the vehicle."
+      : user.role === "dealership"
       ? "Dealership requested a mechanic. Payment is needed before the mechanic is notified."
       : "Visit requested. Payment is needed before the mechanic is notified.",
     user.id,
@@ -146,6 +151,9 @@ export async function POST(request: Request) {
     quote.mechanicPayoutCents = stored.mechanicPayoutCents;
     quote.platformFeeCents = stored.platformFeeCents;
     quote.platformFeePercent = 100 - stored.payoutPercent;
+  }
+  if (isInPersonService(serviceType)) {
+    await notifyUser(mechanicId, "New in-person quote visit", "A customer requested an in-person quote visit. Accept it to schedule the visit.", "/mechanic/jobs/" + id).catch(() => undefined);
   }
   return Response.json({ id, quote });
 }

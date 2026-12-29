@@ -1,8 +1,15 @@
+import { awaitingInPersonQuote } from "@/lib/in-person-quotes";
 import Link from "next/link";
 import { STATUS_LABEL } from "@/lib/catalog";
 import { money, when } from "@/lib/client";
 
 export type JobSummary = {
+  is_in_person_quote?: boolean;
+  in_person_quote_status?: string;
+  in_person_quote_note?: string;
+  in_person_quote_revision?: number;
+  quote_labor_cents?: number;
+  quote_travel_cents?: number;
   id: string;
   status: string;
   service_type: string;
@@ -43,9 +50,9 @@ export function JobCard({ job, href }: { job: JobSummary; href: string }) {
       ) : null}
       <div className="spread">
         <span>{job.mechanic_name ?? job.customer_name}</span>
-        <strong>{money(job.quote_total_cents)}</strong>
+        <strong>{awaitingInPersonQuote(job) ? "Quote in person" : money(job.quote_total_cents)}</strong>
       </div>
-      {job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment" ? <div className="muted">Payment needed before the mechanic is notified</div> : null}
+      {job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment" ? <div className="muted">{job.is_in_person_quote ? (job.in_person_quote_status === "approved" ? "Approved quote waiting for payment" : job.in_person_quote_status === "sent" ? "Final quote waiting for approval" : "In-person quote visit · no upfront payment") : "Payment needed before the mechanic is notified"}</div> : null}
     </Link>
   );
 }

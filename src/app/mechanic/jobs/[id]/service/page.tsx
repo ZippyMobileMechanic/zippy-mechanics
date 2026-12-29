@@ -18,6 +18,7 @@ type Data = {
     id: string; status: string; editable: boolean; customer_name: string; problem: string; location_label: string; lat: number; lng: number;
     vehicle_year: number; vehicle_make: string; vehicle_model: string; scanned_vin: string; vin_decoded: boolean;
     quote_labor_cents: number; quote_travel_cents: number; quote_parts_cents: number; quote_total_cents: number;
+    is_in_person_quote?: boolean; in_person_quote_status?: string;
     mechanic_payout_cents: number; platform_fee_cents: number; payment_status: string; service_parts_cents: number; service_base_total_cents: number | null;
   } & VinJob;
   vehicle: { vin: string; year: string; make: string; model: string; trim: string; engine: string; source: string; needsManual: boolean };
@@ -515,9 +516,9 @@ export default function ServiceModePage() {
             ) : null}
 
             <div className="split" data-job-totals>
-              <div className="spread"><span>Job total before Service mode parts</span><span>{money(baseTotal)}</span></div>
+              <div className="spread"><span>Job total before Service mode parts</span><span>{job.is_in_person_quote && !["sent", "approved"].includes(job.in_person_quote_status ?? "") ? "Quote in person" : money(baseTotal)}</span></div>
               <div className="spread"><span>Service mode parts (customer price)</span><span>{money(priceTotal)}</span></div>
-              <div className="spread"><span>New job total</span><strong>{money(baseTotal + priceTotal)}</strong></div>
+              <div className="spread"><span>New job total</span><strong>{job.is_in_person_quote && !["sent", "approved"].includes(job.in_person_quote_status ?? "") ? "Quote in person" : money(baseTotal + priceTotal)}</strong></div>
               <div className="split" data-parts-split-preview>
                 <div className="spread"><span>Your part cost, reimbursed in full</span><span>{money(costTotal)}</span></div>
                 <div className="spread"><span>Your share of the markup ({payoutPercent}%)</span><span>{money(Math.round(((priceTotal - costTotal) * payoutPercent) / 100))}</span></div>

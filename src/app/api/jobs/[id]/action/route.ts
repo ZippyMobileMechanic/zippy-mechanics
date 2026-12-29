@@ -1,3 +1,4 @@
+import { getServiceMode, partsQuoteStatus } from "@/lib/service-mode";
 import { syncMechanicBonuses } from "@/lib/bonuses";
 import { applyJobSplit } from "@/lib/split";
 import { withinAvailability } from "@/lib/sidejobs";
@@ -72,13 +73,17 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const paymentJob = job as typeof job & { payment_provider?: string; stripe_payment_intent_id?: string };
 
   if (user.role === "customer" || user.role === "dealership" || user.role === "fleet" || user.role === "insurer") {
-    if (action !== "cancel" || job.status !== "requested") {
+    const unapprovedVisit = Boolean(job.is_in_person_quote)
+      && ["accepted", "en_route"].includes(job.status)
+      && job.in_person_quote_status !== "approved"
+      && job.payment_status === "unpaid";
+    if (action !== "cancel" || (job.status !== "requested" && !unapprovedVisit)) {
       return Response.json({ error: "You can cancel only while the request is waiting." }, { status: 400 });
     }
     await sql("update jobs set status = 'cancelled', updated_at = now() where id = $1", [id]);
     await releaseHold(paymentJob);
     await addEvent(id, "cancelled", "The requester cancelled. Any card hold was released.", user.id);
-    if (job.mechanic_id && isAuthorized(job.payment_status)) {
+    if (job.mechanic_id && (isAuthorized(job.payment_status) || job.is_in_person_quote)) {
       await notifyUser(job.mechanic_id, "Visit cancelled", "The requester cancelled a requested visit.", `/mechanic`);
     }
     // A cancelled reward visit returns its points.
@@ -126,8 +131,20 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!allowed.includes(action)) {
     return Response.json({ error: "That status change is not available." }, { status: 400 });
   }
-  if (job.status === "requested" && !isAuthorized(job.payment_status)) {
+  if (job.status === "requested" && !job.is_in_person_quote && !isAuthorized(job.payment_status)) {
     return Response.json({ error: "This visit is still waiting for payment." }, { status: 400 });
+  }
+  if (job.is_in_person_quote && (action === "in_progress" || action === "completed")) {
+    if (job.in_person_quote_status !== "approved") {
+      return Response.json({ error: "The customer must approve the final quote before work starts." }, { status: 400 });
+    }
+    if (!isAuthorized(job.payment_status)) {
+      return Response.json({ error: "This visit is still waiting for payment." }, { status: 400 });
+    }
+    const partsStatus = partsQuoteStatus(await getServiceMode(id));
+    if (["sent", "approved"].includes(partsStatus)) {
+      return Response.json({ error: "The parts quote must be approved and paid, or declined, before work continues." }, { status: 400 });
+    }
   }
   // Onsite VIN scan is required before work starts.
   if (action === "in_progress" && !job.scanned_vin) {

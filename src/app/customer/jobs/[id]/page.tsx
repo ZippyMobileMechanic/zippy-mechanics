@@ -1,5 +1,8 @@
 "use client";
 
+import { InPersonQuote } from "@/components/InPersonQuote";
+import { awaitingInPersonQuote } from "@/lib/in-person-quotes";
+
 import { WarrantyNote } from "@/components/Warranty";
 import { StartsAtPrice } from "@/components/StartsAtPrice";
 
@@ -16,6 +19,10 @@ import { PartsQuote } from "@/components/PartsQuote";
 import { DiagnosisSummary, type DiagnosisSummaryView } from "@/components/DiagnosisSummary";
 
 type Job = VinJob & {
+  is_in_person_quote?: boolean;
+  in_person_quote_status?: string;
+  in_person_quote_note?: string;
+  in_person_quote_revision?: number;
   id: string;
   status: string;
   problem: string;
@@ -127,7 +134,8 @@ export default function CustomerJobPage() {
         </div>
       ) : null}
       {error ? <div className="error">{error}</div> : null}
-      {job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment" ? (
+      {id ? <InPersonQuote jobId={id} job={job} audience="customer" onChanged={load} /> : null}
+      {!job.is_in_person_quote && (job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment") ? (
         <Link className="btn primary block" href={`/pay/${job.id}`} style={{ marginBottom: 12 }}>Pay for this visit</Link>
       ) : null}
       <div className="card steps">
@@ -172,16 +180,16 @@ export default function CustomerJobPage() {
         <div><strong>{job.mechanic_name}</strong> · {when(job.scheduled_at)}</div>
         <p>{job.problem}</p>
         <div className="split">
-          <div className="spread"><span>Labor</span><span>{money(job.quote_labor_cents)}</span></div>
+          <div className="spread"><span>Labor</span><span>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.quote_labor_cents))}</span></div>
           {job.reward_kind ? (
             <div className="spread"><span>Zippy Rewards covers this visit (normal price {money(job.reward_value_cents ?? 0)})</span><span>-{money(job.reward_value_cents ?? 0)}</span></div>
           ) : null}
           {job.service_parts_cents ? (
-            <div className="spread"><span>Approved parts (paid to Zippy)</span><span>{money(job.service_parts_cents)}</span></div>
+            <div className="spread"><span>Approved parts (paid to Zippy)</span><span>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.service_parts_cents))}</span></div>
           ) : null}
-          <div className="spread"><span>Total due</span><strong>{job.is_emergency || job.is_inspection || job.is_key_programming || job.is_towing || job.service_type === "key_programming" || job.service_type === "towing" ? money(job.quote_total_cents) : <StartsAtPrice cents={job.quote_total_cents} />}</strong></div>
-          <div className="spread"><span>Mechanic payout</span><span>{money(job.mechanic_payout_cents)}</span></div>
-          <div className="spread"><span>Platform fee</span><span>{money(job.platform_fee_cents)}</span></div>
+          <div className="spread"><span>Total due</span><strong>{job.is_emergency || job.is_inspection || job.is_key_programming || job.is_towing || job.service_type === "key_programming" || job.service_type === "towing" ? (awaitingInPersonQuote(job) ? "Quote in person" : money(job.quote_total_cents)) : (job.is_in_person_quote ? (awaitingInPersonQuote(job) ? "Quote in person" : money(job.quote_total_cents)) : <StartsAtPrice cents={job.quote_total_cents} />)}</strong></div>
+          <div className="spread"><span>Mechanic payout</span><span>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.mechanic_payout_cents))}</span></div>
+          <div className="spread"><span>Platform fee</span><span>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.platform_fee_cents))}</span></div>
           {(job.payment_status === "zelle_pending" || job.payment_status === "cashapp_pending") ? <div className="notice" data-payment-pending>Payment pending owner confirmation. Zippy will confirm receipt of your payment.</div> : null}
           <div className="muted">Payment: {paymentText(job.payment_status, job.payment_provider, job.payment_reference, true)}</div>
         </div>

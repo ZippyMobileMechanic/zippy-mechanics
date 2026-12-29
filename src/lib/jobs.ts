@@ -3,6 +3,12 @@ import { openEmergenciesFor } from "./roadside";
 import type { SessionUser } from "./auth";
 
 export type JobRow = {
+  is_in_person_quote?: boolean;
+  in_person_quote_status?: string;
+  in_person_quote_note?: string;
+  in_person_quote_revision?: number;
+  service_parts_cents?: number;
+  service_base_total_cents?: number | null;
   payout_paid_at?: string | null;
   id: string;
   customer_id: string;
@@ -100,7 +106,7 @@ export async function listJobsFor(user: SessionUser): Promise<JobRow[]> {
     const own = await sql<JobRow>(
       `${JOB_SELECT}
        where j.mechanic_id = $1
-         and (j.status <> 'requested' or j.payment_status in ('mock_authorized', 'stripe_authorized', 'mock_paid', 'stripe_paid', 'zelle_authorized', 'zelle_paid', 'cashapp_authorized', 'cashapp_paid', 'reward_covered'))
+         and (j.status <> 'requested' or j.is_in_person_quote or j.payment_status in ('mock_authorized', 'stripe_authorized', 'mock_paid', 'stripe_paid', 'zelle_authorized', 'zelle_paid', 'cashapp_authorized', 'cashapp_paid', 'reward_covered'))
        order by j.scheduled_at asc`,
       [user.id],
     );

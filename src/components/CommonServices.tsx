@@ -54,8 +54,8 @@ const TILES: Tile[] = [
   { label: "Alternators/Starters", href: book("alternator_starter"), icon: "alternator" },
   { label: "Transmissions", href: book("transmission"), icon: "transmission" },
   { label: "Exhaust/Emissions Systems", href: book("exhaust"), icon: "exhaust" },
-  { label: "Engine Rebuild", href: book("engine_rebuild"), icon: "rebuild" },
-  { label: "Transmission Rebuild", href: book("transmission_rebuild"), icon: "transmission" },
+  { label: "Engine rebuild / replacement", href: book("engine_rebuild"), icon: "rebuild", note: "Quote in person" },
+  { label: "Transmission rebuild / replacement", href: book("transmission_rebuild"), icon: "transmission", note: "Quote in person" },
   { label: "Key Programming", href: book("key_programming"), icon: "key", note: "Quote on request" },
   { label: "Towing", href: book("towing"), icon: "tow", note: "Quote on request" },
 ];

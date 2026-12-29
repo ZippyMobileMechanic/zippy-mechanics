@@ -61,6 +61,10 @@ export async function POST(request: Request, context: Ctx) {
   const status = partsQuoteStatus(sm);
   const path = requesterJobPath(job.requester_kind, id);
 
+  if (["approve", "pay", "card"].includes(body.action ?? "") && job.is_in_person_quote && job.in_person_quote_status !== "approved") {
+    return Response.json({ error: "Approve the mechanic's final quote for labor and travel first." }, { status: 400 });
+  }
+
   if (body.action === "approve") {
     if (status !== "sent") return Response.json({ error: "There is no parts quote waiting for your approval." }, { status: 400 });
     await sql("update job_service_mode set quote_status = 'approved', quote_decided_at = now(), updated_at = now() where job_id = $1 and quote_status = 'sent'", [id]);

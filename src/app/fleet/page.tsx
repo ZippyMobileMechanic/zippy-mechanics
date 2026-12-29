@@ -1,5 +1,7 @@
 "use client";
 
+import { awaitingInPersonQuote, canPayInPersonQuote } from "@/lib/in-person-quotes";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
@@ -103,9 +105,9 @@ export default function FleetHome() {
 
   const active = jobs.filter((job) => !["completed", "declined", "cancelled"].includes(job.status));
   const past = jobs.filter((job) => ["completed", "declined", "cancelled"].includes(job.status));
-  const unpaidBatches = [...new Set(active.filter((job) => job.payment_status === "unpaid" && job.fleet_batch_id).map((job) => job.fleet_batch_id as string))];
+  const unpaidBatches = [...new Set(active.filter((job) => job.payment_status === "unpaid" && job.fleet_batch_id && (!job.is_in_person_quote || canPayInPersonQuote(job))).map((job) => job.fleet_batch_id as string))];
   const jobHref = (job: FleetJob) =>
-    job.payment_status === "unpaid" && job.fleet_batch_id ? "/fleet/pay/" + job.fleet_batch_id : "/fleet/jobs/" + job.id;
+    job.payment_status === "unpaid" && job.fleet_batch_id && !job.is_in_person_quote ? "/fleet/pay/" + job.fleet_batch_id : "/fleet/jobs/" + job.id;
 
   return (
     <main className="shell">
@@ -184,7 +186,7 @@ export default function FleetHome() {
                   <Link key={job.id} href={jobHref(job)} className="spread">
                     <span>{when(job.scheduled_at)} · {job.service_type.replaceAll("_", " ")}</span>
                     <span className="pill">{STATUS_LABEL[job.status] ?? job.status}</span>
-                    <span>{money(job.quote_total_cents)}</span>
+                    <span>{awaitingInPersonQuote(job) ? "Quote in person" : money(job.quote_total_cents)}</span>
                   </Link>
                 ))}
               </div>

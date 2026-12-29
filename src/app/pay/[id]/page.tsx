@@ -1,5 +1,7 @@
 "use client";
 
+import { canPayInPersonQuote, inPersonAmountDue, type InPersonFields } from "@/lib/in-person-quotes";
+
 import { WarrantyNote } from "@/components/Warranty";
 
 import Link from "next/link";
@@ -10,7 +12,7 @@ import { ScanToPayQr } from "@/components/ScanToPayQr";
 import { api, money } from "@/lib/client";
 import { requesterHome, requesterJobPath } from "@/lib/routes";
 
-type Job = {
+type Job = InPersonFields & {
   id: string;
   status: string;
   payment_status: string;
@@ -51,6 +53,13 @@ export default function PayPage() {
     setCancelled(params.get("card") === "cancelled");
     void (async () => {
       const data = await api<{ job: Job }>(`/api/jobs/${id}`);
+      if (data.job.is_in_person_quote) {
+        if (!canPayInPersonQuote(data.job)) {
+          router.replace(requesterJobPath(data.job.requester_kind, id));
+          return;
+        }
+        data.job.quote_total_cents = inPersonAmountDue(data.job);
+      }
       setJob(data.job);
       if (data.job.payment_status !== "unpaid" && data.job.payment_status !== "stripe_requires_payment") {
         router.replace(requesterJobPath(data.job.requester_kind, id));
@@ -155,7 +164,7 @@ export default function PayPage() {
               <ScanToPayQr />
             <div className="notice">
               Scan the code with your banking app and pay the exact total. Put job number <strong>{job.id.slice(0, 8).toUpperCase()}</strong> in the memo.
-              Then enter the name, email or phone you paid from. Zippy confirms receipt before your mechanic is notified.
+              Then enter the name, email or phone you paid from. {job.is_in_person_quote ? "Zippy confirms receipt before your mechanic starts work." : "Zippy confirms receipt before your mechanic is notified."}
             </div>
             <label>Name, email or phone you paid from
               <input value={payerHandle} onChange={(e) => setPayerHandle(e.target.value)} placeholder="you@email.com" required />
@@ -166,7 +175,7 @@ export default function PayPage() {
           <>
             <div className="notice">
               Send {money(job.quote_total_cents)} with Cash App to <strong>{cashAppCashtag}</strong>.
-              Then enter your $cashtag. Zippy confirms receipt before your mechanic is notified.
+              Then enter your $cashtag. {job.is_in_person_quote ? "Zippy confirms receipt before your mechanic starts work." : "Zippy confirms receipt before your mechanic is notified."}
             </div>
             <label>Your Cash App $cashtag
               <input value={payerHandle} onChange={(e) => setPayerHandle(e.target.value)} placeholder="$YourName" required />

@@ -28,6 +28,20 @@ export function quoteJob(input: {
 }): Quote {
   const service = SERVICE_BY_ID[input.serviceType as ServiceId] ?? SERVICE_BY_ID.other;
   const miles = milesBetween(input.customerLat, input.customerLng, input.mechanicLat, input.mechanicLng);
+  if (service.quoteInPerson) {
+    return {
+      miles,
+      laborCents: 0,
+      travelCents: 0,
+      partsCents: 0,
+      totalCents: 0,
+      platformFeeCents: 0,
+      mechanicPayoutCents: 0,
+      platformFeePercent: 100 - (input.payoutPercent ?? DEFAULT_PAYOUT_PERCENT),
+      laborCoveredCents: 0,
+      customerLaborCents: 0,
+    };
+  }
   const travelCents = 1200 + Math.round(Math.max(0, miles - 3) * 175);
   let partsCents = service.partsCents;
   let laborCents: number;

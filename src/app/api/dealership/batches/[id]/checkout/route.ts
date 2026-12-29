@@ -1,3 +1,4 @@
+import { BATCH_AMOUNT_SQL, batchPaymentFilter } from "@/lib/in-person-quotes";
 import { isResponse, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { CARD_COMING_SOON, stripeConfigured } from "@/lib/payments";
@@ -11,7 +12,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: "Request not found." }, { status: 404 });
   if (!stripeConfigured()) return Response.json({ mode: "unavailable", message: CARD_COMING_SOON });
   const jobs = await sql<{ id: string; quote_total_cents: number }>(
-    "select id, quote_total_cents from jobs where fleet_batch_id = $1 and customer_id = $2 and requester_kind = 'dealership' and status = 'requested' and payment_status in ('unpaid', 'stripe_requires_payment')",
+    "select id, " + BATCH_AMOUNT_SQL + " from jobs where fleet_batch_id = $1 and customer_id = $2 and requester_kind = 'dealership' and " + batchPaymentFilter() + " and payment_status in ('unpaid', 'stripe_requires_payment')",
     [id, user.id],
   );
   if (jobs.length === 0) return Response.json({ error: "Nothing in this request is waiting for payment." }, { status: 400 });

@@ -12,7 +12,7 @@ export async function GET() {
   const user = await requireDesk("finance");
   if (isDeskResponse(user)) return user;
   const pending = await sql(
-    `select j.id, j.payment_status, j.payment_provider, j.payment_reference, j.payment_reported_at, j.quote_total_cents,
+    `select j.id, j.payment_status, j.payment_provider, j.payment_reference, j.payment_reported_at, case when j.is_in_person_quote then j.quote_labor_cents + j.quote_travel_cents else j.quote_total_cents end as quote_total_cents,
             j.service_type, j.requester_kind, j.status, j.vehicle_year, j.vehicle_make, j.vehicle_model,
             j.is_emergency, j.is_inspection, j.is_key_programming, j.is_towing, j.fleet_batch_id,
             c.name as customer_name, c.email as customer_email, m.display_name as mechanic_name,
@@ -24,7 +24,7 @@ export async function GET() {
      order by j.payment_reported_at asc nulls last`,
   );
   const recent = await sql(
-    `select j.id, j.payment_status, j.payment_provider, j.payment_reference, j.payment_confirmed_at, j.quote_total_cents,
+    `select j.id, j.payment_status, j.payment_provider, j.payment_reference, j.payment_confirmed_at, case when j.is_in_person_quote then j.quote_labor_cents + j.quote_travel_cents else j.quote_total_cents end as quote_total_cents,
             c.name as customer_name, j.requester_kind
      from jobs j join users c on c.id = j.customer_id
      where j.payment_confirmed_at is not null and j.payment_provider in ('zelle', 'cashapp', 'stripe')

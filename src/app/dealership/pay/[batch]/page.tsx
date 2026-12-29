@@ -1,5 +1,7 @@
 "use client";
 
+import { awaitingInPersonQuote, type InPersonFields } from "@/lib/in-person-quotes";
+
 import { WarrantyNote } from "@/components/Warranty";
 
 import Link from "next/link";
@@ -9,7 +11,7 @@ import { Brand } from "@/components/Brand";
 import { ScanToPayQr } from "@/components/ScanToPayQr";
 import { api, money } from "@/lib/client";
 
-type BatchJob = {
+type BatchJob = InPersonFields & {
   id: string;
   status: string;
   payment_status: string;
@@ -99,10 +101,10 @@ export default function DealershipPayPage() {
         {data.jobs.map((job) => (
           <div className="spread" key={job.id}>
             <span>{job.stock_number ? "Stock " + job.stock_number + " · " : job.vin ? "VIN " + job.vin + " · " : ""}{job.vehicle_year} {job.vehicle_make} {job.vehicle_model}</span>
-            <span>{money(job.quote_total_cents)}</span>
+            <span>{awaitingInPersonQuote(job) ? <Link href={"/dealership/jobs/" + job.id}>Quote in person</Link> : job.is_in_person_quote && job.in_person_quote_status !== "approved" ? <Link href={"/dealership/jobs/" + job.id}>Review final quote</Link> : money(job.quote_total_cents)}</span>
           </div>
         ))}
-        <div className="spread"><strong>Total due to Zippy</strong><strong>{money(amount)}</strong></div>
+        <div className="spread"><strong>Total due to Zippy</strong><strong>{data.jobs.length > 0 && data.jobs.every((job) => awaitingInPersonQuote(job)) ? "Quote in person" : money(amount)}</strong></div>
       </div>
 
       <div className="notice" style={{ marginTop: 12 }} data-pay-zippy>Pay Zippy directly. Your mechanic or technician never collects payment.</div>
@@ -111,7 +113,7 @@ export default function DealershipPayPage() {
         <div className="notice" style={{ marginTop: 12 }}>Payment pending owner confirmation. Zippy will confirm receipt of your payment.</div>
       ) : null}
       {data.unpaidCount === 0 ? (
-        <div className="notice" style={{ marginTop: 12 }}>{data.pendingCount ? "Thanks! Your payment was reported to Zippy." : "This request is already paid."} <Link href="/dealership">Back to the dealership desk</Link></div>
+        <div className="notice" style={{ marginTop: 12 }}>{data.pendingCount ? "Thanks! Your payment was reported to Zippy." : data.jobs.some((job) => job.is_in_person_quote && job.in_person_quote_status !== "approved" && !["cancelled", "declined"].includes(job.status)) ? "Nothing is due yet. Final quotes must be approved before payment." : "This request is already paid."} <Link href="/dealership">Back to the dealership desk</Link></div>
       ) : (
         <>
           <div className="chips" style={{ marginTop: 14 }}>

@@ -1,5 +1,7 @@
 "use client";
 
+import { isInPersonService } from "@/lib/in-person-quotes";
+
 import { WarrantyNote } from "@/components/Warranty";
 import { StartsAtPrice } from "@/components/StartsAtPrice";
 
@@ -176,6 +178,10 @@ export default function BookPage() {
           scheduledAt: slot,
         }),
       });
+      if (isInPersonService(service)) {
+        router.push("/customer/jobs/" + result.id);
+        return;
+      }
       router.push(`/pay/${result.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not book.");
@@ -216,6 +222,7 @@ export default function BookPage() {
             {SERVICES.map((item) => (
               <button type="button" key={item.id} className={`chip ${service === item.id ? "on" : ""}`} onClick={() => setService(item.id)}>
                 {item.label}
+                {item.quoteInPerson ? <span className="muted"> · Quote in person</span> : null}
               </button>
             ))}
           </div>
@@ -243,8 +250,8 @@ export default function BookPage() {
               </div>
               <div className="muted">{mechanic.skills.join(" · ")}</div>
               <div className="spread">
-                <span className="muted">Estimate</span>
-                <span className="price">{service === "key_programming" || service === "towing" ? "Quote on request" : <StartsAtPrice cents={mechanic.quote.totalCents} />}</span>
+                <span className="muted">{isInPersonService(service) ? SERVICE_BY_ID[service as ServiceId].label : "Estimate"}</span>
+                <span className="price">{isInPersonService(service) ? "Quote in person" : service === "key_programming" || service === "towing" ? "Quote on request" : <StartsAtPrice cents={mechanic.quote.totalCents} />}</span>
               </div>
             </div>
           ))}
@@ -269,6 +276,12 @@ export default function BookPage() {
           {service === "key_programming" || service === "towing" ? (
             <div className="notice">Quote on request: the technician will confirm the price for this {service === "towing" ? "towing" : "key programming"} job.</div>
           ) : null}
+          {isInPersonService(service) ? (
+            <div className="card split">
+              <div className="spread"><strong>{SERVICE_BY_ID[service as ServiceId].label}</strong><strong className="price">Quote in person</strong></div>
+              <div className="notice">No payment is needed to request this visit. Your mechanic will send the final price after seeing the vehicle for you to approve.</div>
+            </div>
+          ) : (
           <div className="card split">
             <div className="spread"><span>Labor</span><span>{money(picked.quote.laborCents)}</span></div>
             <div className="spread"><span>Travel</span><span>{money(picked.quote.travelCents)}</span></div>
@@ -286,9 +299,10 @@ export default function BookPage() {
             <div className="spread"><span>Zippy platform fee ({picked.quote.platformFeePercent ?? 25}%)</span><span>{money(picked.quote.platformFeeCents)}</span></div>
             <div className="notice">{rewardInfo ? "No payment is needed. The points are deducted when you book, and the mechanic is notified right away." : "Next you pay Zippy directly: scan to pay or Cash App $ZippyMechanics. The mechanic sees the request after payment is confirmed."}</div>
           </div>
+          )}
           <WarrantyNote />
           <button className="btn primary block" disabled={busy || !slot} onClick={() => void book()}>
-            {busy ? "Booking…" : rewardInfo ? `Redeem ${rewardInfo.points.toLocaleString("en-US")} points and book` : "Continue to payment"}
+            {busy ? "Booking…" : isInPersonService(service) ? "Request in-person quote visit" : rewardInfo ? `Redeem ${rewardInfo.points.toLocaleString("en-US")} points and book` : "Continue to payment"}
           </button>
           <button className="btn secondary block" onClick={() => setStep(2)}>Back</button>
         </div>

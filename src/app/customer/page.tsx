@@ -84,7 +84,7 @@ export default function CustomerHome() {
           <JobCard
             key={job.id}
             job={job}
-            href={job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment" ? `/pay/${job.id}` : `/customer/jobs/${job.id}`}
+            href={!job.is_in_person_quote && (job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment") ? `/pay/${job.id}` : `/customer/jobs/${job.id}`}
           />
         ))}
       </section>

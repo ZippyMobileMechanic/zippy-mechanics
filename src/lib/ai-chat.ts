@@ -76,7 +76,7 @@ export const CHAT_FALLBACK =
   "- Help: email [zippymechanicsupport@gmail.com](mailto:zippymechanicsupport@gmail.com) or [open a support ticket](/support).";
 
 function siteFacts(): string {
-  const services = SERVICES.map((s) => s.label + " (" + s.blurb + ")").join("; ");
+  const services = SERVICES.map((s) => s.label + " (" + s.blurb + (s.quoteInPerson ? " Quote in person." : "") + ")").join("; ");
   const towns = TOWNS.map((t) => t.name).join(", ");
   const core = COUNTIES.filter((c) => c.isCoreArea).map((c) => c.shortName).join(", ");
   const expanding = COUNTIES.filter((c) => !c.isCoreArea).map((c) => c.shortName).join(", ");

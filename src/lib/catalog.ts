@@ -30,6 +30,8 @@ export type Service = {
    * Services without it keep the hourly-rate estimate.
    */
   startingPriceCents?: number;
+  /** No listed price: the mechanic quotes in person and the customer approves the final price. */
+  quoteInPerson?: boolean;
 };
 
 export const SERVICES: Service[] = [
@@ -48,8 +50,8 @@ export const SERVICES: Service[] = [
   { id: "alternator_starter", label: "Alternators/starters", blurb: "Charging or starting problems, alternator or starter replacement.", laborHours: 1, partsCents: 0, startingPriceCents: 69900 },
   { id: "transmission", label: "Transmissions", blurb: "Transmission diagnosis, fluid, or repair.", laborHours: 1, partsCents: 0, startingPriceCents: 24900 },
   { id: "exhaust", label: "Exhaust/emissions systems", blurb: "Exhaust leaks, mufflers, catalytic converters, and emissions problems.", laborHours: 1, partsCents: 0, startingPriceCents: 86900 },
-  { id: "engine_rebuild", label: "Engine rebuild", blurb: "Engine rebuild or major engine repair.", laborHours: 1, partsCents: 0 },
-  { id: "transmission_rebuild", label: "Transmission rebuild", blurb: "Transmission rebuild or major transmission repair.", laborHours: 1, partsCents: 0, startingPriceCents: 584900 },
+  { id: "engine_rebuild", label: "Engine rebuild / replacement", blurb: "Engine rebuild, replacement, or major engine repair.", laborHours: 1, partsCents: 0, quoteInPerson: true },
+  { id: "transmission_rebuild", label: "Transmission rebuild / replacement", blurb: "Transmission rebuild, replacement, or major transmission repair.", laborHours: 1, partsCents: 0, quoteInPerson: true },
   // Key Programming and Towing: quote on request.
   { id: "key_programming", label: "Key Programming", blurb: "Car key and key fob programming, lost keys, spare keys, transponder and push-to-start keys. Quote on request.", laborHours: 1, partsCents: 0 },
   { id: "towing", label: "Towing", blurb: "Tow or transport a vehicle with a tow truck or trailer. Quote on request.", laborHours: 1, partsCents: 0 },

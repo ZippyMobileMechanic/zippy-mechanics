@@ -1,3 +1,4 @@
+import { batchPaymentFilter } from "@/lib/in-person-quotes";
 import { isResponse, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { CARD_COMING_SOON } from "@/lib/payments";
@@ -23,7 +24,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const reference = method === "cashapp" ? "$" + cashTag : handle;
 
   const jobs = await sql<PayableJob>(
-    "select id, customer_id, mechanic_id, status, payment_status, requester_kind, is_emergency, is_inspection from jobs where fleet_batch_id = $1 and customer_id = $2 and status = 'requested' and payment_status in ('unpaid', 'stripe_requires_payment')",
+    "select id, customer_id, mechanic_id, status, payment_status, requester_kind, is_emergency, is_inspection, is_in_person_quote, in_person_quote_status from jobs where fleet_batch_id = $1 and customer_id = $2 and " + batchPaymentFilter() + " and payment_status in ('unpaid', 'stripe_requires_payment')",
     [id, user.id],
   );
   if (jobs.length === 0) return Response.json({ error: "Nothing in this request is waiting for payment." }, { status: 400 });

@@ -1,3 +1,5 @@
+import { isInPersonService } from "@/lib/in-person-quotes";
+import { notifyUser } from "@/lib/push";
 import { applyJobSplit } from "@/lib/split";
 import { withinAvailability } from "@/lib/sidejobs";
 import { isResponse, requireUser } from "@/lib/auth";
@@ -117,8 +119,8 @@ export async function POST(request: Request) {
         "id, customer_id, mechanic_id, status, service_type, problem, vehicle_year, vehicle_make, vehicle_model, " +
         "location_label, lat, lng, scheduled_at, quote_labor_cents, quote_travel_cents, quote_parts_cents, " +
         "quote_total_cents, platform_fee_cents, mechanic_payout_cents, payment_status, payment_provider, " +
-        "requester_kind, stock_number, dealership_name, labor_covered_cents, vin, fleet_batch_id" +
-        ") values ($1,$2,$3,'requested',$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'unpaid','pending','dealership',$19,$20,0,$21,$22)",
+        "requester_kind, stock_number, dealership_name, labor_covered_cents, vin, fleet_batch_id, is_in_person_quote" +
+        ") values ($1,$2,$3,'requested',$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'unpaid','pending','dealership',$19,$20,0,$21,$22," + (isInPersonService(line.serviceType) ? "true" : "false") + ")",
       [
         id,
         user.id,
@@ -147,11 +149,17 @@ export async function POST(request: Request) {
     await addEvent(
       id,
       "requested",
-      dealershipName + " requested one-time service (" + ready.lines.length + " vehicle" + (ready.lines.length === 1 ? "" : "s") + " in this request). Payment is needed before the mechanic is notified.",
+      isInPersonService(line.serviceType)
+        ? "In-person quote visit requested. The mechanic will send the final price for approval after seeing the vehicle."
+        : dealershipName + " requested one-time service (" + ready.lines.length + " vehicle" + (ready.lines.length === 1 ? "" : "s") + " in this request). Payment is needed before the mechanic is notified.",
       user.id,
     );
     jobIds.push(id);
   }
   for (const jobId of jobIds) await applyJobSplit(jobId, ready.mechanic.user_id);
+  const inPersonIds = jobIds.filter((_, index) => isInPersonService(ready.lines[index].serviceType));
+  if (inPersonIds.length > 0) {
+    await notifyUser(ready.mechanic.user_id, "New in-person quote visit", "A customer requested an in-person quote visit. Accept it to schedule the visit.", "/mechanic/jobs/" + inPersonIds[0]).catch(() => undefined);
+  }
   return Response.json({ batchId, jobIds, lines: publicLines(ready.lines), totals: ready.totals });
 }

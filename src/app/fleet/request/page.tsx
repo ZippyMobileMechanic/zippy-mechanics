@@ -1,5 +1,9 @@
 "use client";
 
+import { SERVICE_BY_ID, type ServiceId } from "@/lib/catalog";
+
+import { isInPersonService } from "@/lib/in-person-quotes";
+
 import { WarrantyNote } from "@/components/Warranty";
 import { StartsAtPrice } from "@/components/StartsAtPrice";
 
@@ -174,6 +178,10 @@ function FleetRequest() {
           items,
         }),
       });
+      if (lines.length > 0 && lines.every((line) => isInPersonService(line.serviceType))) {
+        router.push("/fleet");
+        return;
+      }
       router.push("/fleet/pay/" + result.batchId);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send the request.");
@@ -265,17 +273,29 @@ function FleetRequest() {
           <div className="card split">
             {lines.map((line) => (
               <div className="spread" key={line.vehicleId}>
-                <span>{line.unitNumber ? "Unit " + line.unitNumber : line.plate} · {line.vehicle} · {line.serviceType.replaceAll("_", " ")}</span>
-                <span>{line.serviceType === "key_programming" || line.serviceType === "towing" ? money(line.quote.totalCents) : <StartsAtPrice cents={line.quote.totalCents} />}</span>
+                <span>{line.unitNumber ? "Unit " + line.unitNumber : line.plate} · {line.vehicle} · {isInPersonService(line.serviceType) ? SERVICE_BY_ID[line.serviceType as ServiceId].label : line.serviceType.replaceAll("_", " ")}</span>
+                <span>{isInPersonService(line.serviceType) ? "Quote in person" : line.serviceType === "key_programming" || line.serviceType === "towing" ? money(line.quote.totalCents) : <StartsAtPrice cents={line.quote.totalCents} />}</span>
               </div>
             ))}
-            <div className="spread"><strong>Fleet total</strong><strong>{money(totals.totalCents)}</strong></div>
-            <div className="spread"><span>Mechanic payout</span><span>{money(totals.mechanicPayoutCents)}</span></div>
-            <div className="spread"><span>Zippy platform fee ({totals.platformFeePercent}%)</span><span>{money(totals.platformFeeCents)}</span></div>
-            <div className="notice">Next you can pay Zippy for all vehicles at once: scan to pay or Cash App $ZippyMechanics.</div>
+            {lines.length > 0 && lines.every((line) => isInPersonService(line.serviceType)) ? (
+              <>
+                <div className="spread"><strong>Fleet total</strong><strong>Quote in person</strong></div>
+                <div className="notice">No payment is needed to request an in-person quote visit. You will approve each final price before paying.</div>
+              </>
+            ) : (
+              <>
+                {lines.some((line) => isInPersonService(line.serviceType)) ? (
+                  <div className="muted">Fleet totals below exclude vehicles with an in-person quote.</div>
+                ) : null}
+                <div className="spread"><strong>Fleet total</strong><strong>{money(totals.totalCents)}</strong></div>
+                <div className="spread"><span>Mechanic payout</span><span>{money(totals.mechanicPayoutCents)}</span></div>
+                <div className="spread"><span>Zippy platform fee ({totals.platformFeePercent}%)</span><span>{money(totals.platformFeeCents)}</span></div>
+                <div className="notice">Next you can pay Zippy for all vehicles at once: scan to pay or Cash App $ZippyMechanics.</div>
+              </>
+            )}
           </div>
           <button className="btn primary block" disabled={busy || !slot} onClick={() => void book()}>
-            {busy ? "Sending…" : "Continue to payment"}
+            {busy ? "Sending…" : lines.length > 0 && lines.every((line) => isInPersonService(line.serviceType)) ? "Request in-person quote visit" : "Continue to payment"}
           </button>
           <button className="btn secondary block" onClick={() => setStep(2)}>Back</button>
         </div>

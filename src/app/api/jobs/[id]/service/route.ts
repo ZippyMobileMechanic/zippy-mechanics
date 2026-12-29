@@ -63,6 +63,8 @@ async function payload(jobId: string) {
       mechanic_payout_cents: job.mechanic_payout_cents,
       platform_fee_cents: job.platform_fee_cents,
       payment_status: job.payment_status,
+      is_in_person_quote: Boolean(job.is_in_person_quote),
+      in_person_quote_status: job.in_person_quote_status ?? "",
       service_parts_cents: Number((job as typeof job & { service_parts_cents?: number }).service_parts_cents ?? 0),
       service_base_total_cents: (job as typeof job & { service_base_total_cents?: number | null }).service_base_total_cents ?? null,
     },

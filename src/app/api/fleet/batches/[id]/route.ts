@@ -1,3 +1,4 @@
+import { canPayInPersonQuote, inPersonAmountDue, type InPersonFields } from "@/lib/in-person-quotes";
 import { isResponse, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { walletRecipient } from "@/lib/payments";
@@ -8,7 +9,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (isResponse(user)) return user;
   const { id } = await context.params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: "Request not found." }, { status: 404 });
-  const jobs = await sql<{
+  const jobs = await sql<InPersonFields & {
     id: string;
     status: string;
     payment_status: string;
@@ -23,21 +24,21 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     scheduled_at: string;
   }>(
     "select j.id, j.status, j.payment_status, j.vehicle_year, j.vehicle_make, j.vehicle_model, j.stock_number, " +
-      "j.quote_total_cents, j.platform_fee_cents, j.mechanic_payout_cents, j.scheduled_at, m.display_name as mechanic_name " +
+      "j.quote_total_cents, j.quote_labor_cents, j.quote_travel_cents, j.is_in_person_quote, j.in_person_quote_status, j.platform_fee_cents, j.mechanic_payout_cents, j.scheduled_at, m.display_name as mechanic_name " +
       "from jobs j left join mechanic_profiles m on m.user_id = j.mechanic_id " +
       "where j.fleet_batch_id = $1 and j.customer_id = $2 order by j.stock_number",
     [id, user.id],
   );
   if (jobs.length === 0) return Response.json({ error: "Request not found." }, { status: 404 });
-  const unpaid = jobs.filter((job) => (job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment") && job.status === "requested");
+  const unpaid = jobs.filter((job) => (job.payment_status === "unpaid" || job.payment_status === "stripe_requires_payment") && (job.is_in_person_quote ? canPayInPersonQuote(job) : job.status === "requested"));
   const pendingCount = jobs.filter((job) => job.payment_status === "zelle_pending" || job.payment_status === "cashapp_pending").length;
   return Response.json({
     batchId: id,
-    jobs,
+    jobs: jobs.map((job) => job.is_in_person_quote ? { ...job, quote_total_cents: inPersonAmountDue(job) } : job),
     unpaidCount: unpaid.length,
     pendingCount,
-    unpaidTotalCents: unpaid.reduce((sum, job) => sum + job.quote_total_cents, 0),
-    totalCents: jobs.reduce((sum, job) => sum + job.quote_total_cents, 0),
+    unpaidTotalCents: unpaid.reduce((sum, job) => sum + (job.is_in_person_quote ? inPersonAmountDue(job) : job.quote_total_cents), 0),
+    totalCents: jobs.reduce((sum, job) => sum + (job.is_in_person_quote ? inPersonAmountDue(job) : job.quote_total_cents), 0),
     platformFeeCents: jobs.reduce((sum, job) => sum + job.platform_fee_cents, 0),
     mechanicPayoutCents: jobs.reduce((sum, job) => sum + job.mechanic_payout_cents, 0),
     platformFeePercent: platformFeePercent(),
