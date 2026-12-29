@@ -23,9 +23,8 @@ export function ZippyInstall() {
   const visible =
     state.ready &&
     !excluded(pathname) &&
-    pathname !== "/download" && !pathname.startsWith("/download/") &&
-    !state.installed &&
-    ((state.platform === "ios" && state.safari) || state.platform === "android");
+    !state.running &&
+    state.mobile;
   const open = visible && openPath === pathname;
 
   useEffect(() => {

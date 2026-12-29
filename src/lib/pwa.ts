@@ -20,12 +20,31 @@ export function excluded(path: string): boolean {
   return path === "/admin" || path.startsWith("/admin/") || /^\/mechanic\/jobs\/[^/]+\/service(?:\/|$)/.test(path);
 }
 
+function mediaMatches(query: string): boolean {
+  try {
+    return typeof window.matchMedia === "function" && window.matchMedia(query).matches === true;
+  } catch {
+    return false;
+  }
+}
+
+export function isMobileDevice(): boolean {
+  const ua = navigator.userAgent;
+  return (
+    detectPlatform() !== "other" ||
+    /Mobile|Tablet|Silk|Kindle|BlackBerry|Windows Phone|CriOS|FxiOS|EdgiOS/i.test(ua) ||
+    mediaMatches("(pointer: coarse)") ||
+    mediaMatches("(any-pointer: coarse)") ||
+    window.innerWidth <= 1024
+  );
+}
+
 export function runningInstalled(): boolean {
   const nav = navigator as Navigator & { standalone?: boolean };
   return Boolean(
-    nav.standalone ||
+    nav.standalone === true ||
     isNativeApp() ||
-    ["standalone", "fullscreen", "minimal-ui"].some((mode) => window.matchMedia("(display-mode: " + mode + ")").matches),
+    mediaMatches("(display-mode: standalone)"),
   );
 }
 
@@ -84,6 +103,7 @@ export function useInstallState() {
     installed: false,
     running: false,
     deferred: null as InstallEvent | null,
+    mobile: false,
   });
 
   useEffect(() => {
@@ -96,19 +116,28 @@ export function useInstallState() {
         installed: running || installedThisSession || wasInstalled(),
         running,
         deferred: (window as InstallWindow).__zippyInstallPrompt ?? null,
+        mobile: isMobileDevice(),
       });
     };
     update();
-    const modes = ["standalone", "fullscreen", "minimal-ui"].map((m) => window.matchMedia("(display-mode: " + m + ")"));
-    modes.forEach((m) => m.addEventListener("change", update));
+    const modes = typeof window.matchMedia === "function" ? [window.matchMedia("(display-mode: standalone)")] : [];
+    modes.forEach((m) => {
+      if (m.addEventListener) m.addEventListener("change", update);
+      else m.addListener(update);
+    });
     window.addEventListener(INSTALL_CHANGE, update);
     window.addEventListener("pageshow", update);
     window.addEventListener("storage", update);
+    window.addEventListener("resize", update);
     return () => {
-      modes.forEach((m) => m.removeEventListener("change", update));
+      modes.forEach((m) => {
+        if (m.removeEventListener) m.removeEventListener("change", update);
+        else m.removeListener(update);
+      });
       window.removeEventListener(INSTALL_CHANGE, update);
       window.removeEventListener("pageshow", update);
       window.removeEventListener("storage", update);
+      window.removeEventListener("resize", update);
     };
   }, []);
 

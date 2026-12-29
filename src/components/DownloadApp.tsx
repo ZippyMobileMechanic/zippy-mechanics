@@ -75,9 +75,14 @@ function Steps({ steps }: { steps: { icon: IconName; text: ReactNode }[] }) {
 }
 
 export function AppleInstructions() {
+  const { ready, platform, safari } = useInstallState();
   return (
     <>
-      <p className="zdl-note">If you're using another browser, open zippymobilemechanic.com in Safari first.</p>
+      {ready && safari ? null : ready && platform === "ios" ? (
+        <p className="zdl-note"><strong>Open zippymobilemechanic.com in Safari first.</strong> Then follow the steps below to add Zippy to your home screen.</p>
+      ) : (
+        <p className="zdl-note">If you're using another browser, open zippymobilemechanic.com in Safari first.</p>
+      )}
       <Steps steps={[
         { icon: "safari", text: <>Open Zippy in <strong>Safari</strong> on your iPhone.</> },
         { icon: "share", text: <>Tap the <strong>Share</strong> button. On some iPhones, tap the <strong>⋯</strong> menu first to find it.</> },
