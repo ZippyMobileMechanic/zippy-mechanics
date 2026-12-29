@@ -88,8 +88,6 @@ export default function InsurerRequestPage() {
         {quote ? (
           <div className="split">
             <div className="spread"><strong>Flat fee per inspection</strong><strong>{money(quote.totalCents)}</strong></div>
-            <div className="spread"><span>Mechanic payout</span><span>{money(quote.mechanicPayoutCents)}</span></div>
-            <div className="spread"><span>Zippy platform fee ({quote.platformFeePercent}%)</span><span>{money(quote.platformFeeCents)}</span></div>
           </div>
         ) : null}
         <div className="notice">Next you pay Zippy directly: scan to pay or Cash App $ZippyMechanics. After payment, nearby mechanics can accept the inspection.</div>

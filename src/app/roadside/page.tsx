@@ -182,12 +182,6 @@ export default function RoadsidePage() {
           <div className="spread"><span>5 gallons of gas</span><span><span className="pill gold-badge">FREE GAS</span> {money(0)} / Free</span></div>
         ) : null}
         <div className="spread"><strong>Total</strong><strong>{money(quote?.totalCents ?? priceCents)}</strong></div>
-        {quote ? (
-          <>
-            <div className="spread"><span>Mechanic payout</span><span>{money(quote.mechanicPayoutCents)}</span></div>
-            <div className="spread"><span>Zippy platform fee ({quote.platformFeePercent}%)</span><span>{money(quote.platformFeeCents)}</span></div>
-          </>
-        ) : null}
         {place ? (
           <div className="muted">
             {nearbyCount > 0
