@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CSSProperties, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { DownloadChoices, WavingZippy } from "@/components/DownloadApp";
 import { excluded, saveDismissal, useInstallController, useInstallState } from "@/lib/pwa";
 
@@ -56,56 +56,10 @@ export function ZippyInstall() {
   }, [open, close]);
 
 
-  // Center the app circle just above Ask Zippy, including above bottom navigation.
-  const [position, setPosition] = useState<{ bottom: number; right: number; size: number } | null>(null);
-  useLayoutEffect(() => {
-    if (!visible) return;
-    let frame = 0;
-    const measure = () => {
-      frame = 0;
-      const chat = document.querySelector<HTMLElement>(".zchat-fab");
-      let next = { bottom: 16, right: 14, size: 60 };
-      if (chat) {
-        const rect = chat.getBoundingClientRect();
-        const size = Math.round(rect.height) || 60;
-        const right = Math.round(window.innerWidth - (rect.left + rect.right + size) / 2);
-        next = {
-          bottom: Math.round(window.innerHeight - rect.top + 10),
-          right: Math.max(8, Math.min(right, window.innerWidth - size - 8)),
-          size,
-        };
-      }
-      setPosition((prev) =>
-        prev && prev.bottom === next.bottom && prev.right === next.right && prev.size === next.size ? prev : next,
-      );
-    };
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(measure);
-    };
-    measure();
-    const chatRoot = document.querySelector(".zchat-root");
-    const mutations = new MutationObserver(schedule);
-    if (chatRoot) mutations.observe(chatRoot, { attributes: true, subtree: true, attributeFilter: ["class"], childList: true });
-    mutations.observe(document.body, { childList: true });
-    const resize = new ResizeObserver(schedule);
-    if (chatRoot) resize.observe(chatRoot);
-    window.addEventListener("resize", schedule);
-    window.addEventListener("orientationchange", schedule);
-    window.visualViewport?.addEventListener("resize", schedule);
-    return () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      mutations.disconnect();
-      resize.disconnect();
-      window.removeEventListener("resize", schedule);
-      window.removeEventListener("orientationchange", schedule);
-      window.visualViewport?.removeEventListener("resize", schedule);
-    };
-  }, [visible, pathname]);
-
-  if (!visible || !position) return null;
+  if (!visible) return null;
 
   return (
-    <div className="zapp-root" style={{ bottom: position.bottom, right: position.right, width: position.size, "--zapp-bottom": position.bottom + "px" } as CSSProperties}>
+    <div className="zapp-root">
       {open ? (
         <section id="zippy-install-sheet" className="zapp-sheet" role="dialog" aria-modal="false" aria-labelledby="zippy-install-title">
           <button ref={closeRef} type="button" className="zapp-close" aria-label="Close app choices" onClick={close}>
@@ -129,8 +83,8 @@ export function ZippyInstall() {
         ref={fabRef}
         type="button"
         className="zapp-fab"
-        aria-label="Get the Zippy app"
-        title="Get the Zippy app"
+        aria-label="Download App"
+        title="Download App"
         aria-expanded={open}
         aria-controls={open ? "zippy-install-sheet" : undefined}
         onClick={() => {
@@ -141,8 +95,10 @@ export function ZippyInstall() {
           }
         }}
       >
-        <WavingZippy size={position.size - 4} animated />
-        <span className="zapp-label" aria-hidden="true">App</span>
+        <span className="zapp-circle">
+          <WavingZippy size={56} animated />
+        </span>
+        <span className="zapp-label" aria-hidden="true">Download App</span>
       </button>
     </div>
   );
