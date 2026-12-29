@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Brand } from "@/components/Brand";
 import { SUPPORT_EMAIL } from "@/lib/support-copy";
 import { SupportForm } from "./SupportForm";
+import { GetAppLink } from "@/components/ZippyInstall";
 
 export const metadata: Metadata = { title: "Support" };
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
         <p className="footer-note">
           Zippy Support for mechanics &amp; customers: <a href={"mailto:" + SUPPORT_EMAIL}>{SUPPORT_EMAIL}</a>
         </p>
+        <p className="footer-note"><GetAppLink /></p>
       </div>
     </main>
   );

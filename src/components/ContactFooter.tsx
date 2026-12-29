@@ -1,4 +1,5 @@
 import { SUPPORT_EMAIL } from "@/lib/support-copy";
+import { GetAppLink } from "@/components/ZippyInstall";
 
 /** Contact block for the bottom of the home page: support and customer service email, and the ticket form. */
 export function ContactFooter() {
@@ -11,6 +12,7 @@ export function ContactFooter() {
       <p className="footer-note">
         <a className="contact-support-link" href="/support">Open a support ticket</a>
       </p>
+      <p className="footer-note"><GetAppLink /></p>
     </div>
   );
 }

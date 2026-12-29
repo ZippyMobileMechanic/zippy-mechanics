@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Mascot } from "@/components/Mascot";
 import { Brand } from "@/components/Brand";
 import { CustomersChoice } from "@/components/CustomersChoice";
+import { GetAppLink } from "@/components/ZippyInstall";
 import { api, homeFor } from "@/lib/client";
 
 /** Only allow same-site customer paths such as /customer/book?service=engine_rebuild. */
@@ -70,7 +71,7 @@ export default function LoginPage() {
         </button>
       </p>
       <p className="footer-note">New here? <Link href={signupHref}><strong>Create an account</strong></Link></p>
-      <p className="footer-note"><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></p>
+      <p className="footer-note"><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link> · <GetAppLink /></p>
 
       <CustomersChoice />
     </main>
