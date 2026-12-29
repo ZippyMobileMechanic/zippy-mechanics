@@ -1,6 +1,7 @@
 "use client";
 
 import { WarrantyNote } from "@/components/Warranty";
+import { StartsAtPrice } from "@/components/StartsAtPrice";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -231,7 +232,7 @@ export default function BookPage() {
           <MapView pins={pins} />
           {mechanics.length === 0 ? <div className="card">No approved mechanic covers that spot for this service yet.</div> : null}
           {mechanics.map((mechanic) => (
-            <button key={mechanic.id} className="card mechanic" onClick={() => void choose(mechanic)} style={{ textAlign: "left" }}>
+            <div key={mechanic.id} role="button" tabIndex={0} className="card mechanic" onClick={() => void choose(mechanic)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void choose(mechanic); } }} style={{ textAlign: "left", cursor: "pointer" }}>
               <div className="spread">
                 <strong>{mechanic.name}</strong>
                 <span className="stars">{mechanic.rating.toFixed(1)} ★</span>
@@ -243,9 +244,9 @@ export default function BookPage() {
               <div className="muted">{mechanic.skills.join(" · ")}</div>
               <div className="spread">
                 <span className="muted">Estimate</span>
-                <span className="price">{service === "key_programming" || service === "towing" ? "Quote on request" : money(mechanic.quote.totalCents)}</span>
+                <span className="price">{service === "key_programming" || service === "towing" ? "Quote on request" : <StartsAtPrice cents={mechanic.quote.totalCents} />}</span>
               </div>
-            </button>
+            </div>
           ))}
           <button className="btn secondary block" onClick={() => setStep(1)}>Back</button>
         </div>
@@ -274,12 +275,12 @@ export default function BookPage() {
             <div className="spread"><span>Parts estimate</span><span>{money(picked.quote.partsCents)}</span></div>
             {rewardInfo ? (
               <>
-                <div className="spread"><span>Normal price</span><span>{money(picked.quote.laborCents + picked.quote.travelCents + picked.quote.partsCents)}</span></div>
+                <div className="spread"><span>Normal price</span><span><StartsAtPrice cents={picked.quote.laborCents + picked.quote.travelCents + picked.quote.partsCents} /></span></div>
                 <div className="spread"><span>Zippy Rewards ({rewardInfo.points.toLocaleString("en-US")} points)</span><span>-{money(picked.quote.laborCents + picked.quote.travelCents + picked.quote.partsCents)}</span></div>
                 <div className="spread"><strong>Customer total</strong><strong>{money(0)}</strong></div>
               </>
             ) : (
-              <div className="spread"><strong>Customer total</strong><strong>{money(picked.quote.totalCents)}</strong></div>
+              <div className="spread"><strong>Customer total</strong><strong>{service === "key_programming" || service === "towing" ? money(picked.quote.totalCents) : <StartsAtPrice cents={picked.quote.totalCents} />}</strong></div>
             )}
             <div className="spread"><span>Mechanic payout</span><span>{money(picked.quote.mechanicPayoutCents)}</span></div>
             <div className="spread"><span>Zippy platform fee ({picked.quote.platformFeePercent ?? 25}%)</span><span>{money(picked.quote.platformFeeCents)}</span></div>

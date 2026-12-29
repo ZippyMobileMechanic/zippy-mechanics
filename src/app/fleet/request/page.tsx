@@ -1,6 +1,7 @@
 "use client";
 
 import { WarrantyNote } from "@/components/Warranty";
+import { StartsAtPrice } from "@/components/StartsAtPrice";
 
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -265,7 +266,7 @@ function FleetRequest() {
             {lines.map((line) => (
               <div className="spread" key={line.vehicleId}>
                 <span>{line.unitNumber ? "Unit " + line.unitNumber : line.plate} · {line.vehicle} · {line.serviceType.replaceAll("_", " ")}</span>
-                <span>{money(line.quote.totalCents)}</span>
+                <span>{line.serviceType === "key_programming" || line.serviceType === "towing" ? money(line.quote.totalCents) : <StartsAtPrice cents={line.quote.totalCents} />}</span>
               </div>
             ))}
             <div className="spread"><strong>Fleet total</strong><strong>{money(totals.totalCents)}</strong></div>

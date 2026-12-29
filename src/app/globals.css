@@ -2035,3 +2035,13 @@ body:has(.zdl-page) { background: radial-gradient(circle at top, #29200b, #000 5
 @media screen and (max-width: 340px) {
   .topbar .brand { font-size: 18px; gap: 8px; }
 }
+
+/* "Starts at $X*" service prices: the asterisk is a small link to the Pricing section on Terms. */
+.starts-at-star {
+  font-size: 0.7em;
+  vertical-align: super;
+  line-height: 0;
+  margin-left: 1px;
+  text-decoration: none;
+  color: inherit;
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { WarrantyNote } from "@/components/Warranty";
+import { StartsAtPrice } from "@/components/StartsAtPrice";
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -38,6 +39,10 @@ type Job = VinJob & {
   payment_reference: string;
   mechanic_name: string | null;
   is_emergency?: boolean;
+  is_inspection?: boolean;
+  is_key_programming?: boolean;
+  is_towing?: boolean;
+  service_type?: string;
   roadside_type?: string;
   contact_phone?: string;
   mechanic_lat: number | null;
@@ -174,7 +179,7 @@ export default function CustomerJobPage() {
           {job.service_parts_cents ? (
             <div className="spread"><span>Approved parts (paid to Zippy)</span><span>{money(job.service_parts_cents)}</span></div>
           ) : null}
-          <div className="spread"><span>Total due</span><strong>{money(job.quote_total_cents)}</strong></div>
+          <div className="spread"><span>Total due</span><strong>{job.is_emergency || job.is_inspection || job.is_key_programming || job.is_towing || job.service_type === "key_programming" || job.service_type === "towing" ? money(job.quote_total_cents) : <StartsAtPrice cents={job.quote_total_cents} />}</strong></div>
           <div className="spread"><span>Mechanic payout</span><span>{money(job.mechanic_payout_cents)}</span></div>
           <div className="spread"><span>Platform fee</span><span>{money(job.platform_fee_cents)}</span></div>
           {(job.payment_status === "zelle_pending" || job.payment_status === "cashapp_pending") ? <div className="notice" data-payment-pending>Payment pending owner confirmation. Zippy will confirm receipt of your payment.</div> : null}

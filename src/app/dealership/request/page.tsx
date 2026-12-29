@@ -1,6 +1,7 @@
 "use client";
 
 import { WarrantyNote } from "@/components/Warranty";
+import { StartsAtPrice } from "@/components/StartsAtPrice";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -283,7 +284,7 @@ export default function DealershipRequestPage() {
             {lines.map((line, index) => (
               <div className="spread" key={index}>
                 <span>{line.stockNumber ? "Stock " + line.stockNumber : "VIN " + line.vin} · {line.vehicle} · {line.serviceType.replaceAll("_", " ")}</span>
-                <span>{money(line.quote.totalCents)}</span>
+                <span>{line.serviceType === "key_programming" || line.serviceType === "towing" ? money(line.quote.totalCents) : <StartsAtPrice cents={line.quote.totalCents} />}</span>
               </div>
             ))}
             <div className="spread"><strong>Dealership total</strong><strong>{money(totals.totalCents)}</strong></div>
