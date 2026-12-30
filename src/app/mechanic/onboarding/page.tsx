@@ -114,6 +114,10 @@ export default function OnboardingPage() {
   async function submit() {
     const saved = await save();
     if (!saved) return;
+    if (!w9LegalName.trim() || !w9Address.trim()) {
+      setError("Add your legal name and address for the W-9 placeholder to submit.");
+      return;
+    }
     if (!backgroundConsent) {
       setError("Consent to the background check before submitting.");
       return;
@@ -173,9 +177,20 @@ export default function OnboardingPage() {
               </button>
             ))}
           </div>
-          <label>Tools you bring<input value={tools} onChange={(e) => setTools(e.target.value)} /></label>
-          <label>Work vehicle<input value={vehicle} onChange={(e) => setVehicle(e.target.value)} /></label>
-          <button className="btn primary block" onClick={() => setStep(3)}>Continue</button>
+          <label>Tools you bring (required)<input value={tools} onChange={(e) => setTools(e.target.value)} placeholder="e.g. full tool set and scanner" /></label>
+          <label>Work vehicle (required)<input value={vehicle} onChange={(e) => setVehicle(e.target.value)} placeholder="e.g. cargo van" /></label>
+          <button
+            className="btn primary block"
+            onClick={() => {
+              // Both are required to submit the application later; catch it here instead of at the last step.
+              if (!tools.trim() || !vehicle.trim()) {
+                setError("Add the tools you bring and your work vehicle to continue.");
+                return;
+              }
+              setError("");
+              setStep(3);
+            }}
+          >Continue</button>
         </div>
       ) : null}
 
@@ -215,7 +230,7 @@ export default function OnboardingPage() {
             This is a placeholder. Do not enter a real Social Security number or tax ID.
             Use the mock last four 0000. Background check status stays pending until the owner reviews the application.
           </div>
-          <label>Legal name<input value={w9LegalName} onChange={(e) => setW9LegalName(e.target.value)} /></label>
+          <label>Legal name (required)<input value={w9LegalName} onChange={(e) => setW9LegalName(e.target.value)} /></label>
           <label>Business name<input value={w9BusinessName} onChange={(e) => setW9BusinessName(e.target.value)} /></label>
           <label>Tax classification
             <select value={w9TaxClass} onChange={(e) => setW9TaxClass(e.target.value)}>
@@ -223,7 +238,7 @@ export default function OnboardingPage() {
               <option value="llc">LLC</option>
             </select>
           </label>
-          <label>Address<input value={w9Address} onChange={(e) => setW9Address(e.target.value)} /></label>
+          <label>Address (required)<input value={w9Address} onChange={(e) => setW9Address(e.target.value)} /></label>
           <label>Mock TIN last 4<input value={w9MockLast4} onChange={(e) => setW9MockLast4(e.target.value)} inputMode="numeric" maxLength={4} /></label>
           <label className="row">
             <input type="checkbox" checked={backgroundConsent} onChange={(e) => setBackgroundConsent(e.target.checked)} style={{ width: 20 }} />

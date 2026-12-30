@@ -194,7 +194,7 @@ export default function RoadsidePage() {
           <div className="muted">
             {nearbyCount > 0
               ? nearbyCount + " nearby mechanic" + (nearbyCount === 1 ? "" : "s") + " can take this. After payment, the nearest are alerted and the first to accept comes to you."
-              : "No approved mechanic covers this spot for that service right now."}
+              : "A mechanic is being assigned shortly. You can still request help here, and Zippy will assign a mechanic."}
           </div>
         ) : null}
         {nearby.length > 0 ? (
@@ -204,7 +204,7 @@ export default function RoadsidePage() {
       </section>
 
       <WarrantyNote />
-      <button className="btn primary block" style={{ marginTop: 12 }} disabled={busy || !place || nearbyCount === 0} onClick={() => void submit()}>
+      <button className="btn primary block" style={{ marginTop: 12 }} disabled={busy || !place} onClick={() => void submit()}>
         {busy ? "Sending…" : "Request help and continue to payment"}
       </button>
       <p className="footer-note">Already requested? <Link href="/login">Log in</Link> to track it, or keep this browser open on the tracking page.</p>

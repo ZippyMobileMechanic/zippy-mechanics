@@ -169,7 +169,7 @@ export class RedeemError extends Error {
 }
 
 export type RewardBooking = {
-  mechanicId: string;
+  mechanicId: string | null;
   vehicleYear: number;
   vehicleMake: string;
   vehicleModel: string;

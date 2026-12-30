@@ -2,6 +2,7 @@ import { mechanicOffersService, SERVICE_BY_ID, type ServiceId } from "@/lib/cata
 import { sql } from "@/lib/db";
 import { milesBetween } from "@/lib/geo";
 import { quoteJob } from "@/lib/pricing";
+import { openSlots, unassignedQuote } from "@/lib/unassigned";
 
 type Profile = {
   user_id: string;
@@ -74,5 +75,6 @@ export async function GET(request: Request) {
     .filter((mechanic) => mechanicOffersService(mechanic.skills, wanted))
     .sort((a, b) => a.miles - b.miles);
 
-  return Response.json({ mechanics });
+  // When nobody covers this spot, the page still lets the customer request; Zippy assigns a mechanic.
+  return Response.json({ mechanics, unassignedQuote: unassignedQuote(wanted, lat, lng), openSlots: openSlots() });
 }

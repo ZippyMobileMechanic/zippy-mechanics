@@ -51,6 +51,8 @@ export default function BookPage() {
   const [service, setService] = useState("battery");
   const [problem, setProblem] = useState("The car will not start and the battery seems dead.");
   const [mechanics, setMechanics] = useState<Mechanic[]>([]);
+  const [unassignedQuote, setUnassignedQuote] = useState<Mechanic["quote"] | null>(null);
+  const [openSlots, setOpenSlots] = useState<string[]>([]);
   const [picked, setPicked] = useState<Mechanic | null>(null);
   const [slots, setSlots] = useState<string[]>([]);
   const [slot, setSlot] = useState("");
@@ -124,10 +126,12 @@ export default function BookPage() {
     setError("");
     setBusy(true);
     try {
-      const data = await api<{ mechanics: Mechanic[] }>(
+      const data = await api<{ mechanics: Mechanic[]; unassignedQuote?: Mechanic["quote"]; openSlots?: string[] }>(
         `/api/mechanics?lat=${place.lat}&lng=${place.lng}&service=${service}`,
       );
       setMechanics(data.mechanics);
+      setUnassignedQuote(data.unassignedQuote ?? null);
+      setOpenSlots(data.openSlots ?? []);
       setStep(2);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not find mechanics.");
@@ -145,6 +149,29 @@ export default function BookPage() {
     setStep(3);
   }
 
+  /** Nobody approved covers this spot or service: continue without picking a mechanic. Zippy assigns one. */
+  function continueUnassigned() {
+    if (!unassignedQuote) return;
+    setError("");
+    setPicked({
+      id: "",
+      name: "A mechanic is being assigned shortly",
+      bio: "",
+      city: town,
+      lat: place.lat,
+      lng: place.lng,
+      skills: [],
+      certifications: [],
+      rating: 0,
+      ratingCount: 0,
+      miles: 0,
+      quote: unassignedQuote,
+    });
+    setSlots(openSlots);
+    setSlot(openSlots[0] ?? "");
+    setStep(3);
+  }
+
   async function book() {
     if (!picked || !slot) return;
     setBusy(true);
@@ -155,7 +182,7 @@ export default function BookPage() {
           method: "POST",
           body: JSON.stringify({
             reward,
-            mechanicId: picked.id,
+            mechanicId: picked.id || undefined,
             problem,
             vehicleYear: Number(year),
             vehicleMake: make,
@@ -172,7 +199,7 @@ export default function BookPage() {
       const result = await api<{ id: string }>("/api/jobs", {
         method: "POST",
         body: JSON.stringify({
-          mechanicId: picked.id,
+          mechanicId: picked.id || undefined,
           serviceType: service,
           problem,
           vehicleYear: Number(year),
@@ -243,7 +270,21 @@ export default function BookPage() {
       {step === 2 ? (
         <div className="stack">
           <MapView pins={pins} />
-          {mechanics.length === 0 ? <div className="card">No approved mechanic covers that spot for this service yet.</div> : null}
+          {mechanics.length === 0 ? (
+            <div className="card stack" id="assigning-soon">
+              <strong>A mechanic is being assigned shortly</strong>
+              <div className="muted">You can still request this service here. Zippy will assign a mechanic for your visit.</div>
+              {unassignedQuote ? (
+                <div className="spread">
+                  <span className="muted">{isInPersonService(service) ? SERVICE_BY_ID[service as ServiceId].label : "Estimate"}</span>
+                  <span className="price">{isInPersonService(service) ? "Quote in person" : service === "key_programming" || service === "towing" ? "Quote on request" : <StartsAtPrice cents={unassignedQuote.totalCents} />}</span>
+                </div>
+              ) : null}
+              <button type="button" className="btn primary block" disabled={!unassignedQuote} onClick={() => continueUnassigned()}>
+                {reward ? "Continue with this reward" : "Continue to request"}
+              </button>
+            </div>
+          ) : null}
           {mechanics.map((mechanic) => (
             <div key={mechanic.id} role="button" tabIndex={0} className="card mechanic" onClick={() => void choose(mechanic)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void choose(mechanic); } }} style={{ textAlign: "left", cursor: "pointer" }}>
               <div className="spread">
@@ -270,7 +311,7 @@ export default function BookPage() {
           <div className="card stack">
             <div className="spread">
               <strong>{picked.name}</strong>
-              <span>{formatMiles(picked.miles)}</span>
+              {picked.id ? <span>{formatMiles(picked.miles)}</span> : null}
             </div>
             <p className="muted">{picked.bio}</p>
             <label>Arrival window

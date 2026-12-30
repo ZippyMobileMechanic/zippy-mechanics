@@ -9,6 +9,7 @@ import type { Availability } from "@/lib/catalog";
 import { milesBetween } from "@/lib/geo";
 import { quoteJob } from "@/lib/pricing";
 import { applyJobSplit } from "@/lib/split";
+import { unassignedQuote } from "@/lib/unassigned";
 
 export async function GET() {
   const user = await requireUser();
@@ -67,22 +68,24 @@ export async function POST(request: Request) {
   }>(
     `select user_id, lat, lng, service_radius_miles, hourly_rate_cents, skills, status, is_dealership_tech, availability, payout_percent
      from mechanic_profiles where user_id = $1`,
-    [mechanicId],
+    [/^[0-9a-f-]{36}$/i.test(mechanicId) ? mechanicId : "00000000-0000-0000-0000-000000000000"],
   );
   const mechanic = profiles[0];
-  if (!mechanic || mechanic.status !== "approved") {
+  // No mechanic picked: nobody approved covers this spot or service. Zippy takes the request and assigns a mechanic.
+  const unassigned = !mechanicId;
+  if (!unassigned && (!mechanic || mechanic.status !== "approved")) {
     return Response.json({ error: "That mechanic is not taking jobs." }, { status: 400 });
   }
-  const miles = milesBetween(lat, lng, Number(mechanic.lat), Number(mechanic.lng));
-  if (mechanic.is_dealership_tech && !withinAvailability(mechanic.availability, when)) {
+  const miles = unassigned ? 0 : milesBetween(lat, lng, Number(mechanic.lat), Number(mechanic.lng));
+  if (!unassigned && mechanic.is_dealership_tech && !withinAvailability(mechanic.availability, when)) {
     return Response.json({ error: "That dealership technician only takes side jobs during their side-job windows. Pick one of their open times." }, { status: 400 });
   }
-  if (miles > mechanic.service_radius_miles) {
+  if (!unassigned && miles > mechanic.service_radius_miles) {
     return Response.json({ error: "That mechanic is outside their service area for this location." }, { status: 400 });
   }
 
   // Customers pay per repair: the quote is always the full labor + travel + parts.
-  const quote = quoteJob({
+  const quote = unassigned ? unassignedQuote(serviceType, lat, lng) : quoteJob({
     serviceType,
     hourlyRateCents: mechanic.hourly_rate_cents,
     customerLat: lat,
@@ -113,7 +116,7 @@ export async function POST(request: Request) {
     [
       id,
       user.id,
-      mechanicId,
+      unassigned ? null : mechanicId,
       serviceType,
       problem,
       vehicleYear,
@@ -146,13 +149,16 @@ export async function POST(request: Request) {
       : "Visit requested. Payment is needed before the mechanic is notified.",
     user.id,
   );
-  const stored = await applyJobSplit(id, mechanicId);
+  const stored = await applyJobSplit(id, unassigned ? null : mechanicId);
   if (stored) {
     quote.mechanicPayoutCents = stored.mechanicPayoutCents;
     quote.platformFeeCents = stored.platformFeeCents;
     quote.platformFeePercent = 100 - stored.payoutPercent;
   }
-  if (isInPersonService(serviceType)) {
+  if (unassigned) {
+    await addEvent(id, "requested", "No approved mechanic covered this spot yet. Waiting for Zippy to assign a mechanic.", user.id);
+  }
+  if (!unassigned && isInPersonService(serviceType)) {
     await notifyUser(mechanicId, "New in-person quote visit", "A customer requested an in-person quote visit. Accept it to schedule the visit.", "/mechanic/jobs/" + id).catch(() => undefined);
   }
   return Response.json({ id, quote });

@@ -96,7 +96,7 @@ export default function DealershipPayPage() {
     <main className="shell">
       <Brand href="/dealership" />
       <h1 style={{ marginTop: 16 }}>Pay for the one-time service</h1>
-      <p className="muted">{data.jobs.length} vehicle{data.jobs.length === 1 ? "" : "s"} with {data.jobs[0]?.mechanic_name}</p>
+      <p className="muted">{data.jobs.length} vehicle{data.jobs.length === 1 ? "" : "s"} {data.jobs[0]?.mechanic_name ? "with " + data.jobs[0].mechanic_name : "· A mechanic is being assigned shortly"}</p>
       <div className="card split">
         {data.jobs.map((job) => (
           <div className="spread" key={job.id}>

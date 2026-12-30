@@ -27,10 +27,9 @@ export async function POST(request: Request) {
   const name = String(body.name ?? "").trim().slice(0, 80);
 
   const nearby = await nearestRoadsideMechanics(lat, lng, type.id);
-  if (nearby.length === 0) {
-    return Response.json({ error: "No approved mechanic covers this location for that roadside service right now." }, { status: 400 });
-  }
-  const batteryCents = type.battery ? nearby[0].battery_price_cents : 0;
+  // Nobody approved covers this spot: still take the request. It stays unassigned for Zippy to assign a mechanic.
+  // Battery price falls back to the standard default, the same as the price shown on the roadside page.
+  const batteryCents = type.battery ? nearby[0]?.battery_price_cents ?? 18900 : 0;
   const quote = roadsideQuote(batteryCents);
 
   let user: { id: string; role: string } | null = await currentUser();
@@ -85,5 +84,8 @@ export async function POST(request: Request) {
     "Emergency roadside request (" + type.label + "). Payment is needed before nearby mechanics are alerted.",
     user.id,
   );
+  if (nearby.length === 0) {
+    await addEvent(id, "requested", "No approved mechanic covered this spot yet. Waiting for Zippy to assign a mechanic.", user.id);
+  }
   return Response.json({ id, guest, quote, nearbyCount: nearby.length });
 }

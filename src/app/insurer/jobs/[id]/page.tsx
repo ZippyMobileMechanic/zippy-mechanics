@@ -102,7 +102,7 @@ export default function InsurerJobPage() {
         <div className="spread"><span>Owner contact</span><span>{job.owner_contact}</span></div>
         <div className="spread"><span>Due date</span><span>{job.due_date ? String(job.due_date).slice(0, 10) : ""}</span></div>
         <div><span className="muted">Damage notes</span><p>{job.damage_notes}</p></div>
-        <div className="spread"><span>Mechanic</span><span>{job.mechanic_name ?? (unpaid ? "Not sent yet" : "Waiting for a nearby mechanic to accept")}</span></div>
+        <div className="spread"><span>Mechanic</span><span>{job.mechanic_name ?? (["cancelled", "declined"].includes(job.status) ? "No mechanic assigned" : "A mechanic is being assigned shortly")}</span></div>
         <div className="spread"><span>Report submitted</span><span>{job.inspection_submitted_at ? when(job.inspection_submitted_at) : "Not yet"}</span></div>
         <div className="split">
           <div className="spread"><span>Inspection fee</span><strong>{money(job.quote_total_cents)}</strong></div>

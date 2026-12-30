@@ -12,6 +12,8 @@ const HOME_SECTIONS: Record<string, string> = {
   "for-dealerships": "dealerships",
   "for-mechanics": "mechanics",
   "for-dealership-techs": "mechanics",
+  // The Zippy Rewards note inside the For customers card.
+  "customer-rewards-note": "rewards",
 };
 
 /** Per-tab throttle so refreshes and repeat views of the same area don't inflate counts. */
@@ -70,7 +72,46 @@ export function VisitTracker() {
       send({ path: pathname, search, hash });
     }
 
-    if (pathname !== "/" || typeof IntersectionObserver === "undefined") return;
+    // A link straight to a section (for example /customer#zippy-rewards) is counted by the server without the
+    // # part, so send the section view from the browser, which can see it.
+    if (initial && hash && pathname !== "/") send({ path: pathname, search, hash });
+
+    if (typeof IntersectionObserver === "undefined") return;
+    if (pathname === "/customer") {
+      // The rewards card renders after its data loads, so watch for it if it is not there yet.
+      let rewardsObserver: IntersectionObserver | null = null;
+      let watcher: MutationObserver | null = null;
+      const attach = () => {
+        const rewards = document.getElementById("zippy-rewards");
+        if (!rewards || rewardsObserver) return Boolean(rewardsObserver);
+        rewardsObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            rewardsObserver?.disconnect();
+            if (!throttled("section:rewards")) send({ path: "/customer", search: "", hash: "#zippy-rewards" });
+          }
+        },
+        { threshold: 0.3 },
+      );
+        rewardsObserver.observe(rewards);
+        return true;
+      };
+      if (!attach()) {
+        watcher = new MutationObserver(() => {
+          if (attach()) {
+            watcher?.disconnect();
+            watcher = null;
+          }
+        });
+        watcher.observe(document.body, { childList: true, subtree: true });
+      }
+      return () => {
+        rewardsObserver?.disconnect();
+        watcher?.disconnect();
+      };
+    }
+    if (pathname !== "/") return;
     const seen = new Set<string>();
     const observer = new IntersectionObserver(
       (entries) => {

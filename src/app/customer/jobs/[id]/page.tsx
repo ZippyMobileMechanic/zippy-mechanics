@@ -127,7 +127,7 @@ export default function CustomerJobPage() {
               ? "Pay to alert the nearest available mechanics."
               : job.mechanic_name
                 ? "Your mechanic is " + job.mechanic_name + "."
-                : "The nearest available mechanics have been alerted. The first to accept will take your request."}
+                : "A mechanic is being assigned shortly."}
           </div>
           {job.contact_phone ? <div>Contact phone: {job.contact_phone}</div> : null}
           {job.roadside_type === "gas" ? <div style={{ marginTop: 6 }}><span className="pill gold-badge">FREE GAS – 5 gallons included at no cost</span> · {money(0)} / Free</div> : null}
@@ -177,7 +177,7 @@ export default function CustomerJobPage() {
       ) : null}
       {job.scanned_vin ? <div style={{ marginBottom: 12 }}><VinSummary job={job} audience="customer" /></div> : null}
       <div className="card stack" style={{ marginTop: 12 }}>
-        <div><strong>{job.mechanic_name}</strong> · {when(job.scheduled_at)}</div>
+        <div><strong>{job.mechanic_name ?? (["cancelled", "declined"].includes(job.status) ? "No mechanic assigned" : "A mechanic is being assigned shortly")}</strong> · {when(job.scheduled_at)}</div>
         <p>{job.problem}</p>
         <div className="split">
           <div className="spread"><span>Labor</span><span>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.quote_labor_cents))}</span></div>

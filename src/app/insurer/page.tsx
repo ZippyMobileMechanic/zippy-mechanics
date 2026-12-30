@@ -82,7 +82,7 @@ export default function InsurerHome() {
         </div>
         <div className="muted">{job.vehicle_year} {job.vehicle_make} {job.vehicle_model} · {job.location_label}</div>
         <div className="muted">
-          Due {job.due_date ? String(job.due_date).slice(0, 10) : when(job.scheduled_at)} · {job.mechanic_name ?? (unpaid ? "Payment needed" : "Waiting for a nearby mechanic")}
+          Due {job.due_date ? String(job.due_date).slice(0, 10) : when(job.scheduled_at)} · {job.mechanic_name ?? (unpaid ? "Payment needed" : ["cancelled", "declined"].includes(job.status) ? "No mechanic assigned" : "A mechanic is being assigned shortly")}
         </div>
         <div className="spread">
           <span>{money(job.quote_total_cents)}</span>

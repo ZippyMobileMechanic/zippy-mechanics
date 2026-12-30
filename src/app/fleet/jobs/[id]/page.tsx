@@ -134,7 +134,7 @@ export default function FleetJobPage() {
       <DiagnosisSummary summary={service} audience="customer" />
       {id ? <PartsQuote jobId={id} /> : null}
       <div className="card stack" style={{ marginTop: 12 }}>
-        <div><strong>{job.mechanic_name}</strong> · {when(job.scheduled_at)}</div>
+        <div><strong>{job.mechanic_name ?? (["cancelled", "declined"].includes(job.status) ? "No mechanic assigned" : "A mechanic is being assigned shortly")}</strong> · {when(job.scheduled_at)}</div>
         <p>{job.problem}</p>
         <div className="split">
           <div className="spread"><span>Total</span><strong>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.quote_total_cents))}</strong></div>

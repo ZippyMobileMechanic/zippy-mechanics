@@ -55,6 +55,7 @@ function FleetRequest() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [selected, setSelected] = useState<Record<string, { serviceType: string; problem: string }>>({});
   const [mechanics, setMechanics] = useState<Mechanic[]>([]);
+  const [openSlots, setOpenSlots] = useState<string[]>([]);
   const [picked, setPicked] = useState<Mechanic | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [totals, setTotals] = useState<Totals | null>(null);
@@ -128,7 +129,8 @@ function FleetRequest() {
     setBusy(true);
     try {
       // Same nearby matching as drivers and dealerships. Keep mechanics who can do every selected service.
-      const data = await api<{ mechanics: Mechanic[] }>("/api/mechanics?lat=" + place.lat + "&lng=" + place.lng + "&service=other");
+      const data = await api<{ mechanics: Mechanic[]; openSlots?: string[] }>("/api/mechanics?lat=" + place.lat + "&lng=" + place.lng + "&service=other");
+      setOpenSlots(data.openSlots ?? []);
       const services = [...new Set(items.map((item) => item.serviceType))];
       setMechanics(data.mechanics.filter((mechanic) =>
         services.every((service) => mechanicOffersService(mechanic.skills, service)),
@@ -162,6 +164,25 @@ function FleetRequest() {
     }
   }
 
+  /** Nobody approved covers this location for every selected service: continue without picking a mechanic. Zippy assigns one. */
+  async function continueUnassigned() {
+    setError("");
+    try {
+      const preview = await api<{ lines: Line[]; totals: Totals }>("/api/fleet/requests", {
+        method: "POST",
+        body: JSON.stringify({ preview: true, lat: place.lat, lng: place.lng, items }),
+      });
+      setPicked({ id: "", name: "A mechanic is being assigned shortly", city: town, lat: place.lat, lng: place.lng, skills: [], certifications: [], rating: 0, ratingCount: 0, miles: 0, quote: preview.lines[0]?.quote as Mechanic["quote"] });
+      setLines(preview.lines);
+      setTotals(preview.totals);
+      setSlots(openSlots);
+      setSlot(openSlots[0] ?? "");
+      setStep(3);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not price this request.");
+    }
+  }
+
   async function book() {
     if (!picked || !slot) return;
     setBusy(true);
@@ -170,7 +191,7 @@ function FleetRequest() {
       const result = await api<{ batchId: string }>("/api/fleet/requests", {
         method: "POST",
         body: JSON.stringify({
-          mechanicId: picked.id,
+          mechanicId: picked.id || undefined,
           lat: place.lat,
           lng: place.lng,
           locationLabel: town + " fleet location",
@@ -240,7 +261,13 @@ function FleetRequest() {
       {step === 2 ? (
         <div className="stack">
           <MapView pins={pins} />
-          {mechanics.length === 0 ? <div className="card">No approved mechanic covers this location for every selected service.</div> : null}
+          {mechanics.length === 0 ? (
+            <div className="card stack" id="assigning-soon">
+              <strong>A mechanic is being assigned shortly</strong>
+              <div className="muted">You can still send this request. Zippy will assign a mechanic.</div>
+              <button type="button" className="btn primary block" onClick={() => void continueUnassigned()}>Continue to request</button>
+            </div>
+          ) : null}
           {mechanics.map((mechanic) => (
             <button key={mechanic.id} className="card mechanic" onClick={() => void choose(mechanic)} style={{ textAlign: "left" }}>
               <div className="spread">

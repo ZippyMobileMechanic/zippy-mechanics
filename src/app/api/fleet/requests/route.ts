@@ -7,6 +7,7 @@ import { sql } from "@/lib/db";
 import { fleetMechanic, fleetProfile, fleetVehicles, mechanicCovers, quoteForVehicle, type FleetRequestItem } from "@/lib/fleet";
 import { addEvent } from "@/lib/jobs";
 import { platformFeePercent } from "@/lib/fees";
+import { unassignedQuote } from "@/lib/unassigned";
 import { applyJobSplit } from "@/lib/split";
 
 type Body = {
@@ -39,16 +40,18 @@ async function prepare(userId: string, body: Body) {
   const lat = Number(body.lat);
   const lng = Number(body.lng);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return { error: "Choose where the vehicles are." };
-  const mechanic = await fleetMechanic(String(body.mechanicId ?? ""));
-  if (!mechanic || !mechanicCovers(mechanic, lat, lng)) return { error: "That mechanic is not available for this location." };
-  const lines = chosen.map((entry) => ({ ...entry, quote: quoteForVehicle(mechanic, entry.serviceType, lat, lng) }));
+  // No mechanic picked: nobody approved covers this location. Zippy takes the request and assigns a mechanic.
+  const unassigned = !String(body.mechanicId ?? "").trim();
+  const mechanic = unassigned ? null : await fleetMechanic(String(body.mechanicId ?? ""));
+  if (!unassigned && (!mechanic || !mechanicCovers(mechanic, lat, lng))) return { error: "That mechanic is not available for this location." };
+  const lines = chosen.map((entry) => ({ ...entry, quote: mechanic ? quoteForVehicle(mechanic, entry.serviceType, lat, lng) : unassignedQuote(entry.serviceType, lat, lng) }));
   const totals = {
     totalCents: lines.reduce((sum, line) => sum + line.quote.totalCents, 0),
     platformFeeCents: lines.reduce((sum, line) => sum + line.quote.platformFeeCents, 0),
     mechanicPayoutCents: lines.reduce((sum, line) => sum + line.quote.mechanicPayoutCents, 0),
     platformFeePercent: platformFeePercent(),
   };
-  return { lines, totals, mechanic, lat, lng };
+  return { lines, totals, mechanic, unassigned, lat, lng };
 }
 
 /** Preview combined quotes, or create one unpaid job per vehicle in a single batch. */
@@ -67,10 +70,10 @@ export async function POST(request: Request) {
     serviceType: line.serviceType,
     quote: line.quote,
   }));
-  if (body.preview) return Response.json({ lines: previewLines, totals: ready.totals, mechanicName: ready.mechanic.display_name });
+  if (body.preview) return Response.json({ lines: previewLines, totals: ready.totals, mechanicName: ready.mechanic?.display_name ?? "" });
 
   const when = new Date(String(body.scheduledAt ?? ""));
-  if (ready.mechanic.is_dealership_tech && !withinAvailability(ready.mechanic.availability, when)) {
+  if (ready.mechanic?.is_dealership_tech && !withinAvailability(ready.mechanic.availability, when)) {
     return Response.json({ error: "That dealership technician only takes side jobs during their side-job windows. Pick one of their open times." }, { status: 400 });
   }
   if (Number.isNaN(when.getTime()) || when.getTime() < Date.now()) {
@@ -95,7 +98,7 @@ export async function POST(request: Request) {
       [
         id,
         user.id,
-        ready.mechanic.user_id,
+        ready.mechanic?.user_id ?? null,
         line.serviceType,
         line.problem,
         line.vehicle.vehicle_year,
@@ -127,9 +130,12 @@ export async function POST(request: Request) {
     );
     jobIds.push(id);
   }
-  for (const jobId of jobIds) await applyJobSplit(jobId, ready.mechanic.user_id);
+  for (const jobId of jobIds) await applyJobSplit(jobId, ready.mechanic?.user_id ?? null);
+  if (ready.unassigned) {
+    for (const jobId of jobIds) await addEvent(jobId, "requested", "No approved mechanic covered this location yet. Waiting for Zippy to assign a mechanic.", user.id);
+  }
   const inPersonIds = jobIds.filter((_, index) => isInPersonService(ready.lines[index].serviceType));
-  if (inPersonIds.length > 0) {
+  if (inPersonIds.length > 0 && ready.mechanic) {
     await notifyUser(ready.mechanic.user_id, "New in-person quote visit", "A customer requested an in-person quote visit. Accept it to schedule the visit.", "/mechanic/jobs/" + inPersonIds[0]).catch(() => undefined);
   }
   return Response.json({ batchId, jobIds, lines: previewLines, totals: ready.totals });

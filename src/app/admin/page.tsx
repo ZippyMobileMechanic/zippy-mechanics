@@ -151,6 +151,7 @@ type Insurer = {
 };
 
 type Job = {
+  service_type?: string;
   service?: DiagnosisSummaryView | null;
   service_parts_cents?: number;
   is_key_programming?: boolean;
@@ -468,6 +469,7 @@ export default function AdminPage() {
   const approvedMechanics = mechanics.filter((mechanic) => mechanic.status === "approved");
   const pending = mechanics.filter((mechanic) => mechanic.status === "pending");
 
+  const unassignedJobs = jobs.filter((job) => !job.mechanic_id && ["requested", "accepted"].includes(job.status));
   return (
     <main className="shell wide">
       <header className="topbar">
@@ -811,6 +813,38 @@ export default function AdminPage() {
       </> : null}
 
       {can("bookings") ? <>
+      <section className="stack" style={{ marginTop: 18 }} id="unassigned-jobs">
+        <h2>Unassigned — needs a mechanic ({unassignedJobs.length})</h2>
+        <p className="muted">Requests with no mechanic yet, including places no approved mechanic covers. Zippy assigns a mechanic here{can("bookings_edit") ? " with the Assign mechanic box on each job below" : ""}.</p>
+        {unassignedJobs.length === 0 ? <div className="muted">Every open job has a mechanic.</div> : null}
+        {unassignedJobs.map((job) => (
+          <div className="card stack" key={"unassigned-" + job.id} style={{ border: "1px solid var(--gold, #d4af37)" }}>
+            <div className="spread">
+              <strong>{job.requester_kind === "dealership" ? job.dealership_name || job.customer_name : job.requester_kind === "fleet" ? job.fleet_company_name || job.customer_name : job.requester_kind === "insurer" ? job.insurer_company_name || job.customer_name : job.customer_name}</strong>
+              <span className="pill emergency">Unassigned — needs a mechanic</span>
+            </div>
+            <div className="muted">
+              {job.is_emergency ? <span className="pill emergency">Emergency roadside </span> : null}
+              {job.is_inspection ? <span className="pill ink">Insurance inspection </span> : null}
+              {job.service_type ? job.service_type.replaceAll("_", " ") + " · " : ""}
+              {job.vehicle_year ? job.vehicle_year + " " : ""}{job.vehicle_make ?? ""} {job.vehicle_model ?? ""} · {job.location_label} · {when(job.scheduled_at)}
+              {job.contact_phone ? " · Phone " + job.contact_phone : ""}
+            </div>
+            <div className="muted">{STATUS_LABEL[job.status] ?? job.status} · Payment: {job.payment_status.replaceAll("_", " ")}</div>
+            {can("bookings_edit") ? (
+              <div className="row" style={{ flexWrap: "wrap", alignItems: "flex-end" }}>
+                <label style={{ flex: 1 }}>Assign mechanic
+                  <select value={assignPick[job.id] ?? ""} onChange={(e) => setAssignPick((p) => ({ ...p, [job.id]: e.target.value }))}>
+                    <option value="">Choose an approved mechanic</option>
+                    {approvedMechanics.map((m) => <option key={m.user_id} value={m.user_id}>{m.display_name}</option>)}
+                  </select>
+                </label>
+                <button type="button" className="btn secondary" onClick={() => void assignBooking(job.id)}>Assign</button>
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </section>
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Jobs</h2>
         {jobs.map((job) => (
@@ -828,6 +862,7 @@ export default function AdminPage() {
               {job.requester_kind === "fleet" ? `Fleet${job.stock_number ? ` · Unit ${job.stock_number}` : ""} · ` : ""}
               {job.is_inspection ? `Claim ${job.claim_number} · ` : ""}
               {job.contact_phone ? `Phone ${job.contact_phone} · ` : ""}
+              {!job.mechanic_id && ["requested", "accepted"].includes(job.status) ? <span className="pill emergency">Unassigned — needs a mechanic </span> : null}
               {job.mechanic_name ?? "Unassigned"} · {job.location_label} · {when(job.scheduled_at)}
             </div>
             {job.scanned_vin ? (

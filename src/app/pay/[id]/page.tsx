@@ -132,7 +132,7 @@ export default function PayPage() {
     <main className="shell">
       <Brand href={requesterHome(job.requester_kind)} />
       <h1 style={{ marginTop: 16 }}>{title}</h1>
-      <p className="muted">{job.vehicle_year} {job.vehicle_make} {job.vehicle_model}{job.mechanic_name ? " with " + job.mechanic_name : job.is_inspection ? " · claim " + (job.claim_number ?? "") + " · nearest available mechanics" : " · nearest available mechanics"}</p>
+      <p className="muted">{job.vehicle_year} {job.vehicle_make} {job.vehicle_model}{job.mechanic_name ? " with " + job.mechanic_name : job.is_inspection ? " · claim " + (job.claim_number ?? "") + " · A mechanic is being assigned shortly" : " · A mechanic is being assigned shortly"}</p>
       <div className="card split">
         {job.is_emergency && job.roadside_type === "gas" ? (
           <div className="spread"><span>5 gallons of gas</span><span><span className="pill gold-badge">FREE GAS</span> {money(0)} / Free</span></div>
