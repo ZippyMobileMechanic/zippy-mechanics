@@ -14,10 +14,14 @@ import { MechanicBonusOffer } from "@/components/MechanicBonusOffer";
 import { money } from "@/lib/pricing";
 import { roadsidePriceCents } from "@/lib/roadside";
 import { inspectionPriceCents } from "@/lib/inspection";
+import { RealReviews, ReviewsDivider } from "@/components/RealReviews";
+import { CustomersChoice } from "@/components/CustomersChoice";
+import { getPublicReviews } from "@/lib/public-reviews";
 
 export const dynamic = "force-dynamic";
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const reviews = await getPublicReviews().catch(() => null);
   return (
     <main className="shell wide">
       <header className="topbar">
@@ -115,6 +119,10 @@ export default function LandingPage() {
         <CommonServices />
         <WarrantyNote />
       </section>
+
+      <RealReviews initial={reviews} />
+      <ReviewsDivider />
+      <CustomersChoice />
 
       <IllinoisMap />
 

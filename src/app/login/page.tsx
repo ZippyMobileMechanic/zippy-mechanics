@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Mascot } from "@/components/Mascot";
 import { Brand } from "@/components/Brand";
 import { CustomersChoice } from "@/components/CustomersChoice";
+import { RealReviews, ReviewsDivider } from "@/components/RealReviews";
 import { GetAppLink } from "@/components/ZippyInstall";
 import { api, homeFor } from "@/lib/client";
 
@@ -74,6 +75,8 @@ export default function LoginPage() {
       <p className="footer-note">New here? <Link href={signupHref}><strong>Create an account</strong></Link></p>
       <p className="footer-note"><Link href="/privacy">Privacy</Link> · <Link href="/warranty">Parts Warranty</Link> · <Link href="/terms">Terms</Link> · <GetAppLink /></p>
 
+      <RealReviews />
+      <ReviewsDivider />
       <CustomersChoice />
     </main>
   );
