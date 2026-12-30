@@ -73,7 +73,7 @@ export function mockedEmails(): SentMail[] {
   return mockOutbox;
 }
 
-async function sendEmail(to: string, subject: string, text: string): Promise<{ status: "sent" | "not_configured" | "failed"; detail: string }> {
+export async function sendEmail(to: string, subject: string, text: string, html?: string): Promise<{ status: "sent" | "not_configured" | "failed"; detail: string }> {
   const cfg = gmailConfig();
   const mock = smtpMock();
   if (!mock && !cfg) return { status: "not_configured", detail: "Email not configured (GMAIL_USER and GMAIL_APP_PASSWORD not set)." };
@@ -87,7 +87,7 @@ async function sendEmail(to: string, subject: string, text: string): Promise<{ s
           secure: true,
           auth: { user: cfg!.user, pass: cfg!.pass },
         });
-    const info = await transport.sendMail({ from: GMAIL_FROM, to, subject, text });
+    const info = await transport.sendMail({ from: GMAIL_FROM, replyTo: "Zippy Mobile Mechanic <zippymechanicsupport@gmail.com>", to, subject, text, ...(html ? { html } : {}) });
     if (mock) {
       const m = JSON.parse(String(info.message)) as { from: { address: string; name: string }; to: { address: string }[]; subject: string; text: string };
       mockOutbox.push({ from: m.from.name + " <" + m.from.address + ">", to: m.to.map((t) => t.address).join(","), subject: m.subject, text: m.text });

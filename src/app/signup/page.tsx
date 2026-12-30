@@ -47,7 +47,7 @@ function SignupForm() {
       const joinForFuture = futureIntent && role === "customer";
       await api("/api/auth/signup", {
         method: "POST",
-        body: JSON.stringify({ name, email, phone, password, role, dealershipName, city, companyName, fleetSize: Number(fleetSize), insurerCompany, intent: joinForFuture ? "future" : undefined }),
+        body: JSON.stringify({ name, email, phone, password, role, dealershipName, city, companyName, fleetSize: Number(fleetSize), insurerCompany, intent: joinForFuture ? "future" : undefined, next: params.get("next") ?? undefined }),
       });
       if (joinForFuture) {
         router.push("/customer");

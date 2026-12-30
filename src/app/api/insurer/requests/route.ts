@@ -4,6 +4,7 @@ import { sql } from "@/lib/db";
 import { inspectionQuote } from "@/lib/inspection";
 import { addEvent } from "@/lib/jobs";
 import { nearestRoadsideMechanics } from "@/lib/roadside";
+import { notifyRequestSubmitted } from "@/lib/notify-email";
 
 export async function GET() {
   const user = await requireUser(["insurer"]);
@@ -79,5 +80,6 @@ export async function POST(request: Request) {
     ],
   );
   await addEvent(id, "requested", company + " requested a claim photo inspection for claim " + claim + ". Payment is needed before nearby mechanics are alerted.", user.id);
+  notifyRequestSubmitted([id]);
   return Response.json({ id, quote, nearbyCount: nearby.length });
 }

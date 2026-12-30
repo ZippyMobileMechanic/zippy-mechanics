@@ -1,6 +1,7 @@
 import { isResponse, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { HIRE_DEFAULT_HOURS_PER_WEEK, HIRE_MAX_HOURS_PER_WEEK, HIRE_MAX_TECHNICIANS, HIRE_MIN_HOURLY_WAGE, HIRE_MIN_TECHNICIANS, HIRE_SERVICE_FEE_CENTS } from "@/lib/dealership-hire";
+import { notifyHireRequestSubmitted } from "@/lib/notify-email";
 
 export type HireRequest = {
   id: string;
@@ -83,5 +84,6 @@ export async function POST(request: Request) {
       "values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)",
     [id, user.id, dealershipName, location, contactName, contactEmail, contactPhone, schedule, startDate || null, mechanicsNeeded, skills, payRange || ("$" + hourlyWage.toFixed(2) + "/hour per technician"), notes, Math.round(hourlyWage * 100) / 100, hoursPerWeek, HIRE_SERVICE_FEE_CENTS],
   );
+  notifyHireRequestSubmitted(id);
   return Response.json({ id, status: "new", serviceFeeCents: HIRE_SERVICE_FEE_CENTS });
 }

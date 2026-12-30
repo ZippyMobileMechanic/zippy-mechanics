@@ -2,6 +2,7 @@ import { createSession, normalizeEmail, validEmail, validPassword } from "@/lib/
 import { findTown, SERVICES } from "@/lib/catalog";
 import { sql } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
+import { notifyOwnerMechanicApplication, sendWelcomeEmail } from "@/lib/notify-email";
 import { windowsToAvailability, type SideJobWindows } from "@/lib/sidejobs";
 
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -98,5 +99,7 @@ export async function POST(request: Request) {
     ],
   );
   await createSession(id);
+  sendWelcomeEmail({ email, name, kind: "mechanic" });
+  notifyOwnerMechanicApplication({ kind: "dealership technician application", name, area: town.name });
   return Response.json({ ok: true, role: "mechanic", status: "pending" });
 }

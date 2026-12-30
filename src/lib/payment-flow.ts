@@ -4,6 +4,7 @@ import { notifyUser } from "./push";
 import { alertNearbyMechanics } from "./roadside";
 import { requesterJobPath } from "./routes";
 import { appOrigin, CARD_COMING_SOON, getStripe, stripeConfigured, walletRecipient } from "./payments";
+import { notifyPaymentReceived } from "./notify-email";
 
 export type PayableJob = {
   id: string;
@@ -81,6 +82,7 @@ export async function confirmReportedPayment(jobId: string, ownerId: string): Pr
   // Mechanic "new job" notification uses the customer-facing wording.
   await notifyAfterPaymentConfirmed(job, rows[0].payment_status === "zelle_authorized" ? "Scan to pay" : "Cash App");
   await notifyUser(job.customer_id, "Payment confirmed", `Zippy confirmed your ${label} payment.`, requesterJobPath(job.requester_kind, jobId)).catch(() => undefined);
+  notifyPaymentReceived([jobId], label);
   return true;
 }
 
@@ -164,6 +166,7 @@ export async function markCheckoutSessionPaid(session: {
     if (job) jobs.push(job);
   }
   let changed = 0;
+  const paidNow: string[] = [];
   for (const job of jobs) {
     const updated = await sql<{ id: string }>(
       `update jobs set payment_status = 'stripe_paid', payment_provider = 'stripe', stripe_payment_intent_id = $2,
@@ -174,8 +177,10 @@ export async function markCheckoutSessionPaid(session: {
     );
     if (!updated[0]) continue;
     changed += 1;
+    paidNow.push(job.id);
     await addEvent(job.id, "requested", "Card payment received by Zippy through Stripe.", job.customer_id);
     await notifyAfterPaymentConfirmed(job, "card-paid");
   }
+  if (paidNow.length) notifyPaymentReceived(paidNow, "Card");
   return changed;
 }

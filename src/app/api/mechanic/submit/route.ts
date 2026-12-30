@@ -1,5 +1,6 @@
 import { isResponse, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { notifyOwnerMechanicApplication } from "@/lib/notify-email";
 
 export async function POST() {
   const user = await requireUser(["mechanic"]);
@@ -32,6 +33,7 @@ export async function POST() {
   if (profile.w9_status !== "submitted_mock") {
     return Response.json({ error: "Complete the mock W-9 placeholder. Do not enter a real SSN." }, { status: 400 });
   }
+  const wasPending = profile.status === "pending";
   if (!profile.background_consent_at || profile.background_check_status === "not_started") {
     return Response.json({ error: "Consent to the background check before submitting." }, { status: 400 });
   }
@@ -41,5 +43,6 @@ export async function POST() {
      where user_id = $1`,
     [user.id],
   );
+  if (!wasPending) notifyOwnerMechanicApplication({ kind: "mechanic application", name: user.name, area: profile.city });
   return Response.json({ ok: true, status: "pending" });
 }

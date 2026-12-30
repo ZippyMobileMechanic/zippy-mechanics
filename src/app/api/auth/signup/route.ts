@@ -2,10 +2,11 @@ import { createSession, normalizeEmail, validEmail, validPassword } from "@/lib/
 import { findTown } from "@/lib/catalog";
 import { sql } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
+import { sendWelcomeEmail, type WelcomeKind } from "@/lib/notify-email";
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as
-    | { name?: string; email?: string; password?: string; role?: string; phone?: string; dealershipName?: string; city?: string; companyName?: string; fleetSize?: number; insurerCompany?: string; intent?: string }
+    | { name?: string; email?: string; password?: string; role?: string; phone?: string; dealershipName?: string; city?: string; companyName?: string; fleetSize?: number; insurerCompany?: string; intent?: string; next?: string }
     | null;
   const name = body?.name?.trim() ?? "";
   const email = normalizeEmail(body?.email ?? "");
@@ -82,5 +83,7 @@ export async function POST(request: Request) {
     );
   }
   await createSession(id);
+  const scanner = role === "customer" && (body?.intent === "future" || body?.next === "/scanner");
+  sendWelcomeEmail({ email, name, kind: scanner ? "scanner" : (role as WelcomeKind) });
   return Response.json({ ok: true, role });
 }

@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { resolveIllinoisPlace } from "@/lib/place";
 import { readContact, TOW_EQUIPMENT } from "@/lib/specialty";
 import { clientIp, hashIp, burstLimited } from "@/lib/support";
+import { notifyOwnerMechanicApplication } from "@/lib/notify-email";
 
 export const dynamic = "force-dynamic";
 
@@ -36,5 +37,6 @@ export async function POST(request: Request) {
     "insert into tow_partner_applications (name, phone, email, service_area, lat, lng, equipment, max_weight, insured, agree_1099, notes, ip_hash) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,true,$10,$11)",
     [contact.name, contact.phone, email, area, place?.lat ?? null, place?.lng ?? null, equipment, maxWeight, body.insured, notes, ipHash],
   );
+  notifyOwnerMechanicApplication({ kind: "tow partner application", name: contact.name, area });
   return Response.json({ ok: true });
 }

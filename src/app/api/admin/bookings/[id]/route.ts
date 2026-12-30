@@ -7,6 +7,7 @@ import { ensureOwnerMechanic, isOwnerMechanic } from "@/lib/owner-mechanic";
 import { currentUser } from "@/lib/auth";
 import { isAuthorized } from "@/lib/payments";
 import { requesterJobPath } from "@/lib/routes";
+import { notifyMechanicAssigned } from "@/lib/notify-email";
 
 const ASSIGNABLE = ["requested", "accepted"];
 
@@ -57,6 +58,7 @@ async function assignToOwner(id: string, ownerId: string, actor: string, expecte
   if (result.error) return result.error;
   await applyJobSplit(id, ownerId);
   if (result.changed) {
+    notifyMechanicAssigned(id, ownerId);
     const job = await getJob(id);
     if (job) {
       await notifyUser(job.customer_id, "Zippy Mechanics", `${result.name} from Zippy Mobile Mechanic is assigned to your visit.`, requesterJobPath(job.requester_kind, id)).catch(() => undefined);
@@ -123,6 +125,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     await applyJobSplit(id, mechanicId);
     await addEvent(id, "assigned", `Zippy staff assigned ${mech[0].display_name} to this booking.`, actor);
     await notifyUser(mechanicId, "New booking assigned", "Zippy assigned you a booking.", "/mechanic");
+    if (job.mechanic_id !== mechanicId) notifyMechanicAssigned(id, mechanicId);
     return Response.json({ ok: true });
   }
 

@@ -5,6 +5,7 @@ import { hashPassword } from "./password";
 import { notifyUser } from "./push";
 import { resolveIllinoisPlace } from "./place";
 import { milesBetween } from "./geo";
+import { notifyRequestSubmitted } from "./notify-email";
 
 export type Specialty = "key_programming" | "towing";
 
@@ -116,6 +117,7 @@ export async function createSpecialtyRequest(kind: Specialty, body: Record<strin
   );
   await addEvent(id, "requested", (kind === "towing" ? "Towing" : "Key Programming") + " request from the home page. Quote on request.", requester.id);
 
+  notifyRequestSubmitted([id]);
   const notified = await alertSpecialtyTechnicians(id, kind, place.lat, place.lng).catch(() => 0);
   return Response.json({ ok: true, id, notified });
 }

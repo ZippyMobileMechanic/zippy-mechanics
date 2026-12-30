@@ -9,6 +9,7 @@ import { fleetMechanic, mechanicCovers, quoteForVehicle } from "@/lib/fleet";
 import { addEvent } from "@/lib/jobs";
 import { platformFeePercent } from "@/lib/fees";
 import { unassignedQuote } from "@/lib/unassigned";
+import { notifyMechanicAssigned, notifyRequestSubmitted } from "@/lib/notify-email";
 
 type VehicleInput = {
   vin?: string;
@@ -167,5 +168,7 @@ export async function POST(request: Request) {
   if (inPersonIds.length > 0 && ready.mechanic) {
     await notifyUser(ready.mechanic.user_id, "New in-person quote visit", "A customer requested an in-person quote visit. Accept it to schedule the visit.", "/mechanic/jobs/" + inPersonIds[0]).catch(() => undefined);
   }
+  notifyRequestSubmitted(jobIds);
+  if (ready.mechanic) for (const jobId of jobIds) notifyMechanicAssigned(jobId, ready.mechanic.user_id);
   return Response.json({ batchId, jobIds, lines: publicLines(ready.lines), totals: ready.totals });
 }

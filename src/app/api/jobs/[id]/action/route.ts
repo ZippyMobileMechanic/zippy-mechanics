@@ -12,6 +12,7 @@ import { capturedStatus, getStripe, isAuthorized, releasedStatus, stripeConfigur
 import { notifyUser } from "@/lib/push";
 import { syncCustomerPoints } from "@/lib/loyalty";
 import { AGREEMENT_REQUIRED_MESSAGE, hasSignedAgreement } from "@/lib/agreement";
+import { notifyMechanicAssigned } from "@/lib/notify-email";
 
 const MECHANIC_NEXT: Record<string, string[]> = {
   requested: ["accepted", "declined"],
@@ -138,6 +139,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       [id, user.id],
     );
     if (claimed[0]) await applyJobSplit(id, user.id);
+    if (claimed[0]) notifyMechanicAssigned(id, user.id);
     if (!claimed[0]) return Response.json({ error: "Another mechanic already accepted this request." }, { status: 409 });
     await addEvent(id, "accepted", job.is_key_programming ? "Technician accepted the Key Programming request." : job.is_towing ? "Technician accepted the Towing request." : job.is_inspection ? "Mechanic accepted the claim photo inspection." : "Mechanic accepted the emergency roadside request.", user.id);
     await notifyUser(job.customer_id, "Zippy Mechanics", job.is_inspection ? "A mechanic accepted your claim photo inspection." : "A mechanic accepted your emergency roadside request.", requesterJobPath(job.requester_kind, id));

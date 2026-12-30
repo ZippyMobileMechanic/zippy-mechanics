@@ -7,6 +7,7 @@ import { quoteJob } from "@/lib/pricing";
 import { notifyUser } from "@/lib/push";
 import { withinAvailability } from "@/lib/sidejobs";
 import { unassignedQuote } from "@/lib/unassigned";
+import { notifyMechanicAssigned, notifyRequestSubmitted } from "@/lib/notify-email";
 
 /** Redeem points for a free reward visit. Customers only; balance and role are checked on the server. */
 export async function POST(request: Request) {
@@ -99,6 +100,8 @@ export async function POST(request: Request) {
       },
     });
     if (!unassigned) await notifyUser(mechanicId, "New Zippy job", `A Zippy Rewards ${reward.label.toLowerCase()} visit is waiting for you to accept.`, `/mechanic/jobs/${result.id}`);
+    notifyRequestSubmitted([result.id]);
+    if (!unassigned) notifyMechanicAssigned(result.id, mechanicId);
     return Response.json({ id: result.id, balance: result.balance });
   } catch (error) {
     if (error instanceof RedeemError) return Response.json({ error: error.message }, { status: error.status });

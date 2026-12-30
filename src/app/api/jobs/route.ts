@@ -10,6 +10,7 @@ import { milesBetween } from "@/lib/geo";
 import { quoteJob } from "@/lib/pricing";
 import { applyJobSplit } from "@/lib/split";
 import { unassignedQuote } from "@/lib/unassigned";
+import { notifyMechanicAssigned, notifyRequestSubmitted } from "@/lib/notify-email";
 
 export async function GET() {
   const user = await requireUser();
@@ -161,5 +162,7 @@ export async function POST(request: Request) {
   if (!unassigned && isInPersonService(serviceType)) {
     await notifyUser(mechanicId, "New in-person quote visit", "A customer requested an in-person quote visit. Accept it to schedule the visit.", "/mechanic/jobs/" + id).catch(() => undefined);
   }
+  notifyRequestSubmitted([id]);
+  if (!unassigned) notifyMechanicAssigned(id, mechanicId);
   return Response.json({ id, quote });
 }

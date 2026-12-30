@@ -64,6 +64,7 @@ export default function LoginPage() {
         {error ? <div className="error">{error}</div> : null}
         <button className="btn primary block" disabled={busy}>{busy ? "Signing in…" : staffMode ? "Staff log in" : "Log in"}</button>
       </form>
+      {!staffMode ? <p className="footer-note"><Link href="/forgot-password">Forgot password?</Link></p> : null}
       <p className="footer-note">
         {staffMode ? "Staff sign in with the phone number the owner added. " : "Zippy staff? "}
         <button type="button" className="btn ghost" onClick={() => { setStaffMode(!staffMode); setError(""); }}>

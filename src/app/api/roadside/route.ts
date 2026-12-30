@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { addEvent } from "@/lib/jobs";
 import { hashPassword } from "@/lib/password";
 import { nearestRoadsideMechanics, roadsideQuote, roadsideType } from "@/lib/roadside";
+import { notifyRequestSubmitted } from "@/lib/notify-email";
 
 /** Create an emergency roadside request. No account needed: a guest session is created when nobody is signed in. */
 export async function POST(request: Request) {
@@ -87,5 +88,6 @@ export async function POST(request: Request) {
   if (nearby.length === 0) {
     await addEvent(id, "requested", "No approved mechanic covered this spot yet. Waiting for Zippy to assign a mechanic.", user.id);
   }
+  notifyRequestSubmitted([id]);
   return Response.json({ id, guest, quote, nearbyCount: nearby.length });
 }
