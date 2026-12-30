@@ -1,6 +1,8 @@
 "use client";
 
 import { isInPersonService } from "@/lib/in-person-quotes";
+import { DiagnosticFirstOption } from "@/components/DiagnosticFirst";
+import { DIAGNOSTIC_FIRST_TEXT, diagnosticSubmission, leaveDiagnosticFirst, startDiagnosticFirst, type DiagnosticFirst } from "@/lib/diagnostic-first";
 
 import { WarrantyNote } from "@/components/Warranty";
 import { StartsAtPrice } from "@/components/StartsAtPrice";
@@ -50,6 +52,8 @@ export default function BookPage() {
   const [model, setModel] = useState("Camry");
   const [service, setService] = useState("battery");
   const [problem, setProblem] = useState("The car will not start and the battery seems dead.");
+  const [diagnostic, setDiagnostic] = useState<DiagnosticFirst | null>(null);
+  const [chosenService, setChosenService] = useState(false);
   const [mechanics, setMechanics] = useState<Mechanic[]>([]);
   const [unassignedQuote, setUnassignedQuote] = useState<Mechanic["quote"] | null>(null);
   const [openSlots, setOpenSlots] = useState<string[]>([]);
@@ -90,9 +94,16 @@ export default function BookPage() {
         router.replace("/signup?role=customer&next=" + encodeURIComponent(here));
         return;
       }
-      const wantedService = new URLSearchParams(window.location.search).get("service") ?? "";
-      if (isServiceId(wantedService) && !new URLSearchParams(window.location.search).get("reward")) {
+      const params = new URLSearchParams(window.location.search);
+      const wantedService = params.get("service") ?? "";
+      if (params.get("diagnosticFirst") === "1" && !params.get("reward")) {
+        const next = startDiagnosticFirst(null, "");
+        setDiagnostic(next);
+        setService("diagnostics");
+        setProblem(next.generated);
+      } else if (isServiceId(wantedService) && !params.get("reward")) {
         setService(wantedService);
+        setChosenService(true);
         setProblem(SERVICE_BY_ID[wantedService as ServiceId].blurb);
       }
       const wanted = new URLSearchParams(window.location.search).get("reward");
@@ -107,6 +118,28 @@ export default function BookPage() {
       }
     })().catch(() => router.replace("/signup?role=customer&next=" + encodeURIComponent(window.location.pathname + window.location.search)));
   }, [router]);
+
+  function chooseDiagnosticFirst() {
+    if (diagnostic || busy || reward) return;
+    const next = startDiagnosticFirst(
+      chosenService ? service : null,
+      problem,
+      chosenService ? "" : "The car will not start and the battery seems dead.",
+    );
+    setDiagnostic(next);
+    setService("diagnostics");
+    setProblem(next.generated);
+    setPicked(null);
+  }
+
+  function selectService(id: ServiceId) {
+    if (diagnostic) {
+      setProblem(leaveDiagnosticFirst(diagnostic, problem, id));
+      setDiagnostic(null);
+    }
+    setChosenService(true);
+    setService(id);
+  }
 
   async function useMyLocation() {
     setError("");
@@ -201,7 +234,7 @@ export default function BookPage() {
         body: JSON.stringify({
           mechanicId: picked.id || undefined,
           serviceType: service,
-          problem,
+          problem: diagnosticSubmission(diagnostic, problem),
           vehicleYear: Number(year),
           vehicleMake: make,
           vehicleModel: model,
@@ -226,6 +259,11 @@ export default function BookPage() {
   return (
     <main className="shell">
       <Brand href="/customer" />
+      {step === 1 && !reward ? (
+        <div style={{ marginTop: 14 }}>
+          <DiagnosticFirstOption onSelect={chooseDiagnosticFirst} selected={Boolean(diagnostic)} disabled={busy} />
+        </div>
+      ) : null}
       <h1 style={{ marginTop: 16 }}>{rewardInfo ? "Redeem your reward" : step === 1 ? "What does the car need?" : step === 2 ? "Nearby mechanics" : "Confirm the visit"}</h1>
       {rewardInfo ? (
         <div className="notice" id="reward-booking">
@@ -253,7 +291,7 @@ export default function BookPage() {
           {reward ? null : (
           <div className="chips">
             {SERVICES.map((item) => (
-              <button type="button" key={item.id} className={`chip ${service === item.id ? "on" : ""}`} onClick={() => setService(item.id)}>
+              <button type="button" key={item.id} className={`chip ${service === item.id ? "on" : ""}`} onClick={() => selectService(item.id)}>
                 {item.label}
                 {item.quoteInPerson ? <span className="muted"> · Quote in person</span> : null}
               </button>
@@ -308,6 +346,13 @@ export default function BookPage() {
 
       {step === 3 && picked ? (
         <div className="stack">
+          {diagnostic ? (
+            <div className="notice">
+              <strong>{SERVICE_BY_ID.diagnostics.label}</strong>
+              <div>{DIAGNOSTIC_FIRST_TEXT}</div>
+              <div style={{ whiteSpace: "pre-wrap", marginTop: 4 }}>{diagnosticSubmission(diagnostic, problem)}</div>
+            </div>
+          ) : null}
           <div className="card stack">
             <div className="spread">
               <strong>{picked.name}</strong>

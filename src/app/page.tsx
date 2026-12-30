@@ -1,5 +1,6 @@
 import { WarrantyNote } from "@/components/Warranty";
 import Link from "next/link";
+import { DiagnosticFirstOption } from "@/components/DiagnosticFirst";
 import { Brand } from "@/components/Brand";
 import { PayPerRepair } from "@/components/PayPerRepair";
 import { DealershipChoices } from "@/components/DealershipChoices";
@@ -51,6 +52,7 @@ export default function LandingPage() {
         <div className="choice">
           <div className="card" id="for-customers">
             <span className="pill">For customers</span>
+            <DiagnosticFirstOption />
             <h2>I need a mechanic</h2>
             <p className="muted">Oil, brakes, batteries, diagnostics, and more — at home, work, or the curb.</p>
             <p className="muted" id="customer-rewards-note"><strong>Zippy Rewards:</strong> earn 1,000 points for every $100 spent. 10,000 points gets a free oil change, and 25,000 points gets a free routine service multi-point inspection.</p>
@@ -109,6 +111,7 @@ export default function LandingPage() {
 
       <section className="stack" style={{ marginTop: 22 }}>
         <h2>Common services</h2>
+        <DiagnosticFirstOption />
         <CommonServices />
         <WarrantyNote />
       </section>

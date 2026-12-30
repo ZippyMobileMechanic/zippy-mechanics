@@ -184,6 +184,9 @@ export default function MechanicJobPage() {
       {job.mechanic_name && ["accepted", "en_route", "in_progress", "completed"].includes(job.status) ? (
         <div className="card stack service-entry" data-service-mode-entry>
           <strong style={{ color: "var(--zip-dark)" }}>Service mode</strong>
+          {job.service_type === "diagnostics" && job.problem?.startsWith("Diagnostic first.") ? (
+            <div className="notice">Diagnose first before replacing anything. Then send the repair and parts quote in Service mode for the customer to approve and pay.</div>
+          ) : null}
           <div className="muted">Step by step on site: scan the VIN, connect the scanner and diagnose, test the battery, enter diagnostic codes, then look up parts and set your markup.</div>
           <Link className="btn primary block" href={"/mechanic/jobs/" + id + "/service"}>
             {job.status === "completed" ? "View Service mode" : "Open Service mode"}

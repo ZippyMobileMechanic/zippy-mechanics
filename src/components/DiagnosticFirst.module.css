@@ -1,0 +1,33 @@
+.box {
+  margin: 10px 0 12px;
+  padding: 8px;
+  border: 1px solid #d4af37;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #d4af3726, #0a0a0a 75%);
+}
+.box .action {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: #0a0a0a;
+  text-decoration: none;
+}
+.note {
+  margin-top: 6px;
+  color: #f5d76e;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  text-align: center;
+}
+.price {
+  display: block;
+  color: #f5d76e;
+  font-weight: 700;
+}
+.price :global(.starts-at-star) {
+  display: inline;
+  width: auto;
+}

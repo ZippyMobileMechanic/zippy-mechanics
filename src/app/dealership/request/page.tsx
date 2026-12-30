@@ -1,6 +1,8 @@
 "use client";
 
 import { SERVICE_BY_ID, type ServiceId } from "@/lib/catalog";
+import { DiagnosticFirstOption } from "@/components/DiagnosticFirst";
+import { diagnosticSubmission, leaveDiagnosticFirst, startDiagnosticFirst, type DiagnosticFirst } from "@/lib/diagnostic-first";
 
 import { isInPersonService } from "@/lib/in-person-quotes";
 
@@ -50,6 +52,7 @@ type VehicleDraft = {
   model: string;
   serviceType: string;
   problem: string;
+  diagnostic?: DiagnosticFirst;
 };
 
 type Line = { vin: string; stockNumber: string; vehicle: string; serviceType: string; quote: Quote };
@@ -115,7 +118,7 @@ export default function DealershipRequestPage() {
       make: v.make,
       model: v.model,
       serviceType: v.serviceType,
-      problem: v.problem,
+      problem: diagnosticSubmission(v.diagnostic, v.problem),
     }));
   }
 
@@ -259,9 +262,17 @@ export default function DealershipRequestPage() {
               </div>
               <label>Model<input value={v.model} onChange={(e) => update(v.key, { model: e.target.value })} /></label>
               <div className="muted" style={{ fontWeight: 800 }}>Service for this vehicle</div>
+              <DiagnosticFirstOption selected={Boolean(v.diagnostic)} disabled={busy} onSelect={() => {
+                if (v.diagnostic) return;
+                const next = startDiagnosticFirst(v.serviceType, v.problem);
+                update(v.key, { serviceType: "diagnostics", problem: next.generated, diagnostic: next });
+              }} />
               <div className="chips">
                 {SERVICES.map((item) => (
-                  <button type="button" key={item.id} className={"chip " + (v.serviceType === item.id ? "on" : "")} onClick={() => update(v.key, { serviceType: item.id })}>
+                  <button type="button" key={item.id} className={"chip " + (v.serviceType === item.id ? "on" : "")} onClick={() => update(v.key, {
+                    serviceType: item.id,
+                    ...(v.diagnostic ? { problem: leaveDiagnosticFirst(v.diagnostic, v.problem, item.id), diagnostic: undefined } : {}),
+                  })}>
                     {item.label}
                   </button>
                 ))}

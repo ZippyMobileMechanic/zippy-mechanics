@@ -1,6 +1,8 @@
 "use client";
 
 import { SERVICE_BY_ID, type ServiceId } from "@/lib/catalog";
+import { DiagnosticFirstOption } from "@/components/DiagnosticFirst";
+import { diagnosticSubmission, leaveDiagnosticFirst, startDiagnosticFirst, type DiagnosticFirst } from "@/lib/diagnostic-first";
 
 import { isInPersonService } from "@/lib/in-person-quotes";
 
@@ -53,7 +55,7 @@ function FleetRequest() {
   const [step, setStep] = useState(1);
   const [town, setTown] = useState("Libertyville");
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [selected, setSelected] = useState<Record<string, { serviceType: string; problem: string }>>({});
+  const [selected, setSelected] = useState<Record<string, { serviceType: string; problem: string; diagnostic?: DiagnosticFirst }>>({});
   const [mechanics, setMechanics] = useState<Mechanic[]>([]);
   const [openSlots, setOpenSlots] = useState<string[]>([]);
   const [picked, setPicked] = useState<Mechanic | null>(null);
@@ -72,7 +74,7 @@ function FleetRequest() {
     ],
     [place, mechanics],
   );
-  const items = Object.entries(selected).map(([vehicleId, value]) => ({ vehicleId, ...value }));
+  const items = Object.entries(selected).map(([vehicleId, value]) => ({ vehicleId, serviceType: value.serviceType, problem: diagnosticSubmission(value.diagnostic, value.problem) }));
 
   useEffect(() => {
     void (async () => {
@@ -238,10 +240,19 @@ function FleetRequest() {
                 </label>
                 {pickedVehicle ? (
                   <>
+                    <DiagnosticFirstOption selected={Boolean(pickedVehicle.diagnostic)} disabled={busy} onSelect={() => {
+                      if (pickedVehicle.diagnostic) return;
+                      const next = startDiagnosticFirst(pickedVehicle.serviceType, pickedVehicle.problem);
+                      setSelected({ ...selected, [vehicle.id]: { ...pickedVehicle, serviceType: "diagnostics", problem: next.generated, diagnostic: next } });
+                    }} />
                     <div className="chips">
                       {SERVICES.map((service) => (
                         <button type="button" key={service.id} className={"chip " + (pickedVehicle.serviceType === service.id ? "on" : "")}
-                          onClick={() => setSelected({ ...selected, [vehicle.id]: { ...pickedVehicle, serviceType: service.id } })}>
+                          onClick={() => setSelected({ ...selected, [vehicle.id]: {
+                            ...pickedVehicle,
+                            serviceType: service.id,
+                            ...(pickedVehicle.diagnostic ? { problem: leaveDiagnosticFirst(pickedVehicle.diagnostic, pickedVehicle.problem, service.id), diagnostic: undefined } : {}),
+                          } })}>
                           {service.label}
                         </button>
                       ))}
