@@ -32,7 +32,10 @@ export function splitJob(input: {
 }
 
 export async function mechanicPayoutPercent(mechanicId: string): Promise<number> {
-  const rows = await sql<{ payout_percent: number }>("select payout_percent from mechanic_profiles where user_id = $1", [mechanicId]);
+  const rows = await sql<{ payout_percent: number }>(
+    "select case when u.role in ('admin', 'staff') then 0 else p.payout_percent end as payout_percent from mechanic_profiles p join users u on u.id = p.user_id where p.user_id = $1",
+    [mechanicId],
+  );
   const value = Number(rows[0]?.payout_percent);
   return Number.isFinite(value) ? value : DEFAULT_PAYOUT_PERCENT;
 }
@@ -75,6 +78,18 @@ export async function applyJobSplit(jobId: string, mechanicId?: string | null): 
     payoutPercent: pct,
   });
   const markupMechanicShare = Math.round((serviceMarkup * split.payoutPercent) / 100);
+  // The owner working a job himself: no mechanic is owed anything; Zippy keeps the full amount.
+  if (mechanic && /^[0-9a-f-]{36}$/i.test(mechanic)) {
+    const owner = await sql<{ id: string }>("select id from users where id = $1 and role in ('admin', 'staff')", [mechanic]);
+    if (owner[0]) {
+      const platformFeeCents = split.platformFeeCents + (split.mechanicPayoutCents - parts) + parts + serviceMarkup;
+      await sql(
+        "update jobs set mechanic_payout_cents = 0, platform_fee_cents = $2, mechanic_payout_percent = 0 where id = $1",
+        [jobId, platformFeeCents],
+      );
+      return { mechanicPayoutCents: 0, platformFeeCents, payoutPercent: 0 };
+    }
+  }
   await sql(
     "update jobs set mechanic_payout_cents = $2, platform_fee_cents = $3, mechanic_payout_percent = $4 where id = $1",
     [jobId, split.mechanicPayoutCents + markupMechanicShare, split.platformFeeCents + (serviceMarkup - markupMechanicShare), split.payoutPercent],

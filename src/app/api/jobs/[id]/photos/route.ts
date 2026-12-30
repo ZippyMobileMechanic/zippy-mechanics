@@ -1,4 +1,4 @@
-import { isResponse, requireUser } from "@/lib/auth";
+import { isResponse, requireJobWorker, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { isValidSlot, MAX_PHOTO_BYTES, MAX_PHOTOS_PER_JOB, missingSlots, photoList } from "@/lib/inspection";
 import { getJob, mechanicCanSeeJob } from "@/lib/jobs";
@@ -22,7 +22,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 
 /** Mechanic uploads one checklist photo (already resized on the phone) with an optional note and capture time. */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const user = await requireUser(["mechanic"]);
+  const user = await requireJobWorker();
   if (isResponse(user)) return user;
   const { id } = await context.params;
   const job = await loadJob(id);

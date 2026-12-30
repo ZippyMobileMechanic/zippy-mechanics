@@ -56,6 +56,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         [id, staffEmail(phone ?? current.phone)],
       );
     }
+    if (body.name !== undefined) {
+      await sql("update mechanic_profiles set display_name = (select name from users where id = $1), updated_at = now() where user_id = $1 and is_staff", [id]);
+    }
     return Response.json({ ok: true });
   }
 
@@ -94,6 +97,10 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
   if (!UUID.test(id)) return Response.json({ error: "Staff member not found." }, { status: 404 });
   const exists = await sql<{ id: string }>("select id from users where id = $1 and role = 'staff'", [id]);
   if (!exists[0]) return Response.json({ error: "Staff member not found." }, { status: 404 });
+  const assigned = await sql<{ id: string }>("select id from jobs where mechanic_id = $1 or customer_id = $1 union all select id from reviews where mechanic_id = $1 limit 1", [id]);
+  if (assigned[0]) {
+    return Response.json({ error: "This staff member has jobs on record. Deactivate them instead to keep the job history." }, { status: 409 });
+  }
   // Keep the booking history the staff member touched; just unlink them from it.
   await sql("update job_events set actor_id = null where actor_id = $1", [id]);
   const rows = await sql<{ id: string }>("delete from users where id = $1 and role = 'staff' returning id", [id]);

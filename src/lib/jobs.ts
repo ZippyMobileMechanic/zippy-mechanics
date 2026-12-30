@@ -35,6 +35,7 @@ export type JobRow = {
   updated_at: string;
   customer_name: string;
   mechanic_name: string | null;
+  mechanic_is_owner?: boolean;
   mechanic_city: string | null;
   mechanic_lat: number | null;
   mechanic_lng: number | null;
@@ -86,15 +87,20 @@ export type JobRow = {
 const JOB_SELECT = `
   select j.*,
     c.name as customer_name,
-    m.display_name as mechanic_name,
+    case when (m.is_owner or m.is_staff)
+      then coalesce(nullif(trim(owner_mechanic.name), ''), 'Zippy Mobile Mechanic')
+        || case when coalesce(nullif(trim(owner_mechanic.name), ''), '') in ('', 'Zippy Mobile Mechanic') then '' else ' — Zippy Mobile Mechanic' end
+      else m.display_name end as mechanic_name,
+    coalesce(m.is_owner or m.is_staff, false) as mechanic_is_owner,
     m.city as mechanic_city,
-    m.lat as mechanic_lat,
-    m.lng as mechanic_lng,
+    case when (m.is_owner or m.is_staff) then null else m.lat end as mechanic_lat,
+    case when (m.is_owner or m.is_staff) then null else m.lng end as mechanic_lng,
     r.rating as review_rating,
     r.comment as review_comment
   from jobs j
   join users c on c.id = j.customer_id
   left join mechanic_profiles m on m.user_id = j.mechanic_id
+  left join users owner_mechanic on owner_mechanic.id = m.user_id and (m.is_owner or m.is_staff)
   left join reviews r on r.job_id = j.id
 `;
 

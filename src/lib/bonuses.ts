@@ -48,7 +48,7 @@ async function awardSignOnBonuses(mechanicId: string | null): Promise<void> {
      cross join lateral (
        select count(*)::int as n from jobs j where j.mechanic_id = m.user_id and ${COMPLETED_PAID_SQL}
      ) c
-     where c.n >= $3 and ($1::uuid is null or m.user_id = $1::uuid)
+     where c.n >= $3 and ($1::uuid is null or m.user_id = $1::uuid) and not exists (select 1 from users owner_u where owner_u.id = m.user_id and owner_u.role in ('admin', 'staff'))
      on conflict (mechanic_id) where bonus_type = 'sign_on' do nothing`,
     [mechanicId, SIGN_ON_BONUS_CENTS, SIGN_ON_JOBS_REQUIRED],
   );
@@ -72,7 +72,7 @@ async function awardHoliday(holiday: FederalHoliday, mechanicId: string | null):
                             and ${COMPLETED_AT_SQL} < ($3::date::timestamp at time zone 'America/Chicago'))::int as recent
        from jobs j where j.mechanic_id = m.user_id and ${COMPLETED_PAID_SQL}
      ) c
-     where c.lifetime >= $5 and c.recent >= $6 and ($1::uuid is null or m.user_id = $1::uuid)
+     where c.lifetime >= $5 and c.recent >= $6 and ($1::uuid is null or m.user_id = $1::uuid) and not exists (select 1 from users owner_u where owner_u.id = m.user_id and owner_u.role in ('admin', 'staff'))
      on conflict (mechanic_id, holiday_date) where bonus_type = 'holiday' do nothing`,
     [mechanicId, HOLIDAY_BONUS_CENTS, holiday.date, holiday.name, HOLIDAY_LIFETIME_JOBS_REQUIRED, HOLIDAY_RECENT_JOBS_REQUIRED, HOLIDAY_ACTIVITY_DAYS],
   );

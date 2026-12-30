@@ -123,7 +123,7 @@ export async function createSpecialtyRequest(kind: Specialty, body: Record<strin
 /** Tell approved technicians who offer this service and cover the location. */
 export async function alertSpecialtyTechnicians(jobId: string, kind: Specialty, lat: number, lng: number): Promise<number> {
   const rows = await sql<{ user_id: string; lat: number; lng: number; service_radius_miles: number; skills: string[] }>(
-    "select user_id, lat, lng, service_radius_miles, skills from mechanic_profiles where status = 'approved'",
+    "select user_id, lat, lng, service_radius_miles, skills from mechanic_profiles where status = 'approved' and not exists (select 1 from users owner_u where owner_u.id = mechanic_profiles.user_id and owner_u.role in ('admin', 'staff'))",
   );
   const matches = rows.filter((row) => Array.isArray(row.skills) && row.skills.includes(kind)
     && milesBetween(lat, lng, Number(row.lat), Number(row.lng)) <= Number(row.service_radius_miles));

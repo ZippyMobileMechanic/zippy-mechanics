@@ -119,6 +119,11 @@ export async function POST(request: Request) {
   }
 
   const confirmed = CONFIRMED_LIST;
+  const ownerJob = await sql<{ id: string }>(
+    "select j.id from jobs j join users u on u.id = j.mechanic_id where j.id = $1 and u.role in ('admin', 'staff')",
+    [jobId],
+  );
+  if (ownerJob[0]) return Response.json({ error: "The owner or Zippy staff worked this job. No mechanic payout is owed." }, { status: 400 });
   const rows = await sql<{ id: string }>(
     `update jobs set payout_paid_by = $2, payout_method = $3, payout_note = $4, updated_at = now(),
        payout_paid_at = case when $5 = '' then now() else ($5::date + time '12:00') at time zone 'America/Chicago' end

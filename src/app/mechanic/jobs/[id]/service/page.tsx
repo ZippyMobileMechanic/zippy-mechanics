@@ -15,7 +15,7 @@ type Dtc = { code: string; description: string; parts: string[]; known: boolean;
 type Part = { key: string; code: string; name: string; store: string; productUrl: string; cost: string; markupPercent: number };
 type Data = {
   job: {
-    id: string; status: string; editable: boolean; customer_name: string; problem: string; location_label: string; lat: number; lng: number;
+    id: string; mechanic_is_owner?: boolean; status: string; editable: boolean; customer_name: string; problem: string; location_label: string; lat: number; lng: number;
     vehicle_year: number; vehicle_make: string; vehicle_model: string; scanned_vin: string; vin_decoded: boolean;
     quote_labor_cents: number; quote_travel_cents: number; quote_parts_cents: number; quote_total_cents: number;
     is_in_person_quote?: boolean; in_person_quote_status?: string;
@@ -190,7 +190,7 @@ export default function ServiceModePage() {
   const quoteStatus = quote?.status ?? "none";
   const quoteLocked = ["sent", "approved", "paid"].includes(quoteStatus);
   const partsEditable = editable && !quoteLocked;
-  const payoutPercent = data?.payoutPercent && data.payoutPercent > 0 ? data.payoutPercent : 75;
+  const payoutPercent = data?.job.mechanic_is_owner ? 0 : data?.payoutPercent && data.payoutPercent > 0 ? data.payoutPercent : 75;
   const done = [steps.vin, steps.scanner, steps.battery, steps.codes, Boolean(data.partsFinalizedAt)];
   const current = open ?? Math.min(unlockedStep, 5);
   const vehicleLabel = [data.vehicle.year, data.vehicle.make, data.vehicle.model].filter(Boolean).join(" ");
@@ -251,7 +251,7 @@ export default function ServiceModePage() {
   return (
     <main className="shell service-mode">
       <header className="topbar">
-        <Brand href="/mechanic" />
+        <Brand href={job.mechanic_is_owner ? "/admin" : "/mechanic"} />
         <Link className="btn secondary" href={`/mechanic/jobs/${id}`}>Back to job</Link>
       </header>
       <h1 style={{ marginTop: 16 }}>Service mode</h1>
@@ -519,6 +519,9 @@ export default function ServiceModePage() {
               <div className="spread"><span>Job total before Service mode parts</span><span>{job.is_in_person_quote && !["sent", "approved"].includes(job.in_person_quote_status ?? "") ? "Quote in person" : money(baseTotal)}</span></div>
               <div className="spread"><span>Service mode parts (customer price)</span><span>{money(priceTotal)}</span></div>
               <div className="spread"><span>New job total</span><strong>{job.is_in_person_quote && !["sent", "approved"].includes(job.in_person_quote_status ?? "") ? "Quote in person" : money(baseTotal + priceTotal)}</strong></div>
+              {job.mechanic_is_owner ? (
+                <div className="muted">Zippy is working this job directly. The customer pays Zippy directly, and no mechanic payout is owed.</div>
+              ) : <>
               <div className="split" data-parts-split-preview>
                 <div className="spread"><span>Your part cost, reimbursed in full</span><span>{money(costTotal)}</span></div>
                 <div className="spread"><span>Your share of the markup ({payoutPercent}%)</span><span>{money(Math.round(((priceTotal - costTotal) * payoutPercent) / 100))}</span></div>
@@ -526,6 +529,7 @@ export default function ServiceModePage() {
                 <div className="spread"><span>Your parts earnings</span><strong>{money(costTotal + Math.round(((priceTotal - costTotal) * payoutPercent) / 100))}</strong></div>
               </div>
               <div className="muted">You are reimbursed the full part cost. The parts markup is split by your tier, the same as labor. Parts count toward your earnings once the customer approves the quote and pays Zippy.</div>
+              </>}
               {data.partsFinalizedAt ? <div className="muted">Estimate saved {when(data.partsFinalizedAt)}{partsDirty ? " · unsaved changes" : ""}</div> : null}
             </div>
             <div className={"card stack parts-quote-status" + (quoteStatus === "paid" ? " paid" : "")} data-parts-quote-status={quoteStatus}>

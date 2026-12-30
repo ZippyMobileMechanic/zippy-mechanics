@@ -44,7 +44,7 @@ export type RoadsideMechanic = {
 export async function nearestRoadsideMechanics(lat: number, lng: number, typeId: string): Promise<RoadsideMechanic[]> {
   const type = roadsideType(typeId);
   const rows = await sql<RoadsideMechanic>(
-    "select user_id, display_name, lat, lng, service_radius_miles, skills, battery_price_cents, rating_avg from mechanic_profiles where status = 'approved'",
+    "select user_id, display_name, lat, lng, service_radius_miles, skills, battery_price_cents, rating_avg from mechanic_profiles where status = 'approved' and not exists (select 1 from users owner_u where owner_u.id = mechanic_profiles.user_id and owner_u.role in ('admin', 'staff'))",
   );
   return rows
     .map((row) => ({ ...row, skills: Array.isArray(row.skills) ? row.skills : [], miles: milesBetween(lat, lng, Number(row.lat), Number(row.lng)) }))

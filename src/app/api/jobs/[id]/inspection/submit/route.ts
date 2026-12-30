@@ -1,5 +1,5 @@
 import { syncMechanicBonuses } from "@/lib/bonuses";
-import { isResponse, requireUser } from "@/lib/auth";
+import { isResponse, requireJobWorker } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { missingSlots, photoList } from "@/lib/inspection";
 import { addEvent, getJob } from "@/lib/jobs";
@@ -8,7 +8,7 @@ import { notifyUser } from "@/lib/push";
 
 /** Mechanic submits the photo report once every required checklist photo is uploaded. Completes the inspection. */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const user = await requireUser(["mechanic"]);
+  const user = await requireJobWorker();
   if (isResponse(user)) return user;
   const { id } = await context.params;
   const job = /^[0-9a-f-]{36}$/i.test(id) ? await getJob(id) : null;

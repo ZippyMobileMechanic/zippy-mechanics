@@ -29,7 +29,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 
 export async function DELETE(_request: Request, context: { params: Promise<{ id: string; photoId: string }> }) {
   const user = await currentUser();
-  if (!user || user.role !== "mechanic") return Response.json({ error: "Only the mechanic can remove photos." }, { status: 403 });
+  if (!user || (user.role !== "mechanic" && user.role !== "admin" && user.role !== "staff")) return Response.json({ error: "Only the mechanic can remove photos." }, { status: 403 });
   const { id, photoId } = await context.params;
   if (!/^[0-9a-f-]{36}$/i.test(id) || !/^[0-9a-f-]{36}$/i.test(photoId)) return Response.json({ error: "Photo not found." }, { status: 404 });
   const job = await getJob(id);

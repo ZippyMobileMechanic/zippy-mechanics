@@ -1,4 +1,4 @@
-import { isResponse, requireUser } from "@/lib/auth";
+import { isResponse, requireJobWorker } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { addEvent, getJob } from "@/lib/jobs";
 import { validateVin, decodedVehicleLabel } from "@/lib/vin";
@@ -14,7 +14,7 @@ async function mechanicJob(id: string, mechanicId: string) {
 
 /** Decode a scanned (or fallback-typed) VIN without saving it, so the mechanic can confirm the vehicle. */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const user = await requireUser(["mechanic"]);
+  const user = await requireJobWorker();
   if (isResponse(user)) return user;
   const { id } = await context.params;
   const job = await mechanicJob(id, user.id);
@@ -33,7 +33,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
 /** Mechanic confirms the decoded vehicle. Saves the VIN, decoded fields, time, mechanic and entry method on the job. */
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
-  const user = await requireUser(["mechanic"]);
+  const user = await requireJobWorker();
   if (isResponse(user)) return user;
   const { id } = await context.params;
   const job = await mechanicJob(id, user.id);

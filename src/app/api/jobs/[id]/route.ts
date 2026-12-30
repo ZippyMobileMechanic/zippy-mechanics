@@ -25,5 +25,12 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     includeCosts = desk?.deskRole === "owner";
   }
   const service = await diagnosisSummary(job, includeCosts, user.role === "mechanic" || user.role === "admin" || user.role === "staff" ? "mechanic" : "customer").catch(() => null);
+  if (user.role === "staff") {
+    const copy = { ...job } as Record<string, unknown>;
+    delete copy.platform_fee_cents;
+    delete copy.mechanic_payout_cents;
+    delete copy.mechanic_payout_percent;
+    return Response.json({ job: copy, events, loyalty, service });
+  }
   return Response.json({ job, events, loyalty, service });
 }

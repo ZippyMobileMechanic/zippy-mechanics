@@ -86,3 +86,17 @@ export function validEmail(email: string): boolean {
 export function validPassword(password: string): boolean {
   return password.length >= 8 && password.length <= 128;
 }
+
+/** Mechanic, owner, or active staff: may work jobs assigned to this same account. */
+export async function requireJobWorker(extra: Role[] = []): Promise<SessionUser | Response> {
+  const user = await requireUser(["mechanic", "admin", "staff", ...extra]);
+  if (isResponse(user)) return user;
+  if (user.role === "staff") {
+    const rows = await sql<{ user_id: string }>(
+      "select user_id from staff_members where user_id = $1 and status = 'active' and staff_role in ('admin', 'account_manager', 'sales_manager')",
+      [user.id],
+    );
+    if (!rows[0]) return Response.json({ error: "You do not have access to that." }, { status: 403 });
+  }
+  return user;
+}

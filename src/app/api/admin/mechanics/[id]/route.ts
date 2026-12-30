@@ -1,5 +1,6 @@
 import { isDeskResponse, requireDesk } from "@/lib/staff";
 import { sql } from "@/lib/db";
+import { isOwnerMechanic } from "@/lib/owner-mechanic";
 import { notifyUser } from "@/lib/push";
 import { reapplyMechanicSplits } from "@/lib/split";
 import { sendAgreementEmail, siteOrigin } from "@/lib/agreement";
@@ -13,6 +14,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   const body = (await request.json().catch(() => null)) as { action?: string } | null;
   const action = body?.action;
+  if (/^[0-9a-f-]{36}$/i.test(id) && await isOwnerMechanic(id)) {
+    return Response.json({ error: "The owner's mechanic profile is approved and does not use contractor settings." }, { status: 400 });
+  }
+
 
   if (action === "screen_clear" || action === "screen_review") {
     const status = action === "screen_clear" ? "clear" : "review";

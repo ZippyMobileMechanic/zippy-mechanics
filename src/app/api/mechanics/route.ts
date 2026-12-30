@@ -35,7 +35,7 @@ export async function GET(request: Request) {
     `select user_id, display_name, bio, city, lat, lng, service_radius_miles, hourly_rate_cents,
             skills, certifications, rating_avg, rating_count, jobs_completed, vehicle, payout_percent
      from mechanic_profiles
-     where status = 'approved'`,
+     where status = 'approved' and not exists (select 1 from users owner_u where owner_u.id = mechanic_profiles.user_id and owner_u.role in ('admin', 'staff'))`,
   );
 
   const mechanics = rows

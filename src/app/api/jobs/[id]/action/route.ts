@@ -3,7 +3,7 @@ import { syncMechanicBonuses } from "@/lib/bonuses";
 import { applyJobSplit } from "@/lib/split";
 import { withinAvailability } from "@/lib/sidejobs";
 import type { Availability } from "@/lib/catalog";
-import { isResponse, requireUser } from "@/lib/auth";
+import { isResponse, requireJobWorker } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { addEvent, getJob, mechanicCanSeeJob } from "@/lib/jobs";
 import { missingSlots, photoList } from "@/lib/inspection";
@@ -55,7 +55,7 @@ async function captureHold(job: { id: string; payment_status: string; stripe_pay
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const user = await requireUser(["customer", "dealership", "fleet", "insurer", "mechanic"]);
+  const user = await requireJobWorker(["customer", "dealership", "fleet", "insurer"]);
   if (isResponse(user)) return user;
   // Contractors must sign the current Independent Contractor Agreement before accepting jobs.
   if (user.role === "mechanic") {
@@ -89,6 +89,24 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     // A cancelled reward visit returns its points.
     if (job.requester_kind === "customer") await syncCustomerPoints(job.customer_id).catch(() => undefined);
     return Response.json({ ok: true });
+  }
+
+  // The owner and staff work only jobs assigned to their own account.
+  if ((user.role === "admin" || user.role === "staff")) {
+    if (job.mechanic_id !== user.id) return Response.json({ error: "Job not found." }, { status: 404 });
+    if (action === "declined") {
+      return Response.json({ error: "Assign this job to another mechanic from the owner desk instead." }, { status: 400 });
+    }
+    if (job.status !== "requested" && ["en_route", "in_progress", "completed"].includes(action) && !isAuthorized(job.payment_status)) {
+      const quoteVisit = Boolean(job.is_in_person_quote) && action === "en_route";
+      if (!quoteVisit) return Response.json({ error: "This visit is still waiting for payment." }, { status: 400 });
+    }
+    if (action === "completed" && job.is_inspection) {
+      return Response.json({ error: "Submit the photo report from the checklist to complete this inspection." }, { status: 400 });
+    }
+    if (action === "completed" && !job.is_inspection && !job.scanned_vin) {
+      return Response.json({ error: "Scan the vehicle's VIN barcode before completing work." }, { status: 400 });
+    }
   }
 
   // Unclaimed emergency roadside job: first nearby mechanic to accept gets it; a decline only hides it for that mechanic.
@@ -151,7 +169,16 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return Response.json({ error: "Scan the vehicle's VIN barcode before starting work." }, { status: 400 });
   }
 
-  await sql("update jobs set status = $1, updated_at = now() where id = $2", [action, id]);
+  if ((user.role === "admin" || user.role === "staff")) {
+    const updated = await sql<{ id: string }>(
+      "update jobs set status = $1, updated_at = now() where id = $2 and mechanic_id = $3 and status = $4 returning id",
+      [action, id, user.id, job.status],
+    );
+    if (!updated[0]) return Response.json({ error: "This job just changed. Refresh and try again." }, { status: 409 });
+  } else {
+    await sql("update jobs set status = $1, updated_at = now() where id = $2", [action, id]);
+  }
+  if (action === "completed" && (user.role === "admin" || user.role === "staff")) await applyJobSplit(id, user.id);
   if (action === "declined") await releaseHold(paymentJob);
   if (action === "completed" && job.is_inspection) {
     const photos = await photoList(id);
@@ -170,7 +197,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     in_progress: "Work has started.",
     completed: "Job completed. Payment captured and the mechanic payout recorded.",
   };
-  await addEvent(id, action, notes[action] ?? action, user.id);
+  await addEvent(id, action, (user.role === "admin" || user.role === "staff") && action === "completed" ? "Job completed by Zippy Mobile Mechanic." : notes[action] ?? action, user.id);
 
   const customerNotes: Record<string, string> = {
     accepted: "Your mechanic accepted the visit.",

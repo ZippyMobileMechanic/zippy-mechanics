@@ -21,6 +21,10 @@ import { DiagnosisSummary, type DiagnosisSummaryView } from "@/components/Diagno
 import { PartsBreakdown, type PartsBreakdownView } from "@/components/PartsBreakdown";
 
 type Mechanic = {
+  is_owner?: boolean;
+  is_staff?: boolean;
+  staff_active?: boolean;
+  covers_all_illinois?: boolean;
   user_id: string;
   display_name: string;
   city: string;
@@ -342,6 +346,9 @@ export default function AdminPage() {
   const [areas, setAreas] = useState<string[] | null>(null);
   const [dealerships, setDealerships] = useState<Dealership[]>([]);
   const [assignPick, setAssignPick] = useState<Record<string, string>>({});
+  const [ownerId, setOwnerId] = useState("");
+  const [workerId, setWorkerId] = useState("");
+  const [ownerBusy, setOwnerBusy] = useState("");
   const [editCustomer, setEditCustomer] = useState<string>("");
   const [custName, setCustName] = useState("");
   const [custPhone, setCustPhone] = useState("");
@@ -357,9 +364,11 @@ export default function AdminPage() {
     setDeskRole(desk.deskRole);
     setAreas(desk.areas);
     const [data, payoutData] = await Promise.all([
-      api<{ mechanics: Mechanic[]; fleets?: Fleet[]; insurers?: Insurer[]; dealerships?: Dealership[]; customers?: Customer[]; jobs: Job[] }>("/api/admin/overview"),
+      api<{ mechanics: Mechanic[]; fleets?: Fleet[]; insurers?: Insurer[]; dealerships?: Dealership[]; customers?: Customer[]; jobs: Job[]; ownerId?: string; workerId?: string }>("/api/admin/overview"),
       desk.areas.includes("finance") ? api<Payouts>("/api/admin/payouts") : Promise.resolve(null),
     ]);
+    setOwnerId(data.ownerId ?? "");
+    setWorkerId(data.workerId ?? "");
     setDealerships(data.dealerships ?? []);
     setMechanics(data.mechanics);
     setJobs(data.jobs);
@@ -444,6 +453,72 @@ export default function AdminPage() {
     }
   }
 
+  const isOwner = deskRole === "owner" && areas !== null && ownerId !== "";
+
+  async function ownerJobAction(job: Job, action: string) {
+    if (action === "take" && job.mechanic_id && !window.confirm("Take this job over from " + (job.mechanic_name ?? "the assigned mechanic") + "?")) return;
+    if (action === "completed" && !window.confirm("Mark this job completed?")) return;
+    setError("");
+    setOwnerBusy(job.id);
+    try {
+      if (action === "take") {
+        await api("/api/admin/bookings/" + job.id, { method: "POST", body: JSON.stringify({ action: "take", expectedMechanicId: job.mechanic_id ?? null }) });
+      } else {
+        await api("/api/jobs/" + job.id + "/action", { method: "POST", body: JSON.stringify({ action }) });
+      }
+      setAssignPick((p) => {
+        const next = { ...p };
+        delete next[job.id];
+        return next;
+      });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update the job.");
+    } finally {
+      setOwnerBusy("");
+    }
+  }
+
+  const canTake = areas !== null && workerId !== "";
+
+  function ownerJobControls(job: Job) {
+    if (!canTake) return null;
+    const mine = job.mechanic_id === workerId;
+    if (!mine) {
+      if (job.status !== "requested" && job.status !== "accepted") return null;
+      if (!isOwner && job.mechanic_id) return null;
+      return (
+        <div className="row" style={{ flexWrap: "wrap" }}>
+          <button type="button" className="btn primary" disabled={ownerBusy !== ""} onClick={() => void ownerJobAction(job, "take")}>
+            {ownerBusy === job.id ? "Saving…" : "Take this job myself"}
+          </button>
+        </div>
+      );
+    }
+    const next: Record<string, { action: string; label: string }> = {
+      requested: { action: "accepted", label: "Accept job" },
+      accepted: { action: "en_route", label: "I'm on the way" },
+      en_route: { action: "in_progress", label: "Start work" },
+      in_progress: { action: "completed", label: "Mark completed" },
+    };
+    const step = next[job.status];
+    const workable = ["accepted", "en_route", "in_progress", "completed"].includes(job.status);
+    return (
+      <div className="stack" data-owner-job>
+        <div className="muted">You are working this job. The customer pays Zippy directly; no mechanic payout is owed.</div>
+        <div className="row" style={{ flexWrap: "wrap" }}>
+          <a className="btn secondary" href={"/mechanic/jobs/" + job.id}>Open job and VIN scan</a>
+          {workable && !job.is_inspection ? <a className="btn secondary" href={"/mechanic/jobs/" + job.id + "/service"}>Service mode</a> : null}
+          {step && !(job.is_inspection && step.action === "completed") ? (
+            <button type="button" className="btn primary" disabled={ownerBusy !== ""} onClick={() => void ownerJobAction(job, step.action)}>
+              {ownerBusy === job.id ? "Saving…" : step.label}
+            </button>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
   async function cancelBooking(jobId: string) {
     if (!window.confirm("Cancel this booking request?")) return;
     setError("");
@@ -466,7 +541,7 @@ export default function AdminPage() {
     }
   }
 
-  const approvedMechanics = mechanics.filter((mechanic) => mechanic.status === "approved");
+  const approvedMechanics = mechanics.filter((mechanic) => mechanic.status === "approved" && (!mechanic.is_staff || mechanic.staff_active));
   const pending = mechanics.filter((mechanic) => mechanic.status === "pending");
 
   const unassignedJobs = jobs.filter((job) => !job.mechanic_id && ["requested", "accepted"].includes(job.status));
@@ -536,13 +611,17 @@ export default function AdminPage() {
             <div className="spread">
               <div>
                 <strong>{mechanic.display_name}</strong>
-                <div className="muted">{mechanic.city || "No home base yet"} · {mechanic.status}</div>
+                <div className="muted">{mechanic.is_owner ? "Owner · All Illinois" : mechanic.is_staff ? "Zippy staff" : mechanic.city || "No home base yet"} · {mechanic.status}</div>
               </div>
               <span className="stars">{Number(mechanic.rating_avg).toFixed(1)}</span>
             </div>
-            <SkillsTestLine mechanic={mechanic} />
-            {can("finance") ? <PayoutOverride mechanic={mechanic} onSaved={load} /> : null}
-            {mechanic.status === "approved" ? <AgreementStatusLine mechanic={mechanic} onChanged={load} /> : null}
+            {mechanic.is_owner || mechanic.is_staff ? (
+              <div className="muted">{mechanic.is_staff ? (mechanic.staff_active ? "Active Zippy staff. Assign an open job from the Assign mechanic box." : "Inactive Zippy staff. No new jobs can be assigned.") : "Offer every service in every Illinois town. Assign any open job to the owner from the Assign mechanic box."} No mechanic payout is owed on these jobs.</div>
+            ) : <>
+              <SkillsTestLine mechanic={mechanic} />
+              {can("finance") ? <PayoutOverride mechanic={mechanic} onSaved={load} /> : null}
+              {mechanic.status === "approved" ? <AgreementStatusLine mechanic={mechanic} onChanged={load} /> : null}
+            </>}
           </div>
         ))}
       </section>
@@ -776,7 +855,7 @@ export default function AdminPage() {
               <div className="stack" key={job.id} style={{ borderTop: "1px solid rgba(212, 175, 55, 0.3)", paddingTop: 8 }}>
                 <div className="spread">
                   <span>{job.customer_name} · {when(job.scheduled_at)}</span>
-                  <span className="pill">{job.payoutState === "owed" ? "Owed" : job.payoutState === "paid_out" ? "Paid out" : "Upcoming"}</span>
+                  <span className="pill">{(mechanic.mechanicId === ownerId || mechanics.some((m) => m.is_staff && m.user_id === mechanic.mechanicId)) ? "No payout owed" : job.payoutState === "owed" ? "Owed" : job.payoutState === "paid_out" ? "Paid out" : "Upcoming"}</span>
                 </div>
                 <div className="muted">
                   {STATUS_LABEL[job.status] ?? job.status} · {job.payment_status.replaceAll("_", " ")}
@@ -790,8 +869,8 @@ export default function AdminPage() {
                 ) : null}
                 <PartsBreakdown parts={job.partsBreakdown} who="owner" />
                 <div className="spread"><span>Owner fee</span><span>{money(job.platform_fee_cents)}</span></div>
-                <div className="spread"><span>Owed to mechanic</span><strong>{money(job.mechanic_payout_cents)}</strong></div>
-                {job.payoutState === "owed" ? (
+                <div className="spread"><span>{(mechanic.mechanicId === ownerId || mechanics.some((m) => m.is_staff && m.user_id === mechanic.mechanicId)) ? "Worked by owner or Zippy staff — no mechanic payout" : "Owed to mechanic"}</span><strong>{money(job.mechanic_payout_cents)}</strong></div>
+                {job.payoutState === "owed" && !(mechanic.mechanicId === ownerId || mechanics.some((m) => m.is_staff && m.user_id === mechanic.mechanicId)) ? (
                   <>
                   <PayoutFields id={job.id} value={draftFor(job.id)} onChange={(next) => setPayoutDrafts((d) => ({ ...d, [job.id]: next }))} />
                   <button className="btn mint" disabled={payoutBusy === job.id} onClick={() => void markPayout(job.id)}>
@@ -812,7 +891,7 @@ export default function AdminPage() {
       </section>
       </> : null}
 
-      {can("bookings") ? <>
+      {(can("bookings") || canTake) ? <>
       <section className="stack" style={{ marginTop: 18 }} id="unassigned-jobs">
         <h2>Unassigned — needs a mechanic ({unassignedJobs.length})</h2>
         <p className="muted">Requests with no mechanic yet, including places no approved mechanic covers. Zippy assigns a mechanic here{can("bookings_edit") ? " with the Assign mechanic box on each job below" : ""}.</p>
@@ -831,12 +910,13 @@ export default function AdminPage() {
               {job.contact_phone ? " · Phone " + job.contact_phone : ""}
             </div>
             <div className="muted">{STATUS_LABEL[job.status] ?? job.status} · Payment: {job.payment_status.replaceAll("_", " ")}</div>
+            {ownerJobControls(job)}
             {can("bookings_edit") ? (
               <div className="row" style={{ flexWrap: "wrap", alignItems: "flex-end" }}>
                 <label style={{ flex: 1 }}>Assign mechanic
                   <select value={assignPick[job.id] ?? ""} onChange={(e) => setAssignPick((p) => ({ ...p, [job.id]: e.target.value }))}>
                     <option value="">Choose an approved mechanic</option>
-                    {approvedMechanics.map((m) => <option key={m.user_id} value={m.user_id}>{m.display_name}</option>)}
+                    {approvedMechanics.map((m) => <option key={m.user_id} value={m.user_id}>{m.is_owner ? m.display_name + (isOwner ? " (me — owner)" : " (owner)") + " — all Illinois, all services" : m.is_staff ? m.display_name + (m.user_id === workerId ? " (me — Zippy staff)" : " (Zippy staff)") : m.display_name}</option>)}
                   </select>
                 </label>
                 <button type="button" className="btn secondary" onClick={() => void assignBooking(job.id)}>Assign</button>
@@ -845,6 +925,23 @@ export default function AdminPage() {
           </div>
         ))}
       </section>
+      {canTake && jobs.some((job) => job.mechanic_id === workerId && !["cancelled", "declined"].includes(job.status)) ? (
+        <section className="stack" style={{ marginTop: 18 }} id="owner-jobs">
+          <h2>My jobs ({jobs.filter((job) => job.mechanic_id === workerId && ["requested", "accepted", "en_route", "in_progress"].includes(job.status)).length} active)</h2>
+          {jobs.filter((job) => job.mechanic_id === workerId && ["requested", "accepted", "en_route", "in_progress"].includes(job.status)).map((job) => (
+            <div className="card stack" key={"owner-" + job.id}>
+              <div className="spread">
+                <strong>{job.requester_kind === "dealership" ? job.dealership_name || job.customer_name : job.requester_kind === "fleet" ? job.fleet_company_name || job.customer_name : job.requester_kind === "insurer" ? job.insurer_company_name || job.customer_name : job.customer_name}</strong>
+                <span className="pill">{STATUS_LABEL[job.status] ?? job.status}</span>
+              </div>
+              <div className="muted">{job.service_type ? job.service_type.replaceAll("_", " ") + " · " : ""}{job.location_label} · {when(job.scheduled_at)}</div>
+              <div className="muted">Payment: {job.payment_status.replaceAll("_", " ")}</div>
+              {ownerJobControls(job)}
+            </div>
+          ))}
+          {!jobs.some((job) => job.mechanic_id === workerId && ["requested", "accepted", "en_route", "in_progress"].includes(job.status)) ? <div className="muted">No active jobs. Completed jobs are in the Jobs list below.</div> : null}
+        </section>
+      ) : null}
       <section className="stack" style={{ marginTop: 18 }}>
         <h2>Jobs</h2>
         {jobs.map((job) => (
@@ -899,12 +996,13 @@ export default function AdminPage() {
               <span>Total {awaitingInPersonQuote(job) ? "Quote in person" : money(job.quote_total_cents)}</span>
               {deskRole === "owner" ? <span className="muted">Owner fee {money(job.platform_fee_cents)} · Mechanic {money(job.mechanic_payout_cents)}{job.mechanic_payout_percent ? " (" + job.mechanic_payout_percent + "% tier)" : ""}</span> : null}
             </div>
+            {ownerJobControls(job)}
             {can("bookings_edit") && (job.status === "requested" || job.status === "accepted") ? (
               <div className="row" style={{ flexWrap: "wrap", alignItems: "flex-end" }}>
                 <label style={{ flex: 1 }}>Assign mechanic
                   <select value={assignPick[job.id] ?? job.mechanic_id ?? ""} onChange={(e) => setAssignPick((p) => ({ ...p, [job.id]: e.target.value }))}>
                     <option value="">Choose an approved mechanic</option>
-                    {approvedMechanics.map((m) => <option key={m.user_id} value={m.user_id}>{m.display_name}</option>)}
+                    {approvedMechanics.map((m) => <option key={m.user_id} value={m.user_id}>{m.is_owner ? m.display_name + (isOwner ? " (me — owner)" : " (owner)") + " — all Illinois, all services" : m.is_staff ? m.display_name + (m.user_id === workerId ? " (me — Zippy staff)" : " (Zippy staff)") : m.display_name}</option>)}
                   </select>
                 </label>
                 <button type="button" className="btn secondary" onClick={() => void assignBooking(job.id)}>Assign</button>

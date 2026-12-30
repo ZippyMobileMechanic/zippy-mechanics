@@ -75,7 +75,7 @@ type MechanicRow = {
 
 export async function fleetMechanic(mechanicId: string): Promise<MechanicRow | null> {
   const rows = await sql<MechanicRow>(
-    "select user_id, display_name, lat, lng, service_radius_miles, hourly_rate_cents, skills, status, is_dealership_tech, availability, payout_percent from mechanic_profiles where user_id = $1",
+    "select user_id, display_name, lat, lng, service_radius_miles, hourly_rate_cents, skills, status, is_dealership_tech, availability, payout_percent from mechanic_profiles where user_id = $1 and not exists (select 1 from users owner_u where owner_u.id = mechanic_profiles.user_id and owner_u.role in ('admin', 'staff'))",
     [mechanicId],
   );
   return rows[0] ?? null;

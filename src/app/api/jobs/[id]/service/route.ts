@@ -1,4 +1,4 @@
-import { isResponse, requireUser } from "@/lib/auth";
+import { isResponse, requireJobWorker } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { addEvent, getJob } from "@/lib/jobs";
 import { dtcInfo, normalizeDtc } from "@/lib/dtc-codes";
@@ -42,6 +42,7 @@ async function payload(jobId: string) {
   return {
     job: {
       id: job.id,
+      mechanic_is_owner: Boolean(job.mechanic_is_owner),
       status: job.status,
       editable: OPEN_STATUSES.includes(job.status) && !job.payout_paid_at,
       customer_name: job.customer_name,
@@ -99,8 +100,17 @@ async function payload(jobId: string) {
   };
 }
 
+function forViewer<T extends Awaited<ReturnType<typeof payload>>>(data: T, staff: boolean): T {
+  if (!staff) return data;
+  const copy = { ...data, job: { ...data.job } } as T;
+  const j = copy.job as Record<string, unknown>;
+  delete j.platform_fee_cents;
+  delete j.mechanic_payout_cents;
+  return copy;
+}
+
 export async function GET(_request: Request, context: Ctx) {
-  const user = await requireUser(["mechanic"]);
+  const user = await requireJobWorker();
   if (isResponse(user)) return user;
   const { id } = await context.params;
   const job = await mechanicJob(id, user.id);
@@ -108,7 +118,7 @@ export async function GET(_request: Request, context: Ctx) {
   if (!VIEW_STATUSES.includes(job.status)) {
     return Response.json({ error: "Service mode opens after you accept the job." }, { status: 400 });
   }
-  return Response.json(await payload(id));
+  return Response.json(forViewer(await payload(id), user.role === "staff"));
 }
 
 function money(cents: number) {
@@ -122,7 +132,7 @@ function parseDollars(value: unknown): number | null {
 }
 
 export async function POST(request: Request, context: Ctx) {
-  const user = await requireUser(["mechanic"]);
+  const user = await requireJobWorker();
   if (isResponse(user)) return user;
   const { id } = await context.params;
   const job = await mechanicJob(id, user.id);
@@ -160,7 +170,7 @@ export async function POST(request: Request, context: Ctx) {
       [id, year, make, model, engine, trim],
     );
     await addEvent(id, "service_vehicle", `Service mode: vehicle entered manually after VIN decode: ${year} ${make} ${model}${engine ? " · " + engine : ""}`, user.id);
-    return Response.json(await payload(id));
+    return Response.json(forViewer(await payload(id), user.role === "staff"));
   }
 
   if (action === "scanner") {
@@ -172,7 +182,7 @@ export async function POST(request: Request, context: Ctx) {
     if (scanner.length < 2) return Response.json({ error: "Enter or pick the scanner you used." }, { status: 400 });
     await sql("update job_service_mode set scanner_name = $2, diagnosis_at = coalesce(diagnosis_at, now()), updated_at = now() where job_id = $1", [id, scanner]);
     if (!sm.diagnosis_at) await addEvent(id, "service_diagnosis", `Service mode: OBD scanner connected (${scanner}) and diagnosis run.`, user.id);
-    return Response.json(await payload(id));
+    return Response.json(forViewer(await payload(id), user.role === "staff"));
   }
 
   if (action === "battery") {
@@ -192,7 +202,7 @@ export async function POST(request: Request, context: Ctx) {
       [id, Math.round(voltage * 100) / 100, measured, rated, result],
     );
     await addEvent(id, "service_battery", `Service mode: battery test ${voltage.toFixed(2)} V resting, ${measured} CCA measured of ${rated} rated · ${result}.`, user.id);
-    return Response.json(await payload(id));
+    return Response.json(forViewer(await payload(id), user.role === "staff"));
   }
 
   if (action === "codes") {
@@ -212,7 +222,7 @@ export async function POST(request: Request, context: Ctx) {
     }
     await sql("update job_service_mode set codes_saved_at = now(), updated_at = now() where job_id = $1", [id]);
     await addEvent(id, "service_codes", codes.length ? `Service mode: diagnostic codes entered: ${codes.join(", ")}.` : "Service mode: no diagnostic codes stored.", user.id);
-    return Response.json(await payload(id));
+    return Response.json(forViewer(await payload(id), user.role === "staff"));
   }
 
   if (action === "parts") {
@@ -271,7 +281,7 @@ export async function POST(request: Request, context: Ctx) {
       );
       await addEvent(id, "service_parts", `Service mode: parts estimate saved, ${clean.length} part${clean.length === 1 ? "" : "s"} · customer parts total ${money(total)}. Not sent to the customer yet.`, user.id);
     }
-    return Response.json(await payload(id));
+    return Response.json(forViewer(await payload(id), user.role === "staff"));
   }
 
   if (action === "send_quote") {
@@ -298,7 +308,7 @@ export async function POST(request: Request, context: Ctx) {
     const { notifyUser } = await import("@/lib/push");
     const { requesterJobPath } = await import("@/lib/routes");
     await notifyUser(job.customer_id, "Parts quote ready", `Your mechanic sent a parts quote for ${money(total)}. Review and approve it on your visit page.`, requesterJobPath(job.requester_kind, id)).catch(() => undefined);
-    return Response.json(await payload(id));
+    return Response.json(forViewer(await payload(id), user.role === "staff"));
   }
 
   return Response.json({ error: "Unknown action." }, { status: 400 });

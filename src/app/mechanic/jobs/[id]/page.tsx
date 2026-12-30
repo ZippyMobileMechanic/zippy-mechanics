@@ -58,6 +58,7 @@ type Job = {
   contact_phone: string;
   roadside_parts_cents: number;
   mechanic_name: string | null;
+  mechanic_is_owner?: boolean;
   fleet_company_name: string;
   scanned_vin: string;
   scanned_vin_year: string;
@@ -115,8 +116,8 @@ export default function MechanicJobPage() {
   return (
     <main className="shell">
       <header className="topbar">
-        <Brand href="/mechanic" />
-        <a className="btn secondary" href="/mechanic">Back</a>
+        <Brand href={job.mechanic_is_owner ? "/admin" : "/mechanic"} />
+        <a className="btn secondary" href={job.mechanic_is_owner ? "/admin#owner-jobs" : "/mechanic"}>{job.mechanic_is_owner ? "Back to admin" : "Back"}</a>
       </header>
       <h1 style={{ marginTop: 16 }}>{STATUS_LABEL[job.status]}</h1>
       <p className="muted">
@@ -132,7 +133,7 @@ export default function MechanicJobPage() {
           <strong>Emergency roadside · {job.roadside_type.replaceAll("_", " ")}</strong>
           <div>{job.mechanic_name ? "" : "Priority request sent to the nearest available mechanics. The first to accept gets it. "}</div>
           {job.contact_phone ? <div>Customer phone: <a href={"tel:" + job.contact_phone}>{job.contact_phone}</a></div> : null}
-          {job.roadside_parts_cents ? <div>Battery parts {money(job.roadside_parts_cents)} pass through to you in full.</div> : null}
+          {job.roadside_parts_cents ? <div>{job.mechanic_is_owner ? <>Battery parts {money(job.roadside_parts_cents)} are paid to Zippy.</> : <>Battery parts {money(job.roadside_parts_cents)} pass through to you in full.</>}</div> : null}
           {job.roadside_type === "gas" ? <div style={{ marginTop: 6 }}><span className="pill gold-badge">FREE GAS – 5 gallons included at no cost</span> · gas {money(0)} / Free</div> : null}
         </div>
       ) : null}
@@ -155,7 +156,7 @@ export default function MechanicJobPage() {
       ) : null}
       <div className="notice" data-no-collect style={{ borderColor: "rgba(212, 175, 55, 0.8)" }}>
         <strong>Do not collect payment. Customers pay Zippy directly.</strong>
-        <div className="muted">Zippy pays you your share after the job is completed and paid.</div>
+        <div className="muted">{job.mechanic_is_owner ? "You are working this job for Zippy. No mechanic payout is owed." : "Zippy pays you your share after the job is completed and paid."}</div>
       </div>
       {error ? <div className="error">{error}</div> : null}
       {id ? <InPersonQuote jobId={id} job={job} audience="mechanic" onChanged={load} /> : null}
@@ -166,8 +167,8 @@ export default function MechanicJobPage() {
         <p>{job.problem}</p>
         <div className="split">
           <div className="spread"><span>Customer total</span><span>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.quote_total_cents))}</span></div>
-          <div className="spread"><span>Your payout</span><strong>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.mechanic_payout_cents))}</strong></div>
-          <div className="spread"><span>Platform fee</span><span>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.platform_fee_cents))}</span></div>
+          <div className="spread" hidden={job.platform_fee_cents == null}><span>{job.mechanic_is_owner ? "Mechanic payout" : "Your payout"}</span><strong>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.mechanic_payout_cents))}</strong></div>
+          <div className="spread" hidden={job.platform_fee_cents == null}><span>Platform fee</span><span>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.platform_fee_cents))}</span></div>
           <div className="muted">Payment: {paymentText(job.payment_status, job.payment_provider, job.payment_reference, true)}</div>
         </div>
       </div>
@@ -189,7 +190,7 @@ export default function MechanicJobPage() {
         </div>
       ) : null}
       <div className="stack" style={{ marginTop: 12 }}>
-        {(NEXT[job.status] ?? []).filter((item) => !(job.is_inspection && item.action === "completed")).map((item) => {
+        {(NEXT[job.status] ?? []).filter((item) => !(job.is_inspection && item.action === "completed") && !(job.mechanic_is_owner && item.action === "declined")).map((item) => {
           const needsVin = item.action === "in_progress" && !job.scanned_vin;
           const needsApproval = Boolean(job.is_in_person_quote) && item.action === "in_progress" && job.in_person_quote_status !== "approved";
           return (

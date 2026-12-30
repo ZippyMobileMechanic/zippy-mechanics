@@ -1,4 +1,4 @@
-import { isResponse, requireUser } from "@/lib/auth";
+import { isResponse, requireJobWorker } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { addEvent, getJob } from "@/lib/jobs";
 import { notifyUser } from "@/lib/push";
@@ -18,7 +18,7 @@ function parseCents(value: unknown): number | null {
 
 /** The mechanic sends the final labor and travel price; the requester approves or declines that revision. */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const user = await requireUser(["mechanic", "customer", "dealership", "fleet"]);
+  const user = await requireJobWorker(["customer", "dealership", "fleet"]);
   if (isResponse(user)) return user;
   const { id } = await context.params;
   const job = UUID.test(id) ? await getJob(id) : null;
@@ -31,7 +31,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     revision?: number;
   };
 
-  if (user.role === "mechanic") {
+  if (user.role === "mechanic" || user.role === "admin" || user.role === "staff") {
     if (job.mechanic_id !== user.id) return Response.json({ error: "Job not found." }, { status: 404 });
     if (body.action !== "send") return Response.json({ error: "Unknown action." }, { status: 400 });
     if (!["accepted", "en_route"].includes(job.status)) {

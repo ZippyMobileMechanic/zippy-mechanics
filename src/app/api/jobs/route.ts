@@ -67,7 +67,7 @@ export async function POST(request: Request) {
     availability: Availability;
   }>(
     `select user_id, lat, lng, service_radius_miles, hourly_rate_cents, skills, status, is_dealership_tech, availability, payout_percent
-     from mechanic_profiles where user_id = $1`,
+     from mechanic_profiles where user_id = $1 and not exists (select 1 from users owner_u where owner_u.id = mechanic_profiles.user_id and owner_u.role in ('admin', 'staff'))`,
     [/^[0-9a-f-]{36}$/i.test(mechanicId) ? mechanicId : "00000000-0000-0000-0000-000000000000"],
   );
   const mechanic = profiles[0];
