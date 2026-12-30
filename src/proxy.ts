@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE } from "@/lib/auth";
+import { engagementIdentity, markInternalVisitor } from "@/lib/engagement";
 import {
   VISITOR_COOKIE,
   VISITOR_MAX_AGE,
@@ -32,8 +33,31 @@ export async function proxy(request: NextRequest) {
     if (isBotUserAgent(h.get("user-agent"))) return response;
 
     const area = areaForUrl(pathname, search);
+    const session = request.cookies.get(SESSION_COOKIE)?.value;
+    if (session) {
+      try {
+        const identity = await engagementIdentity(session);
+        if (identity?.internal) {
+          let internalVisitor = request.cookies.get(VISITOR_COOKIE)?.value;
+          if (!validVisitorId(internalVisitor)) {
+            internalVisitor = crypto.randomUUID();
+            const proto = h.get("x-forwarded-proto") ?? request.nextUrl.protocol.replace(":", "");
+            response.cookies.set(VISITOR_COOKIE, internalVisitor, {
+              httpOnly: true,
+              sameSite: "lax",
+              secure: proto === "https",
+              path: "/",
+              maxAge: VISITOR_MAX_AGE,
+            });
+          }
+          await markInternalVisitor(internalVisitor);
+        }
+      } catch {
+        console.warn("internal browser marking skipped");
+      }
+    }
     if (!area) return response;
-    if (await isAdminSession(request.cookies.get(SESSION_COOKIE)?.value)) return response;
+    if (await isAdminSession(session)) return response;
 
     let visitor = request.cookies.get(VISITOR_COOKIE)?.value;
     if (!validVisitorId(visitor)) {

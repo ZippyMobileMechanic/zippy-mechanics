@@ -1,6 +1,8 @@
 import { clientIp } from "@/lib/ai-explain";
 import { allowChatRequest, CHAT_FALLBACK, chatWithZippy, cleanHistory } from "@/lib/ai-chat";
 
+import { recordEngagement } from "@/lib/engagement";
+
 export const dynamic = "force-dynamic";
 
 /** Public Zippy AI chat helper. Works for logged-out visitors, rate-limited per IP. */
@@ -24,6 +26,6 @@ export async function POST(request: Request) {
   if (history.length === 0) {
     return Response.json({ error: "Ask a question to get started." }, { status: 400 });
   }
-  const result = await chatWithZippy(history);
+  const [result] = await Promise.all([chatWithZippy(history), recordEngagement("chat")]);
   return Response.json(result);
 }

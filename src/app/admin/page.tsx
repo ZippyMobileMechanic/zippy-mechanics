@@ -556,6 +556,13 @@ export default function AdminPage() {
       <h1>{deskRole === "owner" ? "Owner desk" : DESK_LABEL[deskRole] + " desk"}</h1>
       <p className="muted">{deskRole === "owner" ? "Michael’s admin view for Zippy Mechanics. Approve contractors, watch jobs, and pay mechanics their share." : "Signed in as " + DESK_LABEL[deskRole] + ". You see only the areas your role can use."}</p>
       {error ? <div className="error">{error}</div> : null}
+      {deskRole === "owner" && areas !== null ? (
+        <div style={{ margin: "12px 0" }}>
+          <a href="/admin/engagement" className="btn ghost" style={{ display: "inline-flex", background: "#0d0d0d", color: "#f5c542", border: "1px solid #d4af37" }}>
+            AI help &amp; app download stats
+          </a>
+        </div>
+      ) : null}
       {deskRole === "owner" && areas !== null ? <OwnerTestEmail /> : null}
       {deskRole === "owner" && areas !== null ? <OwnerGoogleReviews /> : null}
 

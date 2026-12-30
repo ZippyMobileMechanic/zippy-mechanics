@@ -1,6 +1,8 @@
 import { currentUser } from "@/lib/auth";
 import { allowRequest, cleanCodes, cleanVehicle, clientIp, explainCodes } from "@/lib/ai-explain";
 
+import { recordEngagement } from "@/lib/engagement";
+
 export const dynamic = "force-dynamic";
 
 /** AI-assisted explanations for diagnostic codes. Requires a signed-in Zippy account. */
@@ -13,6 +15,6 @@ export async function POST(request: Request) {
   const body = ((await request.json().catch(() => null)) ?? {}) as { codes?: unknown; vehicle?: unknown };
   const codes = cleanCodes(body.codes);
   if (codes.length === 0) return Response.json({ error: "Send at least one valid code, like P0420." }, { status: 400 });
-  const result = await explainCodes(codes, cleanVehicle(body.vehicle));
+  const [result] = await Promise.all([explainCodes(codes, cleanVehicle(body.vehicle)), recordEngagement("scanner_explain")]);
   return Response.json(result);
 }

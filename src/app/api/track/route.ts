@@ -1,4 +1,6 @@
 import { cookies, headers } from "next/headers";
+import { SESSION_COOKIE } from "@/lib/auth";
+import { engagementIdentity, markInternalVisitor } from "@/lib/engagement";
 import {
   VISITOR_COOKIE,
   VISITOR_MAX_AGE,
@@ -32,6 +34,26 @@ export async function POST(request: Request) {
   // Section views on the home page (the visitor scrolled a section into view).
   if (area && path === "/" && isAreaKey(body.area) && body.area !== "home") area = body.area;
   if (!area) return new Response(null, { status: 204 });
+  try {
+    const trackingJar = await cookies();
+    const identity = await engagementIdentity(trackingJar.get(SESSION_COOKIE)?.value);
+    if (identity?.internal) {
+      let internalVisitor = trackingJar.get(VISITOR_COOKIE)?.value;
+      if (!validVisitorId(internalVisitor)) {
+        internalVisitor = crypto.randomUUID();
+        trackingJar.set(VISITOR_COOKIE, internalVisitor, {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: (h.get("x-forwarded-proto") ?? "") === "https",
+          path: "/",
+          maxAge: VISITOR_MAX_AGE,
+        });
+      }
+      await markInternalVisitor(internalVisitor);
+    }
+  } catch {
+    console.warn("internal browser marking skipped");
+  }
   if (await currentRequestIsAdmin()) return new Response(null, { status: 204 });
 
   const jar = await cookies();

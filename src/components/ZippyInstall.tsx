@@ -4,12 +4,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DownloadChoices, WavingZippy } from "@/components/DownloadApp";
+import { trackEngagement } from "@/lib/engagement-client";
 import { excluded, saveDismissal, useInstallController, useInstallState } from "@/lib/pwa";
 
 export function GetAppLink() {
   const pathname = usePathname() || "/";
   if (excluded(pathname)) return null;
-  return <Link href="/download" className="zapp-link">Get the app</Link>;
+  return (
+    <Link
+      href="/download"
+      className="zapp-link"
+      onClick={() => trackEngagement("get_app_click")}
+      onAuxClick={(e) => { if (e.button === 1) trackEngagement("get_app_click"); }}
+    >
+      Get the app
+    </Link>
+  );
 }
 
 export function ZippyInstall() {
@@ -89,6 +99,7 @@ export function ZippyInstall() {
         onClick={() => {
           if (open) close();
           else {
+            trackEngagement("download_click");
             document.querySelector<HTMLButtonElement>(".zchat-panel .zchat-close")?.click();
             setOpenPath(pathname);
           }

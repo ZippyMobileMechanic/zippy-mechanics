@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
+import { trackEngagement } from "@/lib/engagement-client";
 import { InstallWindow, notifyInstallChange, saveDismissal, useInstallState } from "@/lib/pwa";
 
 type IconName = "phone" | "android" | "safari" | "share" | "plus" | "check" | "menu" | "download";
@@ -76,6 +77,12 @@ function Steps({ steps }: { steps: { icon: IconName; text: ReactNode }[] }) {
 
 export function AppleInstructions() {
   const { ready, platform, safari } = useInstallState();
+  const counted = useRef(false);
+  useEffect(() => {
+    if (counted.current) return;
+    counted.current = true;
+    trackEngagement("ios_instructions");
+  }, []);
   return (
     <>
       {ready && safari ? null : ready && platform === "ios" ? (
@@ -104,6 +111,8 @@ export function AndroidInstructions() {
     try {
       await deferred.prompt();
       const choice = await deferred.userChoice;
+      if (choice.outcome === "accepted") trackEngagement("install_accepted");
+      else if (choice.outcome === "dismissed") trackEngagement("install_dismissed");
       if (choice.outcome === "dismissed") saveDismissal();
     } catch {
       // Manual instructions remain available.
