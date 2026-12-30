@@ -17,6 +17,8 @@ type Job = InPersonFields & {
   status: string;
   payment_status: string;
   quote_total_cents: number;
+  quote_parts_cents?: number;
+  service_parts_cents?: number;
   mechanic_name: string | null;
   requester_kind: string;
   is_emergency?: boolean;
@@ -137,6 +139,9 @@ export default function PayPage() {
         {job.is_emergency && job.roadside_type === "gas" ? (
           <div className="spread"><span>5 gallons of gas</span><span><span className="pill gold-badge">FREE GAS</span> {money(0)} / Free</span></div>
         ) : null}
+        {job.is_emergency || job.is_inspection || job.is_towing || job.is_key_programming ? null : (
+          <div className="spread"><span>Parts</span><span>{(job.service_parts_cents ?? 0) + (job.quote_parts_cents ?? 0) > 0 ? money((job.service_parts_cents ?? 0) + (job.quote_parts_cents ?? 0)) : "Quoted after diagnosis"}</span></div>
+        )}
         <div className="spread"><strong>Total due to Zippy</strong><strong>{money(job.quote_total_cents)}</strong></div>
       </div>
       <div className="notice" style={{ marginTop: 12 }} data-pay-zippy>

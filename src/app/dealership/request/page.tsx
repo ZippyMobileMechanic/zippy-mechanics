@@ -319,7 +319,7 @@ export default function DealershipRequestPage() {
             {lines.map((line, index) => (
               <div className="spread" key={index}>
                 <span>{line.stockNumber ? "Stock " + line.stockNumber : "VIN " + line.vin} · {line.vehicle} · {isInPersonService(line.serviceType) ? SERVICE_BY_ID[line.serviceType as ServiceId].label : line.serviceType.replaceAll("_", " ")}</span>
-                <span>{isInPersonService(line.serviceType) ? "Quote in person" : line.serviceType === "key_programming" || line.serviceType === "towing" ? money(line.quote.totalCents) : <StartsAtPrice cents={line.quote.totalCents} />}</span>
+                <span>{isInPersonService(line.serviceType) ? "Quote in person" : line.serviceType === "key_programming" || line.serviceType === "towing" ? money(line.quote.totalCents) : <StartsAtPrice cents={line.quote.laborCents} />}</span>
               </div>
             ))}
             {lines.length > 0 && lines.every((line) => isInPersonService(line.serviceType)) ? (
@@ -332,10 +332,11 @@ export default function DealershipRequestPage() {
                 {lines.some((line) => isInPersonService(line.serviceType)) ? (
                   <div className="muted">Dealership totals below exclude vehicles with an in-person quote.</div>
                 ) : null}
+                <div className="spread"><span>Parts</span><span>Quoted after diagnosis</span></div>
                 <div className="spread"><strong>Dealership total</strong><strong>{money(totals.totalCents)}</strong></div>
                 <div className="spread"><span>Mechanic payout</span><span>{money(totals.mechanicPayoutCents)}</span></div>
                 <div className="muted" style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Mechanic payout is based on labor and travel. Zippy buys the parts after payment.</div>
-                <div className="spread"><span>User fee (25%)</span><span>{money(totals.platformFeeCents)}</span></div>
+                <div className="spread"><span>User fee (25% of labor + markup)</span><span>{money(totals.platformFeeCents)}</span></div>
           <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Keeps Zippy up and running.</div>
                 <div className="notice">Next you can pay Zippy for all vehicles at once: scan to pay or Cash App $ZippyMechanics.</div>
               </>

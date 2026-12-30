@@ -107,7 +107,7 @@ export default function InsurerJobPage() {
         <div className="split">
           <div className="spread"><span>Inspection fee</span><strong>{money(job.quote_total_cents)}</strong></div>
           <div className="spread"><span>Mechanic payout</span><span>{money(job.mechanic_payout_cents)}</span></div>
-          <div className="spread"><span>User fee (25%)</span><span>{money(job.platform_fee_cents)}</span></div>
+          <div className="spread"><span>User fee (25% of labor + markup)</span><span>{money(job.platform_fee_cents)}</span></div>
           <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Keeps Zippy up and running.</div>
           {(job.payment_status === "zelle_pending" || job.payment_status === "cashapp_pending") ? <div className="notice" data-payment-pending>Payment pending owner confirmation. Zippy will confirm receipt of your payment.</div> : null}
           <div className="muted">Payment: {paymentText(job.payment_status, job.payment_provider, job.payment_reference, true)}</div>

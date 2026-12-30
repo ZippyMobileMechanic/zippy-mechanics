@@ -25,8 +25,9 @@ export type Service = {
   laborHours: number;
   partsCents: number;
   /**
-   * Market-based starting price in cents (labor + travel within 3 miles + parts estimate),
-   * set just under the lowest credible published mobile-mechanic price (including parts). Shown to customers as "Starts at $X*".
+   * Labor-only starting price in cents, set just under the lowest competitor labor price.
+   * Parts are never included: they are quoted separately after diagnosis, at cost plus markup.
+   * Shown to customers as "Starts at $X*".
    * Services without it keep the hourly-rate estimate.
    */
   startingPriceCents?: number;
@@ -35,27 +36,27 @@ export type Service = {
 };
 
 export const SERVICES: Service[] = [
-  { id: "oil", label: "Oil change", blurb: "Oil, filter, and a quick look underneath.", laborHours: 0.8, partsCents: 4800, startingPriceCents: 5900 },
-  { id: "brakes", label: "Brakes", blurb: "Pads, rotors, and a brake check at your curb.", laborHours: 1.8, partsCents: 14500, startingPriceCents: 11900 },
-  { id: "battery", label: "Battery", blurb: "Test, jump, or replace a dead battery.", laborHours: 0.6, partsCents: 16900, startingPriceCents: 11900 },
+  { id: "oil", label: "Oil change", blurb: "Oil, filter, and a quick look underneath.", laborHours: 0.8, partsCents: 4800, startingPriceCents: 2600 },
+  { id: "brakes", label: "Brakes", blurb: "Pads, rotors, and a brake check at your curb.", laborHours: 1.8, partsCents: 14500, startingPriceCents: 13900 },
+  { id: "battery", label: "Battery", blurb: "Test, jump, or replace a dead battery.", laborHours: 0.6, partsCents: 16900, startingPriceCents: 3900 },
   { id: "diagnostics", label: "Diagnostics", blurb: "Scan, listen, and find what the car is telling you.", laborHours: 1, partsCents: 0, startingPriceCents: 4900 },
   { id: "tire", label: "Tire or flat", blurb: "Plug, swap, or get you rolling again.", laborHours: 0.7, partsCents: 3500, startingPriceCents: 1900 },
   { id: "check_engine", label: "Check engine", blurb: "Read the light and explain the next step.", laborHours: 1.1, partsCents: 0, startingPriceCents: 4900 },
-  { id: "cooling", label: "Overheating", blurb: "Coolant, leaks, and cooling-system checks.", laborHours: 1.5, partsCents: 6200, startingPriceCents: 8900 },
+  { id: "cooling", label: "Overheating", blurb: "Coolant, leaks, and cooling-system checks.", laborHours: 1.5, partsCents: 6200, startingPriceCents: 20900 },
   { id: "multipoint", label: "Routine service multi-point inspection", blurb: "A routine check of fluids, brakes, tires, battery, lights, and belts.", laborHours: 0.6, partsCents: 0, startingPriceCents: 3900 },
   // Added for the home page Common Services list. Priced exactly like "Something else":
   // the mechanic's hourly rate for 1 labor hour plus travel, no parts estimate (final price is quoted by the mechanic).
-  { id: "oil_leak", label: "Oil leaks", blurb: "Find and fix an oil leak.", laborHours: 1, partsCents: 0, startingPriceCents: 15900 },
-  { id: "suspension", label: "Suspension", blurb: "Shocks, struts, control arms, and other suspension work.", laborHours: 1, partsCents: 0, startingPriceCents: 24900 },
-  { id: "alternator_starter", label: "Alternators/starters", blurb: "Charging or starting problems, alternator or starter replacement.", laborHours: 1, partsCents: 0, startingPriceCents: 23900 },
-  { id: "transmission", label: "Transmissions", blurb: "Transmission diagnosis, fluid, or repair.", laborHours: 1, partsCents: 0, startingPriceCents: 15900 },
-  { id: "exhaust", label: "Exhaust/emissions systems", blurb: "Exhaust leaks, mufflers, catalytic converters, and emissions problems.", laborHours: 1, partsCents: 0, startingPriceCents: 34900 },
+  { id: "oil_leak", label: "Oil leaks", blurb: "Find and fix an oil leak.", laborHours: 1, partsCents: 0, startingPriceCents: 13900 },
+  { id: "suspension", label: "Suspension", blurb: "Shocks, struts, control arms, and other suspension work.", laborHours: 1, partsCents: 0, startingPriceCents: 13900 },
+  { id: "alternator_starter", label: "Alternators/starters", blurb: "Charging or starting problems, alternator or starter replacement.", laborHours: 1, partsCents: 0, startingPriceCents: 13900 },
+  { id: "transmission", label: "Transmissions", blurb: "Transmission diagnosis, fluid, or repair.", laborHours: 1, partsCents: 0, startingPriceCents: 9400 },
+  { id: "exhaust", label: "Exhaust/emissions systems", blurb: "Exhaust leaks, mufflers, catalytic converters, and emissions problems.", laborHours: 1, partsCents: 0, startingPriceCents: 14700 },
   { id: "engine_rebuild", label: "Engine rebuild / replacement", blurb: "Engine rebuild, replacement, or major engine repair.", laborHours: 1, partsCents: 0, quoteInPerson: true },
   { id: "transmission_rebuild", label: "Transmission rebuild / replacement", blurb: "Transmission rebuild, replacement, or major transmission repair.", laborHours: 1, partsCents: 0, quoteInPerson: true },
   // Key Programming and Towing: quote on request.
   { id: "key_programming", label: "Key Programming", blurb: "Car key and key fob programming, lost keys, spare keys, transponder and push-to-start keys. Quote on request.", laborHours: 1, partsCents: 0 },
   { id: "towing", label: "Towing", blurb: "Tow or transport a vehicle with a tow truck or trailer. Quote on request.", laborHours: 1, partsCents: 0 },
-  { id: "other", label: "Something else", blurb: "Describe it and a nearby mechanic will quote it.", laborHours: 1, partsCents: 0 },
+  { id: "other", label: "Something else", blurb: "Describe it and a nearby mechanic will quote it.", laborHours: 1, partsCents: 0, startingPriceCents: 9000 },
 ];
 
 export const SERVICE_BY_ID = Object.fromEntries(SERVICES.map((service) => [service.id, service])) as Record<

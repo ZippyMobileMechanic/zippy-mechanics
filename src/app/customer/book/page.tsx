@@ -277,7 +277,7 @@ export default function BookPage() {
               {unassignedQuote ? (
                 <div className="spread">
                   <span className="muted">{isInPersonService(service) ? SERVICE_BY_ID[service as ServiceId].label : "Estimate"}</span>
-                  <span className="price">{isInPersonService(service) ? "Quote in person" : service === "key_programming" || service === "towing" ? "Quote on request" : <StartsAtPrice cents={unassignedQuote.totalCents} />}</span>
+                  <span className="price">{isInPersonService(service) ? "Quote in person" : service === "key_programming" || service === "towing" ? "Quote on request" : <StartsAtPrice cents={unassignedQuote.laborCents} />}</span>
                 </div>
               ) : null}
               <button type="button" className="btn primary block" disabled={!unassignedQuote} onClick={() => continueUnassigned()}>
@@ -298,7 +298,7 @@ export default function BookPage() {
               <div className="muted">{mechanic.skills.join(" · ")}</div>
               <div className="spread">
                 <span className="muted">{isInPersonService(service) ? SERVICE_BY_ID[service as ServiceId].label : "Estimate"}</span>
-                <span className="price">{isInPersonService(service) ? "Quote in person" : service === "key_programming" || service === "towing" ? "Quote on request" : <StartsAtPrice cents={mechanic.quote.totalCents} />}</span>
+                <span className="price">{isInPersonService(service) ? "Quote in person" : service === "key_programming" || service === "towing" ? "Quote on request" : <StartsAtPrice cents={mechanic.quote.laborCents} />}</span>
               </div>
             </div>
           ))}
@@ -332,7 +332,7 @@ export default function BookPage() {
           <div className="card split">
             <div className="spread"><span>Labor</span><span>{money(picked.quote.laborCents)}</span></div>
             <div className="spread"><span>Travel</span><span>{money(picked.quote.travelCents)}</span></div>
-            <div className="spread"><span>Parts estimate</span><span>{money(picked.quote.partsCents)}</span></div>
+            <div className="spread"><span>Parts</span><span>{picked.quote.partsCents > 0 ? money(picked.quote.partsCents) : "Quoted after diagnosis"}</span></div>
             {rewardInfo ? (
               <>
                 <div className="spread"><span>Normal price</span><span><StartsAtPrice cents={picked.quote.laborCents + picked.quote.travelCents + picked.quote.partsCents} /></span></div>
@@ -340,11 +340,11 @@ export default function BookPage() {
                 <div className="spread"><strong>Customer total</strong><strong>{money(0)}</strong></div>
               </>
             ) : (
-              <div className="spread"><strong>Customer total</strong><strong>{service === "key_programming" || service === "towing" ? money(picked.quote.totalCents) : <StartsAtPrice cents={picked.quote.totalCents} />}</strong></div>
+              <div className="spread"><strong>Customer total</strong><strong>{money(picked.quote.totalCents)}</strong></div>
             )}
             <div className="spread"><span>Mechanic payout</span><span>{money(picked.quote.mechanicPayoutCents)}</span></div>
             <div className="muted" style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Mechanic payout is based on labor and travel. Zippy buys the parts after payment.</div>
-            <div className="spread"><span>User fee (25%)</span><span>{money(picked.quote.platformFeeCents)}</span></div>
+            <div className="spread"><span>User fee (25% of labor + markup)</span><span>{money(picked.quote.platformFeeCents)}</span></div>
           <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Keeps Zippy up and running.</div>
             <div className="notice">{rewardInfo ? "No payment is needed. The points are deducted when you book, and the mechanic is notified right away." : "Next you pay Zippy directly: scan to pay or Cash App $ZippyMechanics. The mechanic sees the request after payment is confirmed."}</div>
           </div>

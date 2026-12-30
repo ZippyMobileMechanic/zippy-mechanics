@@ -868,7 +868,7 @@ export default function AdminPage() {
                   <div className="muted">Customer paid {money(job.quote_total_cents)}; {money(job.labor_covered_cents)} of labor was covered by the former monthly plan.</div>
                 ) : null}
                 <PartsBreakdown parts={job.partsBreakdown} who="owner" />
-                <div className="spread"><span>User fee (25%)</span><span>{money(job.platform_fee_cents)}</span></div>
+                <div className="spread"><span>User fee (25% of labor + markup)</span><span>{money(job.platform_fee_cents)}</span></div>
           <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Keeps Zippy up and running.</div>
                 <div className="spread"><span>{(mechanic.mechanicId === ownerId || mechanics.some((m) => m.is_staff && m.user_id === mechanic.mechanicId)) ? "Worked by owner or Zippy staff — no mechanic payout" : "Owed to mechanic"}</span><strong>{money(job.mechanic_payout_cents)}</strong></div>
                 {job.payoutState === "owed" && !(mechanic.mechanicId === ownerId || mechanics.some((m) => m.is_staff && m.user_id === mechanic.mechanicId)) ? (

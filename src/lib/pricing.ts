@@ -43,20 +43,14 @@ export function quoteJob(input: {
     };
   }
   const travelCents = 1200 + Math.round(Math.max(0, miles - 3) * 175);
-  let partsCents = service.partsCents;
-  let laborCents: number;
-  let totalCents: number;
-  if (typeof service.startingPriceCents === "number") {
-    // Market-based starting price covers labor, travel within 3 miles and the parts estimate.
-    // Travel beyond 3 miles is added the same way as before. The mechanic's hourly rate is not used.
-    const extraTravelCents = travelCents - 1200;
-    totalCents = service.startingPriceCents + extraTravelCents;
-    if (partsCents > totalCents - travelCents) partsCents = Math.max(0, totalCents - travelCents);
-    laborCents = totalCents - travelCents - partsCents;
-  } else {
-    laborCents = Math.round(service.laborHours * input.hourlyRateCents);
-    totalCents = laborCents + travelCents + partsCents;
-  }
+  // Labor-only starting price. Parts are never baked into the booking: they are quoted separately
+  // after diagnosis (cost + markup) and approved and paid before Zippy orders them.
+  const partsCents = 0;
+  const laborCents =
+    typeof service.startingPriceCents === "number"
+      ? service.startingPriceCents
+      : Math.round(service.laborHours * input.hourlyRateCents);
+  const totalCents = laborCents + travelCents;
   const split = splitJob({ laborCents, travelCents, passThroughPartsCents: partsCents, payoutPercent: input.payoutPercent ?? DEFAULT_PAYOUT_PERCENT });
   const platformFeeCents = split.platformFeeCents;
   const mechanicPayoutCents = split.mechanicPayoutCents;

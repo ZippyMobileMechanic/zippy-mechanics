@@ -6,8 +6,8 @@ export type Split = { mechanicPayoutCents: number; platformFeeCents: number; pay
 
 /**
  * Split a job between the mechanic and Zippy.
- * Zippy's user fee is 25% of the whole payment total, including parts.
- * The mechanic earns their tier share of labor and travel (non-parts) only.
+ * Zippy's user fee is 25% of labor plus the parts markup. Parts cost passes through (Zippy uses it to buy the parts).
+ * The mechanic earns their tier share of labor, plus travel, plus their tier share of the parts markup.
  * Zippy buys the parts after the customer pays; parts cost is never deducted from the mechanic's pay.
  */
 export function splitJob(input: {
@@ -15,14 +15,17 @@ export function splitJob(input: {
   travelCents: number;
   laborCoveredCents?: number;
   passThroughPartsCents: number;
+  /** Parts markup (customer parts price minus parts cost), once parts are quoted. */
+  partsMarkupCents?: number;
   payoutPercent: number;
 }): Split {
-  const nonParts = Math.max(0, Number(input.laborCents) || 0) + Math.max(0, Number(input.travelCents) || 0);
-  const total = nonParts + Math.max(0, Number(input.passThroughPartsCents) || 0);
+  const labor = Math.max(0, Number(input.laborCents) || 0);
+  const travel = Math.max(0, Number(input.travelCents) || 0);
+  const markup = Math.max(0, Number(input.partsMarkupCents) || 0);
   const pct = Number.isFinite(input.payoutPercent) ? Math.min(100, Math.max(0, input.payoutPercent)) : DEFAULT_PAYOUT_PERCENT;
   return {
-    mechanicPayoutCents: Math.max(0, Math.round((nonParts * pct) / 100)),
-    platformFeeCents: Math.round(total * 0.25),
+    mechanicPayoutCents: Math.max(0, Math.round((labor * pct) / 100) + travel + Math.round((markup * pct) / 100)),
+    platformFeeCents: Math.round((labor + markup) * 0.25),
     payoutPercent: pct,
   };
 }
@@ -69,10 +72,10 @@ export async function applyJobSplit(jobId: string, mechanicId?: string | null): 
     travelCents: job.quote_travel_cents,
     laborCoveredCents: job.labor_covered_cents,
     passThroughPartsCents: parts,
+    partsMarkupCents: serviceCustomer - serviceCost,
     payoutPercent: pct,
   });
-  const markupShare = Math.max(0, Math.round(((serviceCustomer - serviceCost) * base.payoutPercent) / 100));
-  const split: Split = { ...base, mechanicPayoutCents: Math.max(0, base.mechanicPayoutCents + markupShare) };
+  const split: Split = base;
   // The owner working a job himself: no mechanic is owed anything; Zippy keeps the full amount.
   if (mechanic && /^[0-9a-f-]{36}$/i.test(mechanic)) {
     const owner = await sql<{ id: string }>("select id from users where id = $1 and role in ('admin', 'staff')", [mechanic]);

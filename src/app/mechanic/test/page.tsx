@@ -133,7 +133,7 @@ export default function SkillsTestPage() {
             <>
               <div className="notice">{result.tier.label}</div>
               <div className="spread"><span>Your share of each job&apos;s labor, travel, and flat fees</span><strong>{result.payoutPercent}%</strong></div>
-              <div className="spread"><span>User fee (25%)</span><strong>{100 - result.payoutPercent}%</strong></div>
+              <div className="spread"><span>User fee (25% of labor + markup)</span><strong>{100 - result.payoutPercent}%</strong></div>
           <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Keeps Zippy up and running.</div>
               <p className="muted">Zippy buys the parts after the customer pays. You never pay for parts. The owner reviews your application next.</p>
             </>

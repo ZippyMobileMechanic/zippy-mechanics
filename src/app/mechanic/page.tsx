@@ -120,7 +120,7 @@ export default function MechanicHome() {
           </div>
           <div className="muted">
             {test.passed
-              ? "Your payout: " + test.payoutPercent + "% of each job's labor, travel, and flat fees. Zippy buys the parts after the customer pays. You never pay for parts."
+              ? "Your payout: " + test.payoutPercent + "% of each job's labor and flat fees, plus travel. Zippy buys the parts after the customer pays. You never pay for parts."
               : "Required before the owner can approve you. 80% or higher passes. Attempts submitted: " + test.submittedAttempts + "."}
           </div>
         </Link>
@@ -134,7 +134,7 @@ export default function MechanicHome() {
         <div className="spread"><span>Completed jobs</span><span>{earnings.completedJobs}</span></div>
         <div className="muted">
           Customers pay Zippy. Your payout tier from the ASE-style skills test gives you
-          {" "}{test?.payoutPercent ?? 100 - (earnings.platformFeePercent ?? 25)}% of each job&apos;s labor, travel, and flat fees, and Zippy keeps the rest.
+          {" "}{test?.payoutPercent ?? 100 - (earnings.platformFeePercent ?? 25)}% of each job&apos;s labor and flat fees, plus travel, and Zippy keeps the rest.
           Zippy buys the parts after the customer pays. You never pay for parts. You also get your tier share of any Service mode parts markup. User fees (25%) on completed jobs: {money(earnings.platformFeesCents)}.
           <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Keeps Zippy up and running.</div>
         </div>
@@ -151,7 +151,7 @@ export default function MechanicHome() {
               </div>
               <div className="muted">{when(job.scheduledAt)}{job.payoutPaidAt ? " · Paid " + when(job.payoutPaidAt) : ""}{job.payoutPaidAt && job.payoutMethod ? " · by " + ({ zelle: "Zelle", cashapp: "Cash App", other: "other method" } as Record<string, string>)[job.payoutMethod] : ""}{job.payoutPaidAt && job.payoutNote ? " · " + job.payoutNote : ""}</div>
               <div className="spread"><span>Job total</span><span>{money(job.totalCents + job.laborCoveredCents)}</span></div>
-              <div className="spread"><span>User fee (25%)</span><span>{money(job.platformFeeCents)}</span></div>
+              <div className="spread"><span>User fee (25% of labor + markup)</span><span>{money(job.platformFeeCents)}</span></div>
               <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Keeps Zippy up and running.</div>
               <PartsBreakdown parts={job.partsBreakdown} who="mechanic" />
               <div className="spread"><span>Your share</span><strong>{money(job.mechanicPayoutCents)}</strong></div>

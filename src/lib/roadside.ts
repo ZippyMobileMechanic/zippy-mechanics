@@ -63,12 +63,13 @@ export type RoadsideQuote = {
 };
 
 /**
- * Flat fee plus battery parts when relevant. Zippy's 25% fee applies to the whole total.
+ * Flat fee plus battery parts when relevant. The battery is a parts cost that passes through;
+ * Zippy's 25% fee applies to the flat fee (there is no parts markup on the roadside battery).
  */
 export function roadsideQuote(batteryCents: number): RoadsideQuote {
   const priceCents = roadsidePriceCents();
   const parts = Math.max(0, Math.round(batteryCents));
-  const platformFeeCents = Math.round((priceCents + parts) * platformFeeRate());
+  const platformFeeCents = Math.round(priceCents * platformFeeRate());
   return {
     priceCents,
     batteryCents: parts,

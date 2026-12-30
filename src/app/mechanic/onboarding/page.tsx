@@ -144,7 +144,7 @@ export default function OnboardingPage() {
       {step === 1 ? (
         <div className="card stack">
           <h2>You are a 1099 contractor</h2>
-          <p>Customers pay Zippy for each visit. Your payout tier depends on your ASE-style skills test score: 75% of each job&apos;s labor, travel, and flat fees for 100%, 70% for 90–99%, and 65% for 80–89%. Zippy buys the parts after the customer pays. You never pay for parts. Zippy pays out your share.</p>
+          <p>Customers pay Zippy for each visit. Your payout tier depends on your ASE-style skills test score: 75% of each job&apos;s labor and flat fees, plus travel, for 100%, 70% for 90–99%, and 65% for 80–89%. Zippy buys the parts after the customer pays. You never pay for parts. Zippy pays out your share.</p>
           <p>You choose which jobs to accept, set your own rate and hours, and bring your own tools and vehicle. Zippy does not set your schedule or treat you as an employee. Year-end tax forms, when this launches for real, would be 1099 forms rather than a W-2.</p>
           <label className="row">
             <input type="checkbox" checked={contractorAck} onChange={(e) => setContractorAck(e.target.checked)} style={{ width: 20 }} />
