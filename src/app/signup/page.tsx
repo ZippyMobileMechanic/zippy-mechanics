@@ -32,6 +32,12 @@ function SignupForm() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [dealerOption, setDealerOption] = useState<"one-time" | "hire">(requestedOption === "hire" ? "hire" : "one-time");
+  // Keep the page the visitor was heading to (for example booking a service) when they switch to log in.
+  const nextParam = params.get("next") ?? "";
+  const loginHref =
+    (nextParam.startsWith("/customer") || nextParam === "/scanner") && !nextParam.startsWith("//")
+      ? "/login?next=" + encodeURIComponent(nextParam)
+      : "/login";
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -158,7 +164,7 @@ function SignupForm() {
         {error ? <div className="error">{error}</div> : null}
         <button className="btn primary block" disabled={busy}>{busy ? "Creating…" : futureIntent && role === "customer" ? "Join for free" : "Create account"}</button>
       </form>
-      <p className="footer-note">Already have an account? <Link href="/login"><strong>Log in</strong></Link></p>
+      <p className="footer-note">Already have an account? <Link href={loginHref}><strong>Log in</strong></Link></p>
       <p className="footer-note"><Link href="/privacy">Privacy</Link> · <Link href="/warranty">Parts Warranty</Link> · <Link href="/terms">Terms</Link></p>
     </main>
   );

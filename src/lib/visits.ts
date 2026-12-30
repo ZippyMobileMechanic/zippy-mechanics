@@ -85,11 +85,24 @@ export function areaForUrl(pathname: string, search = "", hash = ""): AreaKey | 
 const BOT_PATTERN =
   /bot\b|bot\/|bot;|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|embedly|scrapy|phantom|monitor|uptime|pingdom|statuscake|healthcheck|render\/|python|go-http|okhttp|java\/|libwww|httpclient|wget|axios|node-fetch|undici|curl\//i;
 
+/**
+ * Link-preview fetchers, search-tool fetchers and SEO crawlers whose user agents do not say "bot".
+ * They are not people, and each fetch arrives without the visitor cookie, so each one counted as a new visitor.
+ */
+const PREVIEW_AND_TOOL_PATTERN =
+  /whatsapp|googleother|google-inspectiontool|google-read-aloud|mediapartners-google|feedfetcher-google|apis-google|storebot-google|facebookcatalog|meta-external|slack-imgproxy|iframely|snapchat\/|^snapchat$|ptst\/|dataprovider|hubspot-link|linkexpanding|vkshare|outbrain|skypeuripreview|yahoo.*slurp|duckduckgo-favicons|validator|w3c_|feedburner|feedly|newsblur|flipboard|pocket\/|prerender|screaming frog|sitebulb|seokicks|sistrix|majestic|blex|dotbot|petalbot|bytespider|amazonbot|applebot|yandex|baiduspider|sogou|exabot|archive\.org|ia_archiver|ccbot|gptbot|claudebot|anthropic|perplexity|youbot|cohere|diffbot|proximic|admantx|qwantify|mojeek|seekport|barkrowler|imagesift|tiktokspider|zoominfobot|dataforseo|serpstat|awario|netcraft|censys|zgrab|masscan|nmap|nuclei|expanse|palo alto|internetmeasurement|leakix/i;
+
+/** Real browsers send a user agent that starts with "Mozilla/". Anything else is a script, fetcher or health check. */
+function looksLikeBrowser(ua: string): boolean {
+  return /^mozilla\//i.test(ua);
+}
+
 /** Obvious bots, crawlers, scripts and health checks. A normal browser user-agent passes. */
 export function isBotUserAgent(ua: string | null | undefined): boolean {
   const value = (ua ?? "").trim();
   if (value === "") return true;
-  return BOT_PATTERN.test(value);
+  if (!looksLikeBrowser(value)) return true;
+  return BOT_PATTERN.test(value) || PREVIEW_AND_TOOL_PATTERN.test(value);
 }
 
 export function validVisitorId(value: string | undefined | null): value is string {

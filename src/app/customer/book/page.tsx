@@ -77,9 +77,15 @@ export default function BookPage() {
     void (async () => {
       const me = await api<{ user: { role: string } | null }>("/api/me");
       if (!me.user || me.user.role !== "customer") {
-        // Keep the requested service (for example from a home page Common Services tile) through log in.
+        // Keep the requested service (for example from a home page Common Services tile) through sign-up.
+        // Logged-out visitors are mostly new customers, so send them to customer sign-up (which links to log in)
+        // instead of the "Welcome back" log-in page. Someone signed in with another role still goes to log in.
         const here = window.location.pathname + window.location.search;
-        router.replace(here.includes("service=") ? "/login?next=" + encodeURIComponent(here) : "/login");
+        if (me.user) {
+          router.replace("/login");
+          return;
+        }
+        router.replace("/signup?role=customer&next=" + encodeURIComponent(here));
         return;
       }
       const wantedService = new URLSearchParams(window.location.search).get("service") ?? "";
@@ -97,7 +103,7 @@ export default function BookPage() {
         const rewards = await api<{ balance: number }>("/api/rewards");
         setRewardBalance(rewards.balance);
       }
-    })().catch(() => router.replace("/login"));
+    })().catch(() => router.replace("/signup?role=customer&next=" + encodeURIComponent(window.location.pathname + window.location.search)));
   }, [router]);
 
   async function useMyLocation() {
