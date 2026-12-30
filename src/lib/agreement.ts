@@ -155,3 +155,12 @@ export async function sendAgreementEmail(mechanicId: string, origin: string, rea
     return { status: "failed", detail: "Could not record the agreement email." };
   }
 }
+
+/** Fixed recipient and content: the caller cannot choose who receives this test. */
+export async function sendTestEmail(): Promise<{ status: "sent" | "not_configured" | "failed"; detail: string }> {
+  return sendEmail(
+    "zippymechanicsupport@gmail.com",
+    "Zippy Mobile Mechanic test email",
+    "This is a test email from the Zippy Mobile Mechanic website. If you received it, the website can send email through Gmail.",
+  );
+}

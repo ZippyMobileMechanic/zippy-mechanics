@@ -11,6 +11,7 @@ import { OwnerStats } from "@/components/OwnerStats";
 import { STATUS_LABEL } from "@/lib/catalog";
 import { api, money, when } from "@/lib/client";
 import { describeWindows } from "@/lib/sidejobs";
+import { OwnerTestEmail } from "@/components/OwnerTestEmail";
 import { OwnerStaff } from "@/components/OwnerStaff";
 import { SupportTickets } from "@/components/SupportTickets";
 import { SponsorInquiries } from "@/components/SponsorInquiries";
@@ -554,6 +555,8 @@ export default function AdminPage() {
       <h1>{deskRole === "owner" ? "Owner desk" : DESK_LABEL[deskRole] + " desk"}</h1>
       <p className="muted">{deskRole === "owner" ? "Michael’s admin view for Zippy Mechanics. Approve contractors, watch jobs, and pay mechanics their share." : "Signed in as " + DESK_LABEL[deskRole] + ". You see only the areas your role can use."}</p>
       {error ? <div className="error">{error}</div> : null}
+      {deskRole === "owner" && areas !== null ? <OwnerTestEmail /> : null}
+
       {can("staff") ? <OwnerStaff /> : null}
 
       {can("stats") ? <OwnerStats isOwner={deskRole === "owner"} /> : null}
