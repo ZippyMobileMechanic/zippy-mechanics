@@ -344,7 +344,7 @@ export default function BookPage() {
             )}
             <div className="spread"><span>Mechanic payout</span><span>{money(picked.quote.mechanicPayoutCents)}</span></div>
             <div className="spread"><span>User fee (25%)</span><span>{money(picked.quote.platformFeeCents)}</span></div>
-          <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Everyone pays it, even the owner. Keeps Zippy running and funds bonuses and holiday pay for our mechanics and tow operators.</div>
+          <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Keeps Zippy up and running.</div>
             <div className="notice">{rewardInfo ? "No payment is needed. The points are deducted when you book, and the mechanic is notified right away." : "Next you pay Zippy directly: scan to pay or Cash App $ZippyMechanics. The mechanic sees the request after payment is confirmed."}</div>
           </div>
           )}

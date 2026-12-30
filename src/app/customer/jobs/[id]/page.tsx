@@ -190,7 +190,7 @@ export default function CustomerJobPage() {
           <div className="spread"><span>Total due</span><strong>{job.is_emergency || job.is_inspection || job.is_key_programming || job.is_towing || job.service_type === "key_programming" || job.service_type === "towing" ? (awaitingInPersonQuote(job) ? "Quote in person" : money(job.quote_total_cents)) : (job.is_in_person_quote ? (awaitingInPersonQuote(job) ? "Quote in person" : money(job.quote_total_cents)) : <StartsAtPrice cents={job.quote_total_cents} />)}</strong></div>
           <div className="spread"><span>Mechanic payout</span><span>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.mechanic_payout_cents))}</span></div>
           <div className="spread"><span>User fee (25%)</span><span>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.platform_fee_cents))}</span></div>
-          <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Everyone pays it, even the owner. Keeps Zippy running and funds bonuses and holiday pay for our mechanics and tow operators.</div>
+          <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Keeps Zippy up and running.</div>
           {(job.payment_status === "zelle_pending" || job.payment_status === "cashapp_pending") ? <div className="notice" data-payment-pending>Payment pending owner confirmation. Zippy will confirm receipt of your payment.</div> : null}
           <div className="muted">Payment: {paymentText(job.payment_status, job.payment_provider, job.payment_reference, true)}</div>
         </div>

@@ -90,7 +90,7 @@ export default function InsurerRequestPage() {
             <div className="spread"><strong>Flat fee per inspection</strong><strong>{money(quote.totalCents)}</strong></div>
             <div className="spread"><span>Mechanic payout</span><span>{money(quote.mechanicPayoutCents)}</span></div>
             <div className="spread"><span>User fee (25%)</span><span>{money(quote.platformFeeCents)}</span></div>
-          <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Everyone pays it, even the owner. Keeps Zippy running and funds bonuses and holiday pay for our mechanics and tow operators.</div>
+          <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Keeps Zippy up and running.</div>
           </div>
         ) : null}
         <div className="notice">Next you pay Zippy directly: scan to pay or Cash App $ZippyMechanics. After payment, nearby mechanics can accept the inspection.</div>

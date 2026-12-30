@@ -850,7 +850,7 @@ export default function AdminPage() {
             </div>
             <div className="muted">
               Paid out {money(mechanic.paidOutCents)} · Upcoming (not completed) {money(mechanic.upcomingCents)} · User fees (25%) on completed jobs {money(mechanic.ownerFeeCents)}
-          <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Everyone pays it, even the owner. Keeps Zippy running and funds bonuses and holiday pay for our mechanics and tow operators.</div>
+          <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Keeps Zippy up and running.</div>
             </div>
             {mechanic.jobs.map((job) => (
               <div className="stack" key={job.id} style={{ borderTop: "1px solid rgba(212, 175, 55, 0.3)", paddingTop: 8 }}>
@@ -870,7 +870,7 @@ export default function AdminPage() {
                 ) : null}
                 <PartsBreakdown parts={job.partsBreakdown} who="owner" />
                 <div className="spread"><span>User fee (25%)</span><span>{money(job.platform_fee_cents)}</span></div>
-          <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Everyone pays it, even the owner. Keeps Zippy running and funds bonuses and holiday pay for our mechanics and tow operators.</div>
+          <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Keeps Zippy up and running.</div>
                 <div className="spread"><span>{(mechanic.mechanicId === ownerId || mechanics.some((m) => m.is_staff && m.user_id === mechanic.mechanicId)) ? "Worked by owner or Zippy staff — no mechanic payout" : "Owed to mechanic"}</span><strong>{money(job.mechanic_payout_cents)}</strong></div>
                 {job.payoutState === "owed" && !(mechanic.mechanicId === ownerId || mechanics.some((m) => m.is_staff && m.user_id === mechanic.mechanicId)) ? (
                   <>
@@ -997,7 +997,7 @@ export default function AdminPage() {
             <div className="spread">
               <span>Total {awaitingInPersonQuote(job) ? "Quote in person" : money(job.quote_total_cents)}</span>
               {deskRole === "owner" ? <span className="muted">User fee (25%) {money(job.platform_fee_cents)} · Mechanic {money(job.mechanic_payout_cents)}{job.mechanic_payout_percent ? " (" + job.mechanic_payout_percent + "% tier)" : ""}</span> : null}
-          <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Everyone pays it, even the owner. Keeps Zippy running and funds bonuses and holiday pay for our mechanics and tow operators.</div>
+          <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Keeps Zippy up and running.</div>
             </div>
             {ownerJobControls(job)}
             {can("bookings_edit") && (job.status === "requested" || job.status === "accepted") ? (
