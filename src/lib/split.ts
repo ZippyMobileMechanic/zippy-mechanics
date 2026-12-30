@@ -6,9 +6,9 @@ export type Split = { mechanicPayoutCents: number; platformFeeCents: number; pay
 
 /**
  * Split a job between the mechanic and Zippy.
- * The mechanic's payout_percent applies to labor and travel (and flat roadside/inspection fees).
- * Parts and roadside battery pass through 100% to the mechanic.
- * Membership-covered labor is part of the job value, so it counts toward the split.
+ * Zippy's platform fee is 25% of the whole payment total (labor + travel + parts, including
+ * roadside battery and Service mode parts). The mechanic's share comes out of the remaining 75%
+ * by their skills-test tier: 75% tier gets all of it, 70% and 65% tiers get 70/75 and 65/75 of it.
  */
 export function splitJob(input: {
   laborCents: number;
@@ -17,16 +17,12 @@ export function splitJob(input: {
   passThroughPartsCents: number;
   payoutPercent: number;
 }): Split {
-  const labor = Math.max(0, input.laborCents);
-  // quote_labor_cents always holds the full labor amount; labor_covered_cents is the part the plan covers
-  // (all of it, or part of it when the monthly $500 allowance runs out). The job value is labor + travel.
-  const feeBase = labor + Math.max(0, input.travelCents);
+  const total = Math.max(0, input.laborCents) + Math.max(0, input.travelCents) + Math.max(0, input.passThroughPartsCents);
   const pct = Number.isFinite(input.payoutPercent) ? Math.min(100, Math.max(0, input.payoutPercent)) : DEFAULT_PAYOUT_PERCENT;
-  const mechanicShare = Math.round((feeBase * pct) / 100);
-  const parts = Math.max(0, input.passThroughPartsCents);
+  const mechanicShare = Math.round((total * pct) / 100);
   return {
-    mechanicPayoutCents: mechanicShare + parts,
-    platformFeeCents: feeBase - mechanicShare,
+    mechanicPayoutCents: mechanicShare,
+    platformFeeCents: total - mechanicShare,
     payoutPercent: pct,
   };
 }
@@ -64,12 +60,9 @@ export async function applyJobSplit(jobId: string, mechanicId?: string | null): 
   if (!job || job.payout_paid_at) return null;
   const mechanic = mechanicId ?? job.mechanic_id;
   const pct = mechanic ? await mechanicPayoutPercent(mechanic) : DEFAULT_PAYOUT_PERCENT;
-  // Service mode parts (only once the customer approved and paid Zippy): the mechanic is reimbursed the part cost in full,
-  // and the markup is split by the mechanic's payout tier exactly like labor.
+  // Service mode parts (only once the customer approved and paid Zippy) are part of the payment total.
   const serviceCustomer = Math.max(Number(job.service_parts_cents ?? 0), 0);
-  const serviceCost = Math.min(serviceCustomer, Math.max(Number(job.service_parts_cost_cents ?? 0), 0));
-  const serviceMarkup = serviceCustomer - serviceCost;
-  const parts = (job.is_emergency ? Math.max(job.roadside_parts_cents, 0) : Math.max(job.quote_parts_cents, 0)) + serviceCost;
+  const parts = (job.is_emergency ? Math.max(job.roadside_parts_cents, 0) : Math.max(job.quote_parts_cents, 0)) + serviceCustomer;
   const split = splitJob({
     laborCents: job.quote_labor_cents,
     travelCents: job.quote_travel_cents,
@@ -77,12 +70,11 @@ export async function applyJobSplit(jobId: string, mechanicId?: string | null): 
     passThroughPartsCents: parts,
     payoutPercent: pct,
   });
-  const markupMechanicShare = Math.round((serviceMarkup * split.payoutPercent) / 100);
   // The owner working a job himself: no mechanic is owed anything; Zippy keeps the full amount.
   if (mechanic && /^[0-9a-f-]{36}$/i.test(mechanic)) {
     const owner = await sql<{ id: string }>("select id from users where id = $1 and role in ('admin', 'staff')", [mechanic]);
     if (owner[0]) {
-      const platformFeeCents = split.platformFeeCents + (split.mechanicPayoutCents - parts) + parts + serviceMarkup;
+      const platformFeeCents = split.platformFeeCents + split.mechanicPayoutCents;
       await sql(
         "update jobs set mechanic_payout_cents = 0, platform_fee_cents = $2, mechanic_payout_percent = 0 where id = $1",
         [jobId, platformFeeCents],
@@ -92,7 +84,7 @@ export async function applyJobSplit(jobId: string, mechanicId?: string | null): 
   }
   await sql(
     "update jobs set mechanic_payout_cents = $2, platform_fee_cents = $3, mechanic_payout_percent = $4 where id = $1",
-    [jobId, split.mechanicPayoutCents + markupMechanicShare, split.platformFeeCents + (serviceMarkup - markupMechanicShare), split.payoutPercent],
+    [jobId, split.mechanicPayoutCents, split.platformFeeCents, split.payoutPercent],
   );
   return split;
 }

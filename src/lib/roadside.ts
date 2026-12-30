@@ -63,19 +63,18 @@ export type RoadsideQuote = {
 };
 
 /**
- * Flat fee plus battery parts when relevant. The 25% owner fee applies to the flat fee only;
- * battery parts pass through 100% to the mechanic.
+ * Flat fee plus battery parts when relevant. Zippy's 25% fee applies to the whole total.
  */
 export function roadsideQuote(batteryCents: number): RoadsideQuote {
   const priceCents = roadsidePriceCents();
   const parts = Math.max(0, Math.round(batteryCents));
-  const platformFeeCents = Math.round(priceCents * platformFeeRate());
+  const platformFeeCents = Math.round((priceCents + parts) * platformFeeRate());
   return {
     priceCents,
     batteryCents: parts,
     totalCents: priceCents + parts,
     platformFeeCents,
-    mechanicPayoutCents: priceCents - platformFeeCents + parts,
+    mechanicPayoutCents: priceCents + parts - platformFeeCents,
     platformFeePercent: Math.round(platformFeeRate() * 1000) / 10,
   };
 }
