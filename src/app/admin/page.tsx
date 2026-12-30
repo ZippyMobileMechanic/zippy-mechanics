@@ -479,7 +479,7 @@ export default function AdminPage() {
       {error ? <div className="error">{error}</div> : null}
       {can("staff") ? <OwnerStaff /> : null}
 
-      {can("stats") ? <OwnerStats /> : null}
+      {can("stats") ? <OwnerStats isOwner={deskRole === "owner"} /> : null}
 
       {can("support") ? <SupportTickets /> : null}
 
@@ -549,18 +549,18 @@ export default function AdminPage() {
       {can("customers") ? <>
       <section className="stack" style={{ marginTop: 18 }} id="customers">
         <h2>Customers</h2>
-        <p className="muted">
+        {deskRole === "owner" && areas !== null ? <p className="muted">
           {customers.length} customer account{customers.length === 1 ? "" : "s"} · {customers.filter((c) => c.joined_for_future).length} joined for free for future service
-        </p>
+        </p> : null}
         {customers.length === 0 ? <EmptyState>No customer accounts yet.</EmptyState> : null}
         {customers.map((customer) => (
           <div className="card spread" key={customer.id}>
             <div>
               <strong>{customer.name}</strong>
-              <div className="muted">{customer.email} · {customer.phone || "no phone"} · Joined {when(customer.created_at)}</div>
+              <div className="muted">{customer.email} · {customer.phone || "no phone"}{deskRole === "owner" && areas !== null ? <> · Joined {when(customer.created_at)}</> : null}</div>
               <div className="muted">{customer.jobs} job{customer.jobs === 1 ? "" : "s"}</div>
             </div>
-            {customer.joined_for_future ? <span className="pill">Joined for free · future service</span> : null}
+            {deskRole === "owner" && areas !== null && customer.joined_for_future ? <span className="pill">Joined for free · future service</span> : null}
             {can("customers_edit") && editCustomer !== customer.id ? (
               <button type="button" className="btn secondary" onClick={() => { setEditCustomer(customer.id); setCustName(customer.name); setCustPhone(customer.phone || ""); }}>Edit</button>
             ) : null}

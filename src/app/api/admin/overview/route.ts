@@ -68,6 +68,13 @@ export async function GET() {
      order by u.created_at desc`,
       )
     : [];
+  if (!isOwner) {
+    // Sign-up dates and join-for-free details are visible only to the owner.
+    for (const c of customers as Record<string, unknown>[]) {
+      delete c.created_at;
+      delete c.joined_for_future;
+    }
+  }
   let jobs: Record<string, unknown>[] = [];
   if (can(desk, "bookings")) {
     // Retry a few VINs that were confirmed while the NHTSA lookup was down.

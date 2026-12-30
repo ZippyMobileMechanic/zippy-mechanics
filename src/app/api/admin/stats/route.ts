@@ -22,6 +22,7 @@ const SIGNUP_TYPES = [
 export async function GET() {
   const user = await requireDesk("stats");
   if (isDeskResponse(user)) return user;
+  const isOwner = user.deskRole === "owner" && user.user.role === "admin";
 
   const todayStart = `((now() at time zone '${TZ}')::date)::timestamp at time zone '${TZ}'`;
   const ranges = {
@@ -53,7 +54,7 @@ export async function GET() {
        count(distinct visitor_id)::int as u_all
      from page_visits`,
   );
-  const signupRows = await sql<Record<string, string | number>>(
+  const signupRows = isOwner ? await sql<Record<string, string | number>>(
     `select kind,
        count(*) filter (where ${ranges.today})::int as today,
        count(*) filter (where ${ranges.d7})::int as d7,
@@ -70,7 +71,7 @@ export async function GET() {
        from users u left join mechanic_profiles mp on mp.user_id = u.id
        where u.role <> 'admin'
      ) s group by kind`,
-  );
+  ) : [];
   const started = await sql<{ value: string }>("select value from site_stats_meta where key = 'tracking_started_at'");
 
   const n = (v: unknown) => Number(v ?? 0);
@@ -115,12 +116,13 @@ export async function GET() {
     uToday: n(t.u_today), u7: n(t.u7), u30: n(t.u30), uAll: n(t.u_all),
   };
 
-  return Response.json({
+  const response = Response.json({
     trackingStartedAt: started[0]?.value ?? null,
     timezone: TZ,
     totals,
     areas,
-    signups,
-    signupTotals,
+    ...(isOwner ? { signups, signupTotals } : {}),
   });
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
 }
