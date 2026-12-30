@@ -37,7 +37,7 @@ export type Service = {
 export const SERVICES: Service[] = [
   { id: "oil", label: "Oil change", blurb: "Oil, filter, and a quick look underneath.", laborHours: 0.8, partsCents: 4800, startingPriceCents: 5900 },
   { id: "brakes", label: "Brakes", blurb: "Pads, rotors, and a brake check at your curb.", laborHours: 1.8, partsCents: 14500, startingPriceCents: 11900 },
-  { id: "battery", label: "Battery", blurb: "Test, jump, or replace a dead battery.", laborHours: 0.6, partsCents: 16900, startingPriceCents: 12900 },
+  { id: "battery", label: "Battery", blurb: "Test, jump, or replace a dead battery.", laborHours: 0.6, partsCents: 16900, startingPriceCents: 11900 },
   { id: "diagnostics", label: "Diagnostics", blurb: "Scan, listen, and find what the car is telling you.", laborHours: 1, partsCents: 0, startingPriceCents: 4900 },
   { id: "tire", label: "Tire or flat", blurb: "Plug, swap, or get you rolling again.", laborHours: 0.7, partsCents: 3500, startingPriceCents: 1900 },
   { id: "check_engine", label: "Check engine", blurb: "Read the light and explain the next step.", laborHours: 1.1, partsCents: 0, startingPriceCents: 4900 },
@@ -47,7 +47,7 @@ export const SERVICES: Service[] = [
   // the mechanic's hourly rate for 1 labor hour plus travel, no parts estimate (final price is quoted by the mechanic).
   { id: "oil_leak", label: "Oil leaks", blurb: "Find and fix an oil leak.", laborHours: 1, partsCents: 0, startingPriceCents: 15900 },
   { id: "suspension", label: "Suspension", blurb: "Shocks, struts, control arms, and other suspension work.", laborHours: 1, partsCents: 0, startingPriceCents: 24900 },
-  { id: "alternator_starter", label: "Alternators/starters", blurb: "Charging or starting problems, alternator or starter replacement.", laborHours: 1, partsCents: 0, startingPriceCents: 24900 },
+  { id: "alternator_starter", label: "Alternators/starters", blurb: "Charging or starting problems, alternator or starter replacement.", laborHours: 1, partsCents: 0, startingPriceCents: 23900 },
   { id: "transmission", label: "Transmissions", blurb: "Transmission diagnosis, fluid, or repair.", laborHours: 1, partsCents: 0, startingPriceCents: 15900 },
   { id: "exhaust", label: "Exhaust/emissions systems", blurb: "Exhaust leaks, mufflers, catalytic converters, and emissions problems.", laborHours: 1, partsCents: 0, startingPriceCents: 34900 },
   { id: "engine_rebuild", label: "Engine rebuild / replacement", blurb: "Engine rebuild, replacement, or major engine repair.", laborHours: 1, partsCents: 0, quoteInPerson: true },
