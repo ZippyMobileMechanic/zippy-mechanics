@@ -1,4 +1,4 @@
-import { getServiceMode, partsQuoteStatus } from "@/lib/service-mode";
+import { getServiceMode, partsQuoteStatus, serviceParts } from "@/lib/service-mode";
 import { syncMechanicBonuses } from "@/lib/bonuses";
 import { applyJobSplit } from "@/lib/split";
 import { withinAvailability } from "@/lib/sidejobs";
@@ -145,6 +145,26 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   }
   if (user.role === "mechanic" && job.mechanic_id !== user.id) return Response.json({ error: "Job not found." }, { status: 404 });
 
+  // Shared by customer, roadside, dealership, fleet and insurance jobs, whoever works them.
+  // In-person quote visits may travel and diagnose first; work on them starts only after payment.
+  if (job.status !== "requested" && ["en_route", "in_progress", "completed"].includes(action)) {
+    const quoteVisit = Boolean(job.is_in_person_quote) && action === "en_route";
+    if (!quoteVisit && !isAuthorized(job.payment_status)) {
+      return Response.json({ error: "This visit is still waiting for payment." }, { status: 400 });
+    }
+    if (action === "in_progress" || action === "completed") {
+      const partsStatus = partsQuoteStatus(await getServiceMode(id));
+      if (["sent", "approved"].includes(partsStatus)) {
+        return Response.json({ error: "The parts quote must be approved and paid, or declined, before work continues." }, { status: 400 });
+      }
+      if (action === "completed" && partsStatus === "draft") {
+        const saved = await serviceParts(id);
+        if (saved.length > 0) {
+          return Response.json({ error: "Send the saved parts quote and wait for payment, or remove those parts, before completing work." }, { status: 400 });
+        }
+      }
+    }
+  }
   const allowed = MECHANIC_NEXT[job.status] ?? [];
   if (!allowed.includes(action)) {
     return Response.json({ error: "That status change is not available." }, { status: 400 });

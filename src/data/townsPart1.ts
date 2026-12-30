@@ -578,7 +578,7 @@ export const TOWNS_PART_1: TownArea[] = [
       {
         question: "How do parts work if my car needs a replacement part during a Roselle repair?",
         answer:
-          "After diagnosis, you see and approve the parts quote and pay Zippy before the mechanic purchases and installs the parts. Mechanics never collect payment directly.",
+          "After diagnosis, you see and approve the parts quote and pay Zippy before Zippy purchases the parts and the mechanic installs them. Mechanics never collect payment directly.",
       },
     ],
   },

@@ -73,8 +73,8 @@ export async function POST(request: Request) {
       const ok = await markPartsQuotePaid(jobId, provider, user.user.id);
       if (!ok) return Response.json({ error: "That payment is not waiting for confirmation." }, { status: 400 });
       const label = provider === "cashapp" ? "Cash App" : "Zelle";
-      await addEvent(jobId, "parts_payment_confirmed", `Zippy confirmed receipt of the ${provider === "cashapp" ? "Cash App" : "Scan to pay"} parts payment. Paid – OK to buy parts.`, user.user.id);
-      if (job.mechanic_id) await notifyUser(job.mechanic_id, "Parts paid – OK to buy parts", "Zippy confirmed the customer's parts payment. You can buy the parts.", "/mechanic/jobs/" + jobId + "/service").catch(() => undefined);
+      await addEvent(jobId, "parts_payment_confirmed", `Zippy confirmed receipt of the ${provider === "cashapp" ? "Cash App" : "Scan to pay"} parts payment. Paid – Zippy buys the parts.`, user.user.id);
+      if (job.mechanic_id) await notifyUser(job.mechanic_id, "Parts paid – Zippy buys the parts", "Zippy confirmed the customer's parts payment. Zippy buys the parts after the customer pays. You never pay for parts.", "/mechanic/jobs/" + jobId + "/service").catch(() => undefined);
       const customerLabel = provider === "cashapp" ? "Cash App" : "Scan to pay";
       await notifyUser(job.customer_id, "Parts payment confirmed", `Zippy confirmed your ${customerLabel} parts payment.`, requesterJobPath(job.requester_kind, jobId)).catch(() => undefined);
       return Response.json({ ok: true });

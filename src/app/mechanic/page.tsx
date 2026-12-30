@@ -120,7 +120,7 @@ export default function MechanicHome() {
           </div>
           <div className="muted">
             {test.passed
-              ? "Your payout: " + test.payoutPercent + "% of each job's labor, travel, and flat fees. Parts and batteries are 100% yours."
+              ? "Your payout: " + test.payoutPercent + "% of each job's labor, travel, and flat fees. Zippy buys the parts after the customer pays. You never pay for parts."
               : "Required before the owner can approve you. 80% or higher passes. Attempts submitted: " + test.submittedAttempts + "."}
           </div>
         </Link>
@@ -135,8 +135,7 @@ export default function MechanicHome() {
         <div className="muted">
           Customers pay Zippy. Your payout tier from the ASE-style skills test gives you
           {" "}{test?.payoutPercent ?? 100 - (earnings.platformFeePercent ?? 25)}% of each job&apos;s labor, travel, and flat fees, and Zippy keeps the rest.
-          Booking parts and roadside batteries are 100% yours. For Service mode parts you are reimbursed the full part cost,
-          and the parts markup is split by your tier, the same as labor. User fees (25%) on completed jobs: {money(earnings.platformFeesCents)}.
+          Zippy buys the parts after the customer pays. You never pay for parts. You also get your tier share of any Service mode parts markup. User fees (25%) on completed jobs: {money(earnings.platformFeesCents)}.
           <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Keeps Zippy up and running.</div>
         </div>
       </div>

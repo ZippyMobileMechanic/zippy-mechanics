@@ -74,7 +74,7 @@ export function roadsideQuote(batteryCents: number): RoadsideQuote {
     batteryCents: parts,
     totalCents: priceCents + parts,
     platformFeeCents,
-    mechanicPayoutCents: priceCents + parts - platformFeeCents,
+    mechanicPayoutCents: Math.max(0, Math.round(priceCents * 0.75)),
     platformFeePercent: Math.round(platformFeeRate() * 1000) / 10,
   };
 }

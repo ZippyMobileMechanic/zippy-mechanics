@@ -36,8 +36,8 @@ export async function POST(request: Request) {
         paid = await markPartsQuotePaid(session.metadata.jobId, "stripe", null);
         if (paid) {
           const job = await getJob(session.metadata.jobId);
-          await addEvent(session.metadata.jobId, "parts_payment_confirmed", "Card parts payment received by Zippy through Stripe. Paid – OK to buy parts.", job?.customer_id ?? session.metadata.jobId);
-          if (job?.mechanic_id) await notifyUser(job.mechanic_id, "Parts paid – OK to buy parts", "Zippy received the customer's card payment for the parts. You can buy the parts.", "/mechanic/jobs/" + job.id + "/service").catch(() => undefined);
+          await addEvent(session.metadata.jobId, "parts_payment_confirmed", "Card parts payment received by Zippy through Stripe. Paid – Zippy buys the parts.", job?.customer_id ?? session.metadata.jobId);
+          if (job?.mechanic_id) await notifyUser(job.mechanic_id, "Parts paid – Zippy buys the parts", "Zippy received the customer's card payment for the parts. Zippy buys the parts after the customer pays. You never pay for parts.", "/mechanic/jobs/" + job.id + "/service").catch(() => undefined);
         }
       }
       return Response.json({ received: true, partsQuotePaid: paid });

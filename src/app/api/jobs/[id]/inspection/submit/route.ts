@@ -3,7 +3,7 @@ import { isResponse, requireJobWorker } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { missingSlots, photoList } from "@/lib/inspection";
 import { addEvent, getJob } from "@/lib/jobs";
-import { capturedStatus } from "@/lib/payments";
+import { capturedStatus, isAuthorized } from "@/lib/payments";
 import { notifyUser } from "@/lib/push";
 
 /** Mechanic submits the photo report once every required checklist photo is uploaded. Completes the inspection. */
@@ -15,6 +15,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!job || !job.is_inspection || job.mechanic_id !== user.id) return Response.json({ error: "Inspection not found." }, { status: 404 });
   if (!["accepted", "en_route", "in_progress"].includes(job.status)) {
     return Response.json({ error: "This inspection is not open for submission." }, { status: 400 });
+  }
+  if (!isAuthorized(job.payment_status)) {
+    return Response.json({ error: "This visit is still waiting for payment." }, { status: 400 });
   }
   // Onsite VIN scan is required before the inspection is completed.
   if (!job.scanned_vin) {

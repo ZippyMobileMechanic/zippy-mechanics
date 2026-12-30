@@ -523,12 +523,12 @@ export default function ServiceModePage() {
                 <div className="muted">Zippy is working this job directly. The customer pays Zippy directly, and no mechanic payout is owed.</div>
               ) : <>
               <div className="split" data-parts-split-preview>
-                <div className="spread"><span>Your part cost, reimbursed in full</span><span>{money(costTotal)}</span></div>
+                <div className="spread"><span>Part cost, paid by Zippy</span><span>{money(costTotal)}</span></div>
                 <div className="spread"><span>Your share of the markup ({payoutPercent}%)</span><span>{money(Math.round(((priceTotal - costTotal) * payoutPercent) / 100))}</span></div>
                 <div className="spread"><span>Zippy share of the markup</span><span>{money(priceTotal - costTotal - Math.round(((priceTotal - costTotal) * payoutPercent) / 100))}</span></div>
-                <div className="spread"><span>Your parts earnings</span><strong>{money(costTotal + Math.round(((priceTotal - costTotal) * payoutPercent) / 100))}</strong></div>
+                <div className="spread"><span>Your parts earnings</span><strong>{money(Math.round(((priceTotal - costTotal) * payoutPercent) / 100))}</strong></div>
               </div>
-              <div className="muted">You are reimbursed the full part cost. The parts markup is split by your tier, the same as labor. Parts count toward your earnings once the customer approves the quote and pays Zippy.</div>
+              <div className="muted">Zippy buys the parts after the customer pays. You never pay for parts. You get your tier share of the markup once the customer pays.</div>
               </>}
               {data.partsFinalizedAt ? <div className="muted">Estimate saved {when(data.partsFinalizedAt)}{partsDirty ? " · unsaved changes" : ""}</div> : null}
             </div>
@@ -539,9 +539,9 @@ export default function ServiceModePage() {
               </div>
               {quote?.declineNote ? <div className="muted">Customer note: {quote.declineNote}</div> : null}
               {quoteStatus === "paid" ? (
-                <div className="notice">Zippy received the customer&apos;s parts payment. You can buy the parts.</div>
+                <div className="notice">Zippy received the customer&apos;s parts payment. Zippy buys the parts after the customer pays. You never pay for parts.</div>
               ) : (
-                <div className="notice" data-parts-warning><strong>Do not buy parts yet.</strong> Wait until this says &quot;Paid – OK to buy parts&quot;. The customer must approve the quote and pay Zippy first.</div>
+                <div className="notice" data-parts-warning><strong>Wait to start work that needs these parts.</strong> Zippy buys the parts after the customer pays. You never pay for parts.</div>
               )}
               <div className="notice" data-no-collect>Do not collect payment. Customers pay Zippy directly.</div>
               {editable && ["draft", "declined"].includes(quoteStatus) && data.partsFinalizedAt ? (

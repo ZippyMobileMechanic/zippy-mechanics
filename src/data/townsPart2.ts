@@ -210,7 +210,7 @@ export const TOWNS_PART_2: TownArea[] = [
       {
         question: "How are parts priced if my car needs parts during a Geneva repair?",
         answer:
-          "You always review and approve the parts quote and pay Zippy before the mechanic buys and installs parts. Mechanics never collect money from customers.",
+          "You always review and approve the parts quote and pay Zippy before Zippy buys the parts and the mechanic installs them. Mechanics never collect money from customers.",
       },
     ],
   },

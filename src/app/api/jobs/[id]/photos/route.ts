@@ -2,6 +2,7 @@ import { isResponse, requireJobWorker, requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { isValidSlot, MAX_PHOTO_BYTES, MAX_PHOTOS_PER_JOB, missingSlots, photoList } from "@/lib/inspection";
 import { getJob, mechanicCanSeeJob } from "@/lib/jobs";
+import { isAuthorized } from "@/lib/payments";
 
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -29,6 +30,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!job || !job.is_inspection || job.mechanic_id !== user.id) return Response.json({ error: "Inspection not found." }, { status: 404 });
   if (!["accepted", "en_route", "in_progress"].includes(job.status)) {
     return Response.json({ error: "Photos can be added while the inspection is in progress." }, { status: 400 });
+  }
+  if (!isAuthorized(job.payment_status)) {
+    return Response.json({ error: "This visit is still waiting for payment." }, { status: 400 });
   }
   const form = await request.formData().catch(() => null);
   const file = form?.get("photo");

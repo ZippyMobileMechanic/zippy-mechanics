@@ -104,7 +104,7 @@ export function PartsQuote({ jobId }: { jobId: string }) {
 
       {quote.status === "sent" ? (
         <div className="stack">
-          <div className="muted">Approve the parts to continue. After you approve, pay Zippy for the parts. Your mechanic buys the parts only after Zippy confirms the payment.</div>
+          <div className="muted">Approve the parts to continue. After you approve, pay Zippy for the parts. Zippy buys the parts only after Zippy confirms the payment.</div>
           <button className="btn primary block" disabled={busy} onClick={() => void act({ action: "approve" })}>Approve parts quote</button>
           {!declining ? (
             <button className="btn secondary block" disabled={busy} onClick={() => setDeclining(true)}>Decline</button>
@@ -119,7 +119,7 @@ export function PartsQuote({ jobId }: { jobId: string }) {
       ) : null}
 
       {quote.status === "approved" && quote.paymentPendingConfirmation ? (
-        <div className="notice" data-payment-pending>Payment pending owner confirmation. Zippy will confirm receipt of your parts payment, then your mechanic can buy the parts.</div>
+        <div className="notice" data-payment-pending>Payment pending owner confirmation. Zippy will confirm receipt of your parts payment, then Zippy buys the parts.</div>
       ) : null}
 
       {quote.status === "approved" && !quote.paymentPendingConfirmation ? (

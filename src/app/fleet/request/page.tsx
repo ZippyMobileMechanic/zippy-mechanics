@@ -316,6 +316,7 @@ function FleetRequest() {
                 ) : null}
                 <div className="spread"><strong>Fleet total</strong><strong>{money(totals.totalCents)}</strong></div>
                 <div className="spread"><span>Mechanic payout</span><span>{money(totals.mechanicPayoutCents)}</span></div>
+                <div className="muted" style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Mechanic payout is based on labor and travel. Zippy buys the parts after payment.</div>
                 <div className="spread"><span>User fee (25%)</span><span>{money(totals.platformFeeCents)}</span></div>
           <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Keeps Zippy up and running.</div>
                 <div className="notice">Next you can pay Zippy for all vehicles at once: scan to pay or Cash App $ZippyMechanics.</div>

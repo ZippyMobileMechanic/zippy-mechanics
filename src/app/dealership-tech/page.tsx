@@ -94,7 +94,7 @@ export default function DealershipTechPage() {
       <span className="pill" style={{ marginTop: 16 }}>Dealership tech – side jobs</span>
       <h1 style={{ marginTop: 8 }}>Already a mechanic at a dealership?</h1>
       <p className="muted">
-        Pick up side jobs as an independent 1099 mechanic on your evenings, weekends, or days off. You keep {100 - feePercent}% of each job;
+        Pick up side jobs as an independent 1099 mechanic on your evenings, weekends, or days off. You keep {100 - feePercent}% of each job&apos;s labor, travel, and flat fees;
         Zippy keeps a {feePercent}% user fee at the top test tier. After applying, you take the ASE-style skills test, and your score sets your payout tier (75%, 70%, or 65%). We never ask for your Social Security number here.
       </p>
           <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Keeps Zippy up and running.</div>
@@ -150,7 +150,7 @@ export default function DealershipTechPage() {
 
         <div className="notice">
           You apply as an independent 1099 contractor, not a Zippy employee. You choose which side jobs to accept, and Zippy does not set your dealership schedule.
-          Customers pay Zippy; you are owed {100 - feePercent}% of each job ({money(Math.round(10000 * (100 - feePercent) / 100))} of every {money(10000)}).
+          Customers pay Zippy; you are owed {100 - feePercent}% of labor, travel, and flat fees ({money(Math.round(10000 * (100 - feePercent) / 100))} of every {money(10000)}), plus your tier share of any parts markup. Zippy buys the parts after the customer pays. You never pay for parts.
         </div>
         <label className="row"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 20 }} /> I agree to the 1099 independent contractor terms.</label>
         {error ? <div className="error">{error}</div> : null}

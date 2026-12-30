@@ -61,7 +61,7 @@ export const AGREEMENT_SECTIONS: AgreementSection[] = [
   {
     heading: "5. Parts",
     paragraphs: [
-      "For parts bought during service, the customer must approve and pay the parts quote before any parts are bought. Contractor is reimbursed the full cost of the parts. " +
+      "For parts bought during service, the customer must approve and pay the parts quote before any parts are bought. Zippy buys the parts after the customer pays. You never pay for parts. Parts cost is not deducted from Contractor's pay. " +
         "The parts markup is split by the same tier as labor: Contractor receives 75%, 70%, or 65% of the markup, matching their test tier.",
       "Key programming technicians and tow / transport partners who do not take the skills test are paid according to the payout percentage shown on their Zippy dashboard.",
     ],

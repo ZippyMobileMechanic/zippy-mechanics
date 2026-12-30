@@ -751,8 +751,7 @@ export default function AdminPage() {
           Every payment from customers, dealerships, fleets and insurance companies goes to Zippy (Zelle{" "}
           zippymobilemechanicowner@gmail.com, Cash App $ZippyMechanics, or card). Mechanics never collect payment.
           You pay each mechanic their share: 75% of labor, travel and flat fees at a 100% skills test score, 70% at 90–99%,
-          and 65% at 80–89%, plus booking parts and roadside batteries in full. For Service mode parts the mechanic is
-          reimbursed the full part cost, and the parts markup is split by the mechanic&apos;s tier, the same as labor. Completed jobs with a confirmed payment are listed here until you mark them paid,
+          and 65% at 80–89%. Zippy buys the parts after the customer pays. Mechanics never pay for parts, and parts cost is not deducted from their pay. Mechanics also get their tier share of Service mode parts markup. Completed jobs with a confirmed payment are listed here until you mark them paid,
           with the method, date and a note.
         </p>
         {payouts ? (

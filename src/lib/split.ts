@@ -6,9 +6,9 @@ export type Split = { mechanicPayoutCents: number; platformFeeCents: number; pay
 
 /**
  * Split a job between the mechanic and Zippy.
- * Zippy's platform fee is 25% of the whole payment total (labor + travel + parts, including
- * roadside battery and Service mode parts). The mechanic's share comes out of the remaining 75%
- * by their skills-test tier: 75% tier gets all of it, 70% and 65% tiers get 70/75 and 65/75 of it.
+ * Zippy's user fee is 25% of the whole payment total, including parts.
+ * The mechanic earns their tier share of labor and travel (non-parts) only.
+ * Zippy buys the parts after the customer pays; parts cost is never deducted from the mechanic's pay.
  */
 export function splitJob(input: {
   laborCents: number;
@@ -17,12 +17,12 @@ export function splitJob(input: {
   passThroughPartsCents: number;
   payoutPercent: number;
 }): Split {
-  const total = Math.max(0, input.laborCents) + Math.max(0, input.travelCents) + Math.max(0, input.passThroughPartsCents);
+  const nonParts = Math.max(0, Number(input.laborCents) || 0) + Math.max(0, Number(input.travelCents) || 0);
+  const total = nonParts + Math.max(0, Number(input.passThroughPartsCents) || 0);
   const pct = Number.isFinite(input.payoutPercent) ? Math.min(100, Math.max(0, input.payoutPercent)) : DEFAULT_PAYOUT_PERCENT;
-  const mechanicShare = Math.round((total * pct) / 100);
   return {
-    mechanicPayoutCents: mechanicShare,
-    platformFeeCents: total - mechanicShare,
+    mechanicPayoutCents: Math.max(0, Math.round((nonParts * pct) / 100)),
+    platformFeeCents: Math.round(total * 0.25),
     payoutPercent: pct,
   };
 }
@@ -60,21 +60,24 @@ export async function applyJobSplit(jobId: string, mechanicId?: string | null): 
   if (!job || job.payout_paid_at) return null;
   const mechanic = mechanicId ?? job.mechanic_id;
   const pct = mechanic ? await mechanicPayoutPercent(mechanic) : DEFAULT_PAYOUT_PERCENT;
-  // Service mode parts (only once the customer approved and paid Zippy) are part of the payment total.
+  // Service mode parts (only once the customer approved and paid Zippy): the mechanic gets their tier share of the markup only.
   const serviceCustomer = Math.max(Number(job.service_parts_cents ?? 0), 0);
+  const serviceCost = Math.min(serviceCustomer, Math.max(Number(job.service_parts_cost_cents ?? 0), 0));
   const parts = (job.is_emergency ? Math.max(job.roadside_parts_cents, 0) : Math.max(job.quote_parts_cents, 0)) + serviceCustomer;
-  const split = splitJob({
+  const base = splitJob({
     laborCents: job.quote_labor_cents,
     travelCents: job.quote_travel_cents,
     laborCoveredCents: job.labor_covered_cents,
     passThroughPartsCents: parts,
     payoutPercent: pct,
   });
+  const markupShare = Math.max(0, Math.round(((serviceCustomer - serviceCost) * base.payoutPercent) / 100));
+  const split: Split = { ...base, mechanicPayoutCents: Math.max(0, base.mechanicPayoutCents + markupShare) };
   // The owner working a job himself: no mechanic is owed anything; Zippy keeps the full amount.
   if (mechanic && /^[0-9a-f-]{36}$/i.test(mechanic)) {
     const owner = await sql<{ id: string }>("select id from users where id = $1 and role in ('admin', 'staff')", [mechanic]);
     if (owner[0]) {
-      const platformFeeCents = split.platformFeeCents + split.mechanicPayoutCents;
+      const platformFeeCents = split.platformFeeCents;
       await sql(
         "update jobs set mechanic_payout_cents = 0, platform_fee_cents = $2, mechanic_payout_percent = 0 where id = $1",
         [jobId, platformFeeCents],

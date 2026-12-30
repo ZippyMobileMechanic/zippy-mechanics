@@ -55,6 +55,7 @@ export async function POST(request: Request, context: Ctx) {
   const { id } = await context.params;
   const job = await payerJob(id, user.id);
   if (!job) return Response.json({ error: "Job not found." }, { status: 404 });
+  if (job.status === "completed") return Response.json({ error: "This visit is already completed." }, { status: 400 });
   if (["cancelled", "declined"].includes(job.status)) return Response.json({ error: "This visit was cancelled." }, { status: 400 });
   const body = ((await request.json().catch(() => null)) ?? {}) as { action?: string; method?: string; payerHandle?: string; note?: string };
   const sm = await ensureServiceMode(id);
@@ -70,7 +71,7 @@ export async function POST(request: Request, context: Ctx) {
     await sql("update job_service_mode set quote_status = 'approved', quote_decided_at = now(), updated_at = now() where job_id = $1 and quote_status = 'sent'", [id]);
     await addEvent(id, "parts_quote_approved", "Customer approved the parts quote. Waiting for the parts payment to Zippy.", user.id);
     if (job.mechanic_id) {
-      await notifyUser(job.mechanic_id, "Parts quote approved", "The customer approved your parts quote. Wait until it says Paid – OK to buy parts.", "/mechanic/jobs/" + id + "/service").catch(() => undefined);
+      await notifyUser(job.mechanic_id, "Parts quote approved", "The customer approved your parts quote. Zippy buys the parts after the customer pays. You never pay for parts.", "/mechanic/jobs/" + id + "/service").catch(() => undefined);
     }
     return Response.json({ ok: true, quote: await partsQuoteView(id, "customer") });
   }

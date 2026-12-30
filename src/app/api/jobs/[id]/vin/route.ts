@@ -1,5 +1,6 @@
 import { isResponse, requireJobWorker } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { isAuthorized } from "@/lib/payments";
 import { addEvent, getJob } from "@/lib/jobs";
 import { validateVin, decodedVehicleLabel } from "@/lib/vin";
 import { decodeVin } from "@/lib/vin-decode";
@@ -40,6 +41,9 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   if (!job) return Response.json({ error: "Job not found." }, { status: 404 });
   if (!["accepted", "en_route", "in_progress"].includes(job.status)) {
     return Response.json({ error: "Scan the VIN on site, before finishing the job." }, { status: 400 });
+  }
+  if (!job.is_in_person_quote && !isAuthorized(job.payment_status)) {
+    return Response.json({ error: "This visit is still waiting for payment." }, { status: 400 });
   }
   if (job.status === "in_progress" && job.scanned_vin) {
     return Response.json({ error: "The VIN was already confirmed for this job." }, { status: 400 });

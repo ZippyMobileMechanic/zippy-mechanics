@@ -1,5 +1,6 @@
 import { isResponse, requireJobWorker } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { isAuthorized } from "@/lib/payments";
 import { addEvent, getJob } from "@/lib/jobs";
 import { dtcInfo, normalizeDtc } from "@/lib/dtc-codes";
 import { mechanicPayoutPercent } from "@/lib/split";
@@ -139,6 +140,9 @@ export async function POST(request: Request, context: Ctx) {
   if (!job) return Response.json({ error: "Job not found." }, { status: 404 });
   if (!OPEN_STATUSES.includes(job.status)) {
     return Response.json({ error: "Service mode can be changed only on an accepted job that is not finished." }, { status: 400 });
+  }
+  if (!job.is_in_person_quote && !isAuthorized(job.payment_status)) {
+    return Response.json({ error: "This visit is still waiting for payment." }, { status: 400 });
   }
   const body = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const action = String(body.action ?? "");

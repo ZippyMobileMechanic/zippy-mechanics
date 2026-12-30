@@ -237,8 +237,7 @@ export async function diagnosisSummariesForJobs(jobs: JobRow[], includeCosts: bo
 /**
  * Recompute the job total and split after Service mode parts change.
  * Service mode parts (customer price = cost + markup) are added on top of the booking total.
- * Like other parts in this app, they pass through 100% to the mechanic: the owner fee stays
- * the mechanic-tier percentage of labor + travel only.
+ * Zippy buys the parts after the customer pays. The mechanic gets their tier share of the markup only.
  */
 export async function applyServicePartsToJob(jobId: string, partsCustomerCents: number): Promise<void> {
   await sql(
@@ -299,7 +298,7 @@ export function mechanicQuoteLabel(sm: ServiceModeRow | null): string {
     case "declined":
       return "Declined by customer – revise and resend";
     case "paid":
-      return "Paid – OK to buy parts";
+      return "Paid – Zippy buys the parts";
     default:
       return "No parts quote yet";
   }
@@ -390,7 +389,7 @@ export type PartsBreakdown = {
   payoutPercent: number;
 };
 
-/** Parts split for one job: cost reimbursed in full, markup split by the tier used on the job. */
+/** Parts split for one job: Zippy pays the part cost; the mechanic gets their tier share of the markup. */
 export function partsBreakdown(job: { service_parts_cents?: number | null; service_parts_cost_cents?: number | null; mechanic_payout_percent?: number | null }): PartsBreakdown | null {
   const customer = Math.max(Number(job.service_parts_cents ?? 0), 0);
   if (customer <= 0) return null;

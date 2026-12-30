@@ -133,7 +133,7 @@ export default function MechanicJobPage() {
           <strong>Emergency roadside · {job.roadside_type.replaceAll("_", " ")}</strong>
           <div>{job.mechanic_name ? "" : "Priority request sent to the nearest available mechanics. The first to accept gets it. "}</div>
           {job.contact_phone ? <div>Customer phone: <a href={"tel:" + job.contact_phone}>{job.contact_phone}</a></div> : null}
-          {job.roadside_parts_cents ? <div>{job.mechanic_is_owner ? <>Battery parts {money(job.roadside_parts_cents)} are paid to Zippy.</> : <>Battery parts {money(job.roadside_parts_cents)} pass through to you in full.</>}</div> : null}
+          {job.roadside_parts_cents ? <div>{job.mechanic_is_owner ? <>Battery parts {money(job.roadside_parts_cents)} are paid to Zippy.</> : <>Battery {money(job.roadside_parts_cents)}. Zippy buys the parts after the customer pays. You never pay for parts.</>}</div> : null}
           {job.roadside_type === "gas" ? <div style={{ marginTop: 6 }}><span className="pill gold-badge">FREE GAS – 5 gallons included at no cost</span> · gas {money(0)} / Free</div> : null}
         </div>
       ) : null}

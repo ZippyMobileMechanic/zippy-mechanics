@@ -83,7 +83,7 @@ export function DiagnosisSummary({ summary, audience }: { summary: DiagnosisSumm
           ))}
           <div className="spread"><span>Parts total</span><strong>{money(summary.partsTotalCents)}</strong></div>
           {showCosts && summary.partsCostTotalCents !== undefined ? (
-            <div className="spread muted"><span>Mechanic cost {money(summary.partsCostTotalCents)}</span><span>Markup {money(summary.partsMarkupTotalCents ?? 0)}</span></div>
+            <div className="spread muted"><span>Part cost paid by Zippy {money(summary.partsCostTotalCents)}</span><span>Markup {money(summary.partsMarkupTotalCents ?? 0)}</span></div>
           ) : null}
           {!summary.addedToJobTotal ? <div className="muted">Not added to the job total yet.</div> : null}
         </div>
