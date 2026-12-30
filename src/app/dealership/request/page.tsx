@@ -334,7 +334,8 @@ export default function DealershipRequestPage() {
                 ) : null}
                 <div className="spread"><strong>Dealership total</strong><strong>{money(totals.totalCents)}</strong></div>
                 <div className="spread"><span>Mechanic payout</span><span>{money(totals.mechanicPayoutCents)}</span></div>
-                <div className="spread"><span>Zippy platform fee ({totals.platformFeePercent}%)</span><span>{money(totals.platformFeeCents)}</span></div>
+                <div className="spread"><span>User fee (25%)</span><span>{money(totals.platformFeeCents)}</span></div>
+          <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Everyone pays it, even the owner. Keeps Zippy running and funds bonuses and holiday pay for our mechanics and tow operators.</div>
                 <div className="notice">Next you can pay Zippy for all vehicles at once: scan to pay or Cash App $ZippyMechanics.</div>
               </>
             )}

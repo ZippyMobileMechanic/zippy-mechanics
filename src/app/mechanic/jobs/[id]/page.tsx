@@ -168,7 +168,8 @@ export default function MechanicJobPage() {
         <div className="split">
           <div className="spread"><span>Customer total</span><span>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.quote_total_cents))}</span></div>
           <div className="spread" hidden={job.platform_fee_cents == null}><span>{job.mechanic_is_owner ? "Mechanic payout" : "Your payout"}</span><strong>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.mechanic_payout_cents))}</strong></div>
-          <div className="spread" hidden={job.platform_fee_cents == null}><span>Platform fee</span><span>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.platform_fee_cents))}</span></div>
+          <div className="spread" hidden={job.platform_fee_cents == null}><span>User fee (25%)</span><span>{(awaitingInPersonQuote(job) ? "Quote in person" : money(job.platform_fee_cents))}</span></div>
+          <div className="muted" data-user-fee-note style={{ fontSize: "0.75rem", lineHeight: 1.3 }}>Everyone pays it, even the owner. Keeps Zippy running and funds bonuses and holiday pay for our mechanics and tow operators.</div>
           <div className="muted">Payment: {paymentText(job.payment_status, job.payment_provider, job.payment_reference, true)}</div>
         </div>
       </div>
