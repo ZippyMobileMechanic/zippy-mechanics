@@ -88,7 +88,7 @@ function SignupForm() {
         </div>
       )}
       <div className="chips" style={{ marginBottom: 12 }}>
-        <button type="button" className={`chip ${role === "customer" ? "on" : ""}`} onClick={() => setRole("customer")}>Driver</button>
+        <button type="button" className={`chip ${role === "customer" ? "on" : ""}`} onClick={() => setRole("customer")}>Customer</button>
         <button type="button" className={`chip ${role === "dealership" ? "on" : ""}`} onClick={() => setRole("dealership")}>Dealership</button>
         <button type="button" className={`chip ${role === "fleet" ? "on" : ""}`} onClick={() => setRole("fleet")}>Fleet owner</button>
         <button type="button" className={"chip " + (role === "insurer" ? "on" : "")} onClick={() => setRole("insurer")}>Insurance</button>
