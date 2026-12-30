@@ -73,13 +73,40 @@ export function mockedEmails(): SentMail[] {
   return mockOutbox;
 }
 
-export async function sendEmail(to: string, subject: string, text: string, html?: string): Promise<{ status: "sent" | "not_configured" | "failed"; detail: string }> {
+// Gmail closes connections when several are opened at the same moment (421 Temporary System Problem),
+// so emails go out one at a time, and a temporary Gmail error is retried a few times.
+let mailChain: Promise<unknown> = Promise.resolve();
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function temporaryMailError(detail: string): boolean {
+  return /\b(421|450|451|454)\b|Temporary System Problem|Too many|rate/i.test(detail);
+}
+
+export function sendEmail(to: string, subject: string, text: string, html?: string): Promise<{ status: "sent" | "not_configured" | "failed"; detail: string }> {
+  const run = mailChain.then(async () => {
+    let result = await sendEmailNow(to, subject, text, html);
+    for (let attempt = 1; attempt <= 3 && result.status === "failed" && temporaryMailError(result.detail); attempt++) {
+      await sleep(attempt * 4000);
+      result = await sendEmailNow(to, subject, text, html);
+      if (result.status === "sent") result = { status: "sent", detail: "sent after retry " + attempt };
+    }
+    return result;
+  });
+  mailChain = run.catch(() => undefined);
+  return run;
+}
+
+async function sendEmailNow(to: string, subject: string, text: string, html?: string): Promise<{ status: "sent" | "not_configured" | "failed"; detail: string }> {
   const cfg = gmailConfig();
   const mock = smtpMock();
   if (!mock && !cfg) return { status: "not_configured", detail: "Email not configured (GMAIL_USER and GMAIL_APP_PASSWORD not set)." };
+  let transport: { sendMail: (m: Record<string, unknown>) => Promise<{ message?: unknown }>; close?: () => void } | null = null;
   try {
     const nodemailer = (await import("nodemailer")).default;
-    const transport = mock
+    transport = mock
       ? nodemailer.createTransport({ jsonTransport: true })
       : nodemailer.createTransport({
           host: "smtp.gmail.com",
@@ -87,7 +114,7 @@ export async function sendEmail(to: string, subject: string, text: string, html?
           secure: true,
           auth: { user: cfg!.user, pass: cfg!.pass },
         });
-    const info = await transport.sendMail({ from: GMAIL_FROM, replyTo: "Zippy Mobile Mechanic <zippymechanicsupport@gmail.com>", to, subject, text, ...(html ? { html } : {}) });
+    const info = await transport!.sendMail({ from: GMAIL_FROM, replyTo: "Zippy Mobile Mechanic <zippymechanicsupport@gmail.com>", to, subject, text, ...(html ? { html } : {}) });
     if (mock) {
       const m = JSON.parse(String(info.message)) as { from: { address: string; name: string }; to: { address: string }[]; subject: string; text: string };
       mockOutbox.push({ from: m.from.name + " <" + m.from.address + ">", to: m.to.map((t) => t.address).join(","), subject: m.subject, text: m.text });
@@ -99,7 +126,14 @@ export async function sendEmail(to: string, subject: string, text: string, html?
     let detail = error instanceof Error ? error.message : "send failed";
     if (cfg?.pass) detail = detail.split(cfg.pass).join("[hidden]");
     const code = (error as { code?: string } | null)?.code;
-    return { status: "failed", detail: ((code ? code + ": " : "") + detail).slice(0, 200) };
+    const responseCode = (error as { responseCode?: number } | null)?.responseCode;
+    return { status: "failed", detail: ((code ? code + ": " : "") + (responseCode ? responseCode + " " : "") + detail).slice(0, 200) };
+  } finally {
+    try {
+      transport?.close?.();
+    } catch {
+      // ignore
+    }
   }
 }
 
